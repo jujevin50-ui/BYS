@@ -1,0 +1,121 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 240 9% 96%;
+    --window: 0 0% 98.5%;
+    --foreground: 240 6% 10%;
+    --sidebar: 240 8% 93%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 6% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 6% 10%;
+    --primary: 211 100% 50%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 6% 94%;
+    --secondary-foreground: 240 6% 10%;
+    --muted: 240 6% 94%;
+    --muted-foreground: 240 4% 46%;
+    --accent: 240 6% 91%;
+    --accent-foreground: 240 6% 10%;
+    --border: 240 6% 89%;
+    --input: 240 6% 86%;
+    --ring: 211 100% 50%;
+    --gain: 145 63% 36%;
+    --loss: 0 74% 52%;
+    --trader-a: 36 95% 48%;
+    --trader-b: 211 100% 50%;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: 240 5% 7%;
+      --window: 240 4% 10%;
+      --foreground: 240 5% 94%;
+      --sidebar: 240 4% 16%;
+      --card: 240 4% 13.5%;
+      --card-foreground: 240 5% 94%;
+      --popover: 240 4% 15%;
+      --popover-foreground: 240 5% 94%;
+      --primary: 211 100% 56%;
+      --primary-foreground: 0 0% 100%;
+      --secondary: 240 4% 18%;
+      --secondary-foreground: 240 5% 94%;
+      --muted: 240 4% 18%;
+      --muted-foreground: 240 4% 62%;
+      --accent: 240 4% 21%;
+      --accent-foreground: 240 5% 94%;
+      --border: 240 4% 20%;
+      --input: 240 4% 24%;
+      --ring: 211 100% 56%;
+      --gain: 145 58% 48%;
+      --loss: 0 80% 62%;
+      --trader-a: 38 96% 56%;
+      --trader-b: 211 100% 60%;
+    }
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.22);
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .vibrancy {
+    background: hsl(var(--sidebar) / 0.72);
+    backdrop-filter: saturate(180%) blur(24px);
+    -webkit-backdrop-filter: saturate(180%) blur(24px);
+  }
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+  .drag-region {
+    -webkit-app-region: drag;
+  }
+  .no-drag {
+    -webkit-app-region: no-drag;
+  }
+}
+
+/* Recharts : épuration */
+.recharts-cartesian-axis-tick-value {
+  font-size: 11px;
+  fill: hsl(var(--muted-foreground));
+}
+.recharts-surface:focus,
+.recharts-wrapper:focus,
+.recharts-sector:focus {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,258 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { toast } from "sonner";
+import type { PeriodFilter, ReviewInput, TradeInput, TraderFilter, TraderId, TrackRecord } from "@/lib/types";
+import type { TrackRecordRepository } from "./repository";
+import { FileRepository, MemoryRepository, downloadJson, supportsFileSystemAccess } from "./file-repository";
+import { createEmptyTrackRecord } from "./schema";
+import { createDemoTrackRecord } from "./demo";
+import * as M from "./mutations";
+
+type SaveState = "idle" | "dirty" | "saving" | "saved" | "error";
+
+interface StoreValue {
+  data: TrackRecord | null;
+  repoLabel: string;
+  canAutoSave: boolean;
+  saveState: SaveState;
+  lastSavedAt: Date | null;
+
+  /* Démarrage */
+  createNew: (nameA: string, nameB: string) => Promise<boolean>;
+  openFile: () => Promise<boolean>;
+  reopenLast: () => Promise<boolean>;
+  loadDemo: () => void;
+  close: () => void;
+
+  /* Persistance */
+  save: () => Promise<void>;
+  saveAs: () => Promise<void>;
+
+  /* Mutations */
+  addTrade: (t: TradeInput) => void;
+  updateTrade: (id: string, patch: Partial<TradeInput>) => void;
+  deleteTrade: (id: string) => void;
+  upsertReview: (r: ReviewInput) => void;
+  deleteReview: (id: string) => void;
+  renameTrader: (id: TraderId, name: string) => void;
+
+  /* Filtres globaux (barre du haut) */
+  period: PeriodFilter;
+  setPeriod: (p: PeriodFilter) => void;
+  trader: TraderFilter;
+  setTrader: (t: TraderFilter) => void;
+}
+
+const StoreContext = createContext<StoreValue | null>(null);
+
+const AUTOSAVE_DELAY = 800;
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [data, setData] = useState<TrackRecord | null>(null);
+  const [repo, setRepo] = useState<TrackRecordRepository | null>(null);
+  const [saveState, setSaveState] = useState<SaveState>("idle");
+  const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
+  const [period, setPeriod] = useState<PeriodFilter>("90d");
+  const [trader, setTrader] = useState<TraderFilter>("all");
+
+  const dataRef = useRef(data);
+  dataRef.current = data;
+  const repoRef = useRef(repo);
+  repoRef.current = repo;
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const attach = useCallback((r: TrackRecordRepository, d: TrackRecord) => {
+    setRepo(r);
+    setData(d);
+    setSaveState(r.canAutoSave ? "saved" : r.kind === "memory" ? "idle" : "dirty");
+    setLastSavedAt(r.canAutoSave ? new Date() : null);
+  }, []);
+
+  /* ------------------------------ Persistance ----------------------------- */
+
+  const writeNow = useCallback(async (silent: boolean) => {
+    const r = repoRef.current;
+    const d = dataRef.current;
+    if (!r || !d) return;
+    setSaveState("saving");
+    const res = await r.save(d);
+    if (res.status === "saved" || res.status === "downloaded") {
+      setSaveState("saved");
+      setLastSavedAt(new Date());
+      if (!silent) toast.success(res.status === "saved" ? "Enregistré" : "Copie téléchargée", { description: r.label });
+    } else if (res.status === "error") {
+      setSaveState("error");
+      toast.error("Échec de l'enregistrement", { description: res.message });
+    } else {
+      setSaveState("dirty");
+    }
+  }, []);
+
+  const saveAs = useCallback(async () => {
+    const d = dataRef.current;
+    if (!d) return;
+    if (!supportsFileSystemAccess()) {
+      downloadJson(d);
+      setSaveState("saved");
+      setLastSavedAt(new Date());
+      toast.success("Copie téléchargée", {
+        description: "Ton navigateur ne permet pas l'écriture directe : rouvre ce fichier la prochaine fois.",
+      });
+      return;
+    }
+    try {
+      const r = await FileRepository.create(d);
+      if (!r) return;
+      setRepo(r);
+      setSaveState("saved");
+      setLastSavedAt(new Date());
+      toast.success("Enregistré", { description: r.label });
+    } catch (e) {
+      toast.error("Échec de l'enregistrement", { description: String(e) });
+    }
+  }, []);
+
+  const save = useCallback(async () => {
+    const r = repoRef.current;
+    if (!r) return;
+    if (timer.current) clearTimeout(timer.current);
+    if (r.kind === "memory") return saveAs();
+    await writeNow(false);
+  }, [saveAs, writeNow]);
+
+  /* Applique une mutation puis planifie l'autosave. */
+  const mutate = useCallback(
+    (fn: (d: TrackRecord) => TrackRecord) => {
+      setData((d) => (d ? fn(d) : d));
+      setSaveState("dirty");
+      if (repoRef.current?.canAutoSave) {
+        if (timer.current) clearTimeout(timer.current);
+        timer.current = setTimeout(() => void writeNow(true), AUTOSAVE_DELAY);
+      }
+    },
+    [writeNow],
+  );
+
+  /* Avertit avant de quitter si des modifications ne sont pas sur le disque. */
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (saveState === "dirty" || saveState === "saving") {
+        e.preventDefault();
+      }
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [saveState]);
+
+  /* ------------------------------- Démarrage ------------------------------ */
+
+  const createNew = useCallback(
+    async (nameA: string, nameB: string) => {
+      const d = createEmptyTrackRecord(nameA, nameB, `Track Record ${nameA} & ${nameB}`);
+      try {
+        if (supportsFileSystemAccess()) {
+          const r = await FileRepository.create(d);
+          if (!r) return false;
+          attach(r, d);
+        } else {
+          attach(new MemoryRepository(d, "Nouveau · non enregistré"), d);
+        }
+        return true;
+      } catch (e) {
+        toast.error("Impossible de créer le fichier", { description: String(e) });
+        return false;
+      }
+    },
+    [attach],
+  );
+
+  const openFile = useCallback(async () => {
+    try {
+      const r = await FileRepository.open();
+      if (!r) return false;
+      attach(r, await r.load());
+      toast.success("Fichier ouvert", { description: r.label });
+      return true;
+    } catch (e) {
+      toast.error("Fichier invalide", { description: e instanceof Error ? e.message : String(e) });
+      return false;
+    }
+  }, [attach]);
+
+  const reopenLast = useCallback(async () => {
+    try {
+      const r = await FileRepository.reopenLast();
+      if (!r) return false;
+      attach(r, await r.load());
+      toast.success("Fichier rouvert", { description: r.label });
+      return true;
+    } catch (e) {
+      toast.error("Impossible de rouvrir le fichier", { description: e instanceof Error ? e.message : String(e) });
+      return false;
+    }
+  }, [attach]);
+
+  const loadDemo = useCallback(() => {
+    const d = createDemoTrackRecord();
+    attach(new MemoryRepository(d), d);
+  }, [attach]);
+
+  const close = useCallback(() => {
+    setData(null);
+    setRepo(null);
+    setSaveState("idle");
+  }, []);
+
+  const value = useMemo<StoreValue>(
+    () => ({
+      data,
+      repoLabel: repo?.label ?? "",
+      canAutoSave: repo?.canAutoSave ?? false,
+      saveState,
+      lastSavedAt,
+      createNew,
+      openFile,
+      reopenLast,
+      loadDemo,
+      close,
+      save,
+      saveAs,
+      addTrade: (t) => {
+        mutate((d) => M.addTrade(d, t).data);
+        toast.success("Trade ajouté", { description: `${t.pair} · ${t.direction === "long" ? "Long" : "Short"}` });
+      },
+      updateTrade: (id, patch) => mutate((d) => M.updateTrade(d, id, patch)),
+      deleteTrade: (id) => {
+        mutate((d) => M.deleteTrade(d, id));
+        toast("Trade supprimé");
+      },
+      upsertReview: (r) => {
+        mutate((d) => M.upsertReview(d, r).data);
+        toast.success("Bilan enregistré");
+      },
+      deleteReview: (id) => mutate((d) => M.deleteReview(d, id)),
+      renameTrader: (id, name) => mutate((d) => M.renameTrader(d, id, name)),
+      period,
+      setPeriod,
+      trader,
+      setTrader,
+    }),
+    [data, repo, saveState, lastSavedAt, createNew, openFile, reopenLast, loadDemo, close, save, saveAs, mutate, period, trader],
+  );
+
+  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+}
+
+export function useStore() {
+  const ctx = useContext(StoreContext);
+  if (!ctx) throw new Error("useStore doit être utilisé dans <StoreProvider>");
+  return ctx;
+}
+
+/** Variante qui garantit que les données sont chargées (pages de l'app). */
+export function useTrackRecord() {
+  const s = useStore();
+  if (!s.data) throw new Error("Aucun track record chargé");
+  return { ...s, data: s.data };
+}

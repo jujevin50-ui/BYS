@@ -1,0 +1,86 @@
+# Track Record · Forex à deux
+
+Web app de track record de trading forex pour 2 traders. Next.js 16 (App Router) · TypeScript · Tailwind · composants shadcn/ui (Radix) · Recharts · lucide-react.
+
+Les données restent **chez vous**, dans un fichier `.json` :
+
+- **Chrome, Edge, Arc, Brave** : la File System Access API écrit directement dans le fichier (sauvegarde automatique 800 ms après chaque modification). Le dernier fichier est mémorisé : « Rouvrir … » sur l'écran d'accueil.
+- **Safari, Firefox** : ⌘S télécharge une copie à jour du fichier ; rouvrez ce fichier la fois suivante.
+
+## Démarrer en local
+
+```bash
+npm install
+npm run dev
+```
+
+Ouvrir http://localhost:3000.
+
+## Déployer sur Vercel
+
+Aucune variable d'environnement ni base de données n'est nécessaire : tout se passe dans le navigateur.
+
+1. Pousser le dépôt sur GitHub.
+2. Sur vercel.com : **Add New → Project**, importer le dépôt. Vercel détecte Next.js tout seul (build `next build`, Node 20+).
+3. **Deploy**. Chaque push sur la branche de production redéploie automatiquement.
+
+Ou en ligne de commande :
+
+```bash
+npx vercel --prod
+```
+
+La File System Access API exige HTTPS, ce que Vercel fournit par défaut.
+
+## Raccourcis
+
+| Touche | Action |
+| --- | --- |
+| `N` | Nouveau trade |
+| `⌘/Ctrl + S` | Enregistrer |
+| `⌘/Ctrl + K` | Palette de commandes |
+| `⌘V` dans la modale | Coller une capture d'écran |
+
+## Arborescence
+
+```
+src/
+├── app/
+│   ├── layout.tsx              # polices, providers, toasts
+│   ├── page.tsx                # écran de démarrage
+│   ├── globals.css             # thème clair/sombre (suit le système)
+│   └── (app)/                  # pages protégées (données chargées)
+│       ├── layout.tsx          # garde + fenêtre macOS
+│       ├── dashboard/page.tsx
+│       ├── trader/[id]/page.tsx
+│       ├── trades/page.tsx
+│       ├── calendar/page.tsx
+│       ├── reviews/page.tsx
+│       └── stats/page.tsx
+├── components/
+│   ├── ui/                     # primitives shadcn (button, card, dialog, sheet, switch, segmented…)
+│   ├── app/                    # titlebar, sidebar, page-header, palette ⌘K, raccourcis, écran d'accueil
+│   ├── charts/                 # tooltip, sparkline, jauge
+│   ├── dashboard/              # KPI, equity curve, face à face, petits graphiques, mini-calendrier
+│   ├── trades/                 # tableau, filtres, sheet de détail, formulaire, dépôt de capture
+│   ├── calendar/               # grille mensuelle, panneau du jour
+│   ├── reviews/                # stats auto, formulaire, historique
+│   └── stats/                  # tableaux de répartition
+└── lib/
+    ├── types.ts                # modèle de données
+    ├── stats.ts                # calculs (winrate, PF, drawdown, séries…)
+    ├── periods.ts              # périodes et bilans
+    ├── format.ts               # formats FR (montants, R, dates)
+    └── data/
+        ├── repository.ts       # interface de persistance
+        ├── file-repository.ts  # fichier .json (FSA + téléchargement en secours)
+        ├── supabase-repository.ts  # squelette pour la migration
+        ├── mutations.ts        # fonctions pures de modification
+        ├── schema.ts           # création / validation du fichier
+        ├── demo.ts             # données de démo
+        └── store.tsx           # contexte React : état, autosave, filtres
+```
+
+## Migrer vers Supabase
+
+L'UI ne parle qu'au store, qui délègue à un `TrackRecordRepository`. Il suffit d'implémenter `SupabaseRepository` (schéma SQL suggéré en tête du fichier) et de le passer au store. Les captures iraient dans Supabase Storage plutôt qu'en base64.
