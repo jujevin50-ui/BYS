@@ -9,6 +9,7 @@ import { money, pnlClass } from "@/lib/format";
 import { inRange } from "@/lib/periods";
 import { cn } from "@/lib/utils";
 import { MAIN_NAV, TOOLS_NAV, type NavItem } from "./nav";
+import { SidebarFileHeader } from "./file-bar";
 import { TraderAvatar } from "./trader-avatar";
 
 function NavLink({ item, active }: { item: NavItem; active: boolean }) {
@@ -53,6 +54,7 @@ export function Sidebar() {
 
   return (
     <aside className="vibrancy hidden w-[216px] shrink-0 flex-col border-r md:flex">
+      <SidebarFileHeader />
       <nav className="flex-1 space-y-1 overflow-y-auto px-2.5 py-3 scrollbar-thin">
         <Section>
           {MAIN_NAV.map((i) => (

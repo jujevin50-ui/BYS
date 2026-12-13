@@ -59,7 +59,7 @@ src/
 │       └── stats/page.tsx
 ├── components/
 │   ├── ui/                     # primitives shadcn (button, card, dialog, sheet, switch, segmented…)
-│   ├── app/                    # titlebar, sidebar, page-header, palette ⌘K, raccourcis, écran d'accueil
+│   ├── app/                    # file-bar, sidebar, page-header, palette ⌘K, raccourcis, écran d'accueil
 │   ├── charts/                 # tooltip, sparkline, jauge
 │   ├── dashboard/              # KPI, equity curve, face à face, petits graphiques, mini-calendrier
 │   ├── trades/                 # tableau, filtres, sheet de détail, formulaire, dépôt de capture

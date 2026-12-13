@@ -7,10 +7,10 @@ import { TradeSheet } from "@/components/trades/trade-sheet";
 import { CommandPalette } from "./command-palette";
 import { KeyboardShortcuts } from "./shortcuts";
 import { MobileNav, Sidebar } from "./sidebar";
-import { Titlebar } from "./titlebar";
+import { MobileTopBar } from "./file-bar";
 import { UIStateProvider } from "./ui-state";
 
-/** Fenêtre façon macOS : titlebar + sidebar translucide + contenu. */
+/** Coquille de l'app : sidebar translucide + contenu. */
 export function WindowShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const mainRef = useRef<HTMLElement>(null);
@@ -21,7 +21,7 @@ export function WindowShell({ children }: { children: React.ReactNode }) {
     <UIStateProvider>
       <div className="h-dvh p-0 lg:p-3">
         <div className="flex h-full flex-col overflow-hidden bg-window lg:rounded-[14px] lg:border lg:shadow-window">
-          <Titlebar />
+          <MobileTopBar />
           <MobileNav />
           <div className="flex min-h-0 flex-1">
             <Sidebar />

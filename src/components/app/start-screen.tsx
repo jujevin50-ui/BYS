@@ -75,13 +75,6 @@ export function StartScreen() {
       </div>
 
       <div className="relative w-full max-w-[460px] overflow-hidden rounded-[14px] border bg-window/90 shadow-window backdrop-blur-xl">
-        <div className="flex h-11 items-center gap-2 border-b px-4">
-          <span className="size-3 rounded-full bg-[#ff5f57]" />
-          <span className="size-3 rounded-full bg-[#febc2e]" />
-          <span className="size-3 rounded-full bg-[#28c840]" />
-          <span className="flex-1 text-center text-[13px] font-semibold pr-14">Track Record</span>
-        </div>
-
         <div className="space-y-6 p-6 sm:p-8">
           <div className="text-center">
             <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 via-orange-400 to-blue-500 shadow-pop">
