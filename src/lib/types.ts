@@ -52,6 +52,23 @@ export interface Confluence {
   points: number;
 }
 
+/** Bloc d'analyse : points « → » + capture optionnelle */
+export interface AnalysisBlock {
+  points: string[];
+  screenshot?: string;
+}
+
+/** Analyse détaillée d'un trade */
+export interface TradeAnalysis {
+  /** Biais fondamental par devise de la paire (ex : EUR, GBP) */
+  fundamental: Record<string, string[]>;
+  htf: AnalysisBlock;
+  ltf: AnalysisBlock;
+  entry: AnalysisBlock;
+  /** Management : M1, M2, M3… */
+  management: string[];
+}
+
 /** Comment le trade s'est terminé */
 export type ExitType = "tp" | "sl" | "be" | "manual" | "partial";
 
@@ -110,6 +127,8 @@ export interface Trade {
   commission?: number;
   /** Stratégie respectée ? */
   followedStrategy?: boolean;
+  /** Analyse détaillée (biais fondamental, HTF/LTF, entrée, management) */
+  analysis?: TradeAnalysis;
   notes: string;
   /** Capture d'écran encodée en data URL (base64) */
   screenshot?: string;
@@ -158,6 +177,8 @@ export interface Analysis {
   entry?: number;
   stopLoss?: number;
   takeProfit?: number;
+  /** Analyse détaillée : fondamental, HTF/LTF, entrée, management (avec captures) */
+  detail?: TradeAnalysis;
   confluences: string[];
   /** Ce qui invaliderait l'idée */
   invalidation: string;

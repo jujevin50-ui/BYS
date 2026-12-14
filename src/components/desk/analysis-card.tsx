@@ -2,13 +2,15 @@
 
 import { formatDistanceToNowStrict, isBefore, parseISO, startOfDay } from "date-fns";
 import { fr } from "date-fns/locale";
-import { MoreHorizontal, Play, ThumbsDown, ThumbsUp } from "lucide-react";
+import { MoreHorizontal, NotebookText, Play, ThumbsDown, ThumbsUp } from "lucide-react";
 import { useState } from "react";
 import { TraderAvatar } from "@/components/app/trader-avatar";
 import { useUI } from "@/components/app/ui-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AnalysisTemplate, analysisFilled } from "@/components/trades/trade-analysis-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useTrackRecord } from "@/lib/data/store";
 import { num, price } from "@/lib/format";
@@ -31,6 +33,8 @@ export function AnalysisCard({ analysis: a }: { analysis: Analysis }) {
   const myFeedback = a.feedback.find((f) => f.traderId === partner.id);
   const [note, setNote] = useState(myFeedback?.note ?? "");
   const [zoom, setZoom] = useState(false);
+  const cover = a.screenshot ?? a.detail?.htf.screenshot ?? a.detail?.ltf.screenshot ?? a.detail?.entry.screenshot;
+  const [detailOpen, setDetailOpen] = useState(false);
   const expired = a.status === "watching" && a.validUntil && isBefore(parseISO(a.validUntil), startOfDay(new Date()));
   const rr =
     a.entry && a.stopLoss && a.takeProfit && a.entry !== a.stopLoss
@@ -50,7 +54,8 @@ export function AnalysisCard({ analysis: a }: { analysis: Analysis }) {
         stopLoss: a.stopLoss ?? 0,
         takeProfit: a.takeProfit ?? 0,
         notes: a.context,
-        screenshot: a.screenshot,
+        screenshot: cover,
+        analysis: a.detail,
         timeframe: a.timeframe || undefined,
         // les confluences de la fiche qui existent dans les paramètres du trader sont pré-cochées
         confluences: author.confluences.filter((c) => a.confluences.includes(c.label)).map((c) => c.id),
@@ -64,10 +69,10 @@ export function AnalysisCard({ analysis: a }: { analysis: Analysis }) {
 
   return (
     <Card className={cn("flex flex-col overflow-hidden", a.status === "invalidated" && "opacity-65")}>
-      {a.screenshot && (
+      {cover && (
         <button onClick={() => setZoom(!zoom)} className="block border-b bg-muted focus-visible:outline-none">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={a.screenshot} alt={`Analyse ${a.pair}`} className={cn("w-full object-cover transition-[max-height] duration-300", zoom ? "max-h-[480px]" : "max-h-36")} />
+          <img src={cover} alt={`Analyse ${a.pair}`} className={cn("w-full object-cover transition-[max-height] duration-300", zoom ? "max-h-[480px]" : "max-h-36")} />
         </button>
       )}
 
@@ -112,21 +117,6 @@ export function AnalysisCard({ analysis: a }: { analysis: Analysis }) {
       <div className="flex-1 space-y-3 px-4 pb-3">
         <p className="line-clamp-3 text-[13px] leading-relaxed text-foreground/85">{a.context}</p>
 
-        {(a.entry || a.stopLoss || a.takeProfit) && (
-          <dl className="grid grid-cols-4 gap-1.5 text-center">
-            {[
-              { l: "Entrée", v: a.entry ? price(a.entry) : "—" },
-              { l: "SL", v: a.stopLoss ? price(a.stopLoss) : "—", c: "text-loss" },
-              { l: "TP", v: a.takeProfit ? price(a.takeProfit) : "—", c: "text-gain" },
-              { l: "R:R", v: rr ? `1:${num(rr, 1)}` : "—" },
-            ].map((x) => (
-              <div key={x.l} className="rounded-md bg-muted/60 px-1 py-1.5">
-                <dt className="text-[10px] text-muted-foreground">{x.l}</dt>
-                <dd className={cn("tabular truncate text-[12px] font-semibold", x.c)}>{x.v}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
 
         {a.confluences.length > 0 && (
           <div className="flex flex-wrap gap-1">
@@ -143,6 +133,27 @@ export function AnalysisCard({ analysis: a }: { analysis: Analysis }) {
           </p>
         )}
       </div>
+
+      {a.detail && analysisFilled(a.detail) > 0 && (
+        <div className="px-4 pb-3">
+          <Button variant="ghost" size="sm" className="w-full justify-center border" onClick={() => setDetailOpen(true)}>
+            <NotebookText /> Voir l&apos;analyse complète · {analysisFilled(a.detail)} éléments
+          </Button>
+          <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
+            <DialogContent className="max-w-5xl">
+              <DialogHeader>
+                <DialogTitle>
+                  Analyse · {a.pair} · {author.name}
+                </DialogTitle>
+              </DialogHeader>
+              {/* lecture seule */}
+              <fieldset disabled className="min-w-0 [&_button]:hidden">
+                <AnalysisTemplate value={a.detail} onChange={() => {}} />
+              </fieldset>
+            </DialogContent>
+          </Dialog>
+        </div>
+      )}
 
       {/* Avis du binôme */}
       <div className="space-y-2 border-t bg-muted/25 px-4 py-3">

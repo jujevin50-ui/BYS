@@ -1,6 +1,6 @@
 "use client";
 
-import { Maximize2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Maximize2, NotebookText, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { TraderAvatar } from "@/components/app/trader-avatar";
@@ -14,6 +14,7 @@ import { fdate, money, pnlClass, rMultiple } from "@/lib/format";
 import { setupScore } from "@/lib/score";
 import { EXIT_LABELS, SESSION_LABELS } from "@/lib/types";
 import { ScoreRing } from "./score-ring";
+import { TradeAnalysisDialog, analysisFilled } from "./trade-analysis-dialog";
 import { cn } from "@/lib/utils";
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
@@ -29,6 +30,7 @@ export function TradeSheet() {
   const { sheetTradeId, closeTradeSheet, openEditTrade } = useUI();
   const { data, updateTrade, deleteTrade } = useTrackRecord();
   const [zoom, setZoom] = useState(false);
+  const [analysisOpen, setAnalysisOpen] = useState(false);
   const [tag, setTag] = useState("");
   const trade = data.trades.find((t) => t.id === sheetTradeId);
   const trader = trade ? data.traders.find((t) => t.id === trade.traderId)! : null;
@@ -145,6 +147,21 @@ export function TradeSheet() {
                   </section>
                 );
               })()}
+
+              <button
+                onClick={() => setAnalysisOpen(true)}
+                className="flex w-full items-center gap-3 rounded-lg border bg-card p-3 text-left transition-colors hover:bg-accent/50"
+              >
+                <NotebookText className="size-5 shrink-0 text-primary" strokeWidth={1.75} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13px] font-semibold">Analyse du trade</span>
+                  <span className="block text-[12px] text-muted-foreground">
+                    {analysisFilled(trade.analysis) ? `${analysisFilled(trade.analysis)} éléments renseignés` : "Biais fondamental, HTF / LTF, entrée, management"}
+                  </span>
+                </span>
+                <span className="text-[12px] font-medium text-primary">{trade.analysis ? "Ouvrir" : "Remplir"}</span>
+              </button>
+              <TradeAnalysisDialog trade={trade} open={analysisOpen} onOpenChange={setAnalysisOpen} />
 
               <section className="space-y-2">
                 <h4 className="text-xs font-semibold text-muted-foreground">Note d'exécution</h4>

@@ -213,6 +213,8 @@ export function TradeFormDialog() {
       timeframe: f.timeframe.trim() || undefined,
       confluences: f.confluences,
       followedStrategy: f.followedStrategy,
+      // l'analyse détaillée suit le trade (édition, position, ou fiche du Desk déclenchée)
+      analysis: editing?.analysis ?? editingPosition?.analysis ?? tradeForm.prefill?.analysis,
       notes: f.notes.trim(),
       tags: f.tags.split(",").map((t) => t.trim()).filter(Boolean),
       rating: f.rating || undefined,

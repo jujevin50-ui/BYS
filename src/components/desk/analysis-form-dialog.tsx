@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AnalysisTemplate, emptyAnalysis } from "@/components/trades/trade-analysis-dialog";
 import { ListEditor } from "@/components/ui/list-editor";
 import { Segmented } from "@/components/ui/segmented";
 import { useTrackRecord } from "@/lib/data/store";
@@ -54,6 +55,7 @@ export function AnalysisFormDialog() {
     invalidation: "",
     validUntil: "",
     screenshot: undefined as string | undefined,
+    detail: emptyAnalysis(data.pairs[0] ?? "EURUSD"),
   });
   const [f, setF] = useState(blank);
 
@@ -74,6 +76,7 @@ export function AnalysisFormDialog() {
         invalidation: editing.invalidation,
         validUntil: editing.validUntil ?? "",
         screenshot: editing.screenshot,
+        detail: editing.detail ?? emptyAnalysis(editing.pair),
       });
     } else {
       const b = blank();
@@ -86,13 +89,6 @@ export function AnalysisFormDialog() {
   const strategy = strategies.find((s) => s.name === f.strategy);
   const owner = data.traders.find((t) => t.id === f.traderId)!;
 
-  const rr = useMemo(() => {
-    const e = num(f.entry),
-      sl = num(f.stopLoss),
-      tp = num(f.takeProfit);
-    if (!e || !sl || !tp || e === sl) return null;
-    return Math.abs(tp - e) / Math.abs(e - sl);
-  }, [f.entry, f.stopLoss, f.takeProfit]);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,9 +99,7 @@ export function AnalysisFormDialog() {
       bias: f.bias,
       strategy: f.strategy.trim(),
       context: f.context.trim(),
-      entry: num(f.entry),
-      stopLoss: num(f.stopLoss),
-      takeProfit: num(f.takeProfit),
+      detail: f.detail,
       confluences: f.confluences,
       invalidation: f.invalidation.trim(),
       validUntil: f.validUntil || undefined,
@@ -117,7 +111,7 @@ export function AnalysisFormDialog() {
 
   return (
     <Dialog open={analysisForm.open} onOpenChange={(o) => !o && closeAnalysisForm()}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-5xl">
         <form onSubmit={submit} className="space-y-5">
           <DialogHeader>
             <DialogTitle>{editing ? "Modifier la fiche d'analyse" : "Nouvelle fiche d'analyse"}</DialogTitle>
@@ -148,7 +142,19 @@ export function AnalysisFormDialog() {
 
             <div className="grid grid-cols-[1fr_96px] gap-2">
               <Field label="Paire" htmlFor="an-pair">
-                <Input id="an-pair" list="an-pairs" required value={f.pair} onChange={(e) => setF({ ...f, pair: e.target.value })} className="uppercase" />
+                <Input
+                  id="an-pair"
+                  list="an-pairs"
+                  required
+                  value={f.pair}
+                  onChange={(e) => {
+                    const pair = e.target.value;
+                    // les devises du bloc fondamental suivent la paire (si encore vides)
+                    const empty = Object.values(f.detail.fundamental).flat().every((x) => !x.trim());
+                    setF({ ...f, pair, detail: empty ? { ...f.detail, fundamental: emptyAnalysis(pair).fundamental } : f.detail });
+                  }}
+                  className="uppercase"
+                />
                 <datalist id="an-pairs">
                   {data.pairs.map((p) => (
                     <option key={p} value={p} />
@@ -173,28 +179,16 @@ export function AnalysisFormDialog() {
               </datalist>
             </Field>
 
-            <Field label="Contexte et lecture du marché" htmlFor="an-ctx" className="sm:col-span-2">
+            <Field label="Résumé de l'idée" htmlFor="an-ctx" className="sm:col-span-2">
               <Textarea
                 id="an-ctx"
-                rows={3}
-                required
+                rows={2}
                 value={f.context}
                 onChange={(e) => setF({ ...f, context: e.target.value })}
-                placeholder="Tendance HTF, structure, niveaux clés, news du jour…"
+                placeholder="En une ou deux phrases : ce que tu attends du marché"
               />
             </Field>
 
-            <div className="grid grid-cols-3 gap-2 sm:col-span-2">
-              <Field label="Entrée visée" htmlFor="an-entry">
-                <Input id="an-entry" inputMode="decimal" value={f.entry} onChange={(e) => setF({ ...f, entry: e.target.value })} className="tabular" />
-              </Field>
-              <Field label="Stop loss" htmlFor="an-sl">
-                <Input id="an-sl" inputMode="decimal" value={f.stopLoss} onChange={(e) => setF({ ...f, stopLoss: e.target.value })} className="tabular" />
-              </Field>
-              <Field label="Take profit" htmlFor="an-tp" hint={rr ? `R:R 1:${rr.toLocaleString("fr-FR", { maximumFractionDigits: 2 })}` : undefined}>
-                <Input id="an-tp" inputMode="decimal" value={f.takeProfit} onChange={(e) => setF({ ...f, takeProfit: e.target.value })} className="tabular" />
-              </Field>
-            </div>
 
             <Field label="Confluences" className="sm:col-span-2">
               <ListEditor
@@ -212,10 +206,9 @@ export function AnalysisFormDialog() {
               <Input id="an-until" type="date" value={f.validUntil} onChange={(e) => setF({ ...f, validUntil: e.target.value })} />
             </Field>
 
-            <Field label="Capture du graphique" className="sm:col-span-2">
-              <ScreenshotDrop value={f.screenshot} onChange={(screenshot) => setF({ ...f, screenshot })} />
-            </Field>
           </div>
+
+          <AnalysisTemplate value={f.detail} onChange={(detail) => setF({ ...f, detail })} />
 
           <DialogFooter>
             <Button type="button" variant="secondary" onClick={closeAnalysisForm}>

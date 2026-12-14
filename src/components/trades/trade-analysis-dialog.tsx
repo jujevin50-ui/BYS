@@ -1,0 +1,198 @@
+"use client";
+
+import { ArrowRight, Plus, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useTrackRecord } from "@/lib/data/store";
+import type { AnalysisBlock, Trade, TradeAnalysis } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { ScreenshotDrop } from "./screenshot-drop";
+
+/** Devises d'une paire : EURGBP → [EUR, GBP], XAUUSD → [XAU, USD] */
+export function pairCurrencies(pair: string) {
+  const p = pair.replace(/[^A-Z]/gi, "").toUpperCase();
+  return p.length >= 6 ? [p.slice(0, 3), p.slice(3, 6)] : [p];
+}
+
+const block = (): AnalysisBlock => ({ points: ["", "", ""] });
+
+export function emptyAnalysis(pair: string): TradeAnalysis {
+  return {
+    fundamental: Object.fromEntries(pairCurrencies(pair).map((c) => [c, ["", "", ""]])),
+    htf: block(),
+    ltf: block(),
+    entry: block(),
+    management: ["", "", ""],
+  };
+}
+
+/** Nombre de points remplis (pour afficher l'avancement) */
+export function analysisFilled(a?: TradeAnalysis) {
+  if (!a) return 0;
+  const all = [...Object.values(a.fundamental).flat(), ...a.htf.points, ...a.ltf.points, ...a.entry.points, ...a.management];
+  return all.filter((x) => x.trim()).length + [a.htf, a.ltf, a.entry].filter((b) => b.screenshot).length;
+}
+
+function Section({ title, tone, children }: { title: string; tone: "blue" | "violet"; children: React.ReactNode }) {
+  return (
+    <section className="space-y-3">
+      <h3
+        className={cn(
+          "rounded-md px-2 py-1 text-[15px] font-bold uppercase tracking-tight",
+          tone === "blue" ? "bg-sky-500/15 text-sky-800 dark:text-sky-200" : "bg-violet-500/15 text-violet-800 dark:text-violet-200",
+        )}
+      >
+        {title} :
+      </h3>
+      <div className="space-y-3 border-t pt-3">{children}</div>
+    </section>
+  );
+}
+
+function Label({ children }: { children: React.ReactNode }) {
+  return <p className="text-[13px] font-semibold italic">{children} :</p>;
+}
+
+/** Liste de points « → ». Entrée ajoute un point. */
+function Points({ value, onChange, placeholder }: { value: string[]; onChange: (v: string[]) => void; placeholder?: string }) {
+  const set = (i: number, v: string) => onChange(value.map((x, j) => (j === i ? v : x)));
+  return (
+    <ul className="space-y-1">
+      {value.map((p, i) => (
+        <li key={i} className="group flex items-center gap-2">
+          <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" strokeWidth={2} />
+          <input
+            value={p}
+            placeholder={i === 0 ? placeholder : undefined}
+            onChange={(e) => set(i, e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                const next = [...value.slice(0, i + 1), "", ...value.slice(i + 1)];
+                onChange(next);
+                requestAnimationFrame(() => {
+                  const inputs = (e.target as HTMLElement).closest("ul")?.querySelectorAll("input");
+                  (inputs?.[i + 1] as HTMLInputElement | undefined)?.focus();
+                });
+              }
+              if (e.key === "Backspace" && !p && value.length > 1) {
+                e.preventDefault();
+                onChange(value.filter((_, j) => j !== i));
+              }
+            }}
+            className="h-7 min-w-0 flex-1 rounded-md bg-transparent px-1.5 text-[13px] outline-none hover:bg-accent/50 focus:bg-card focus:ring-1 focus:ring-ring/40"
+          />
+          {value.length > 1 && (
+            <button type="button" aria-label="Retirer" onClick={() => onChange(value.filter((_, j) => j !== i))} className="rounded p-0.5 text-muted-foreground opacity-0 hover:text-foreground group-hover:opacity-100">
+              <X className="size-3" />
+            </button>
+          )}
+        </li>
+      ))}
+      <li>
+        <button type="button" onClick={() => onChange([...value, ""])} className="ml-5 inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground">
+          <Plus className="size-3" /> point
+        </button>
+      </li>
+    </ul>
+  );
+}
+
+function Block({ label, value, onChange }: { label?: string; value: AnalysisBlock; onChange: (b: AnalysisBlock) => void }) {
+  return (
+    <div className="space-y-2">
+      {label && <Label>{label}</Label>}
+      <Points value={value.points} onChange={(points) => onChange({ ...value, points })} />
+      <div className="rounded-lg bg-muted/60 p-3">
+        <p className="mb-2 text-[12px] font-medium italic underline">Screenshot :</p>
+        <ScreenshotDrop value={value.screenshot} onChange={(screenshot) => onChange({ ...value, screenshot })} />
+      </div>
+    </div>
+  );
+}
+
+/** Le modèle à 4 blocs (fondamental, technique, entrée, management), réutilisé par les trades et les fiches du Desk. */
+export function AnalysisTemplate({ value: a, onChange: setA }: { value: TradeAnalysis; onChange: (a: TradeAnalysis) => void }) {
+  return (
+    <div className="grid gap-x-8 gap-y-8 md:grid-cols-2">
+          <Section title="Fondamentale bias" tone="blue">
+            {Object.entries(a.fundamental).map(([cur, pts], i) => (
+              <div key={cur} className={cn("space-y-1", i > 0 && "border-t pt-3")}>
+                <Label>{cur}</Label>
+                <Points value={pts} onChange={(v) => setA({ ...a, fundamental: { ...a.fundamental, [cur]: v } })} />
+              </div>
+            ))}
+          </Section>
+
+          <Section title="Technical analysis" tone="violet">
+            <Block label="HTF" value={a.htf} onChange={(htf) => setA({ ...a, htf })} />
+            <div className="border-t pt-3">
+              <Block label="LTF" value={a.ltf} onChange={(ltf) => setA({ ...a, ltf })} />
+            </div>
+          </Section>
+
+          <Section title="Entry" tone="blue">
+            <Block value={a.entry} onChange={(entry) => setA({ ...a, entry })} />
+          </Section>
+
+          <Section title="Management" tone="violet">
+            {a.management.map((m, i) => (
+              <div key={i} className="space-y-1">
+                <Label>M{i + 1}</Label>
+                <div className="flex items-center gap-2">
+                  <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" strokeWidth={2} />
+                  <input
+                    value={m}
+                    onChange={(e) => setA({ ...a, management: a.management.map((x, j) => (j === i ? e.target.value : x)) })}
+                    className="h-7 min-w-0 flex-1 rounded-md bg-transparent px-1.5 text-[13px] outline-none hover:bg-accent/50 focus:bg-card focus:ring-1 focus:ring-ring/40"
+                  />
+                </div>
+              </div>
+            ))}
+            <button type="button" onClick={() => setA({ ...a, management: [...a.management, ""] })} className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground">
+              <Plus className="size-3" /> M{a.management.length + 1}
+            </button>
+          </Section>
+        </div>
+  );
+}
+
+/** Fiche d'analyse détaillée d'un trade, en 4 blocs comme un template Notion. */
+export function TradeAnalysisDialog({ trade, open, onOpenChange }: { trade: Trade; open: boolean; onOpenChange: (o: boolean) => void }) {
+  const { updateTrade } = useTrackRecord();
+  const [a, setA] = useState<TradeAnalysis>(() => trade.analysis ?? emptyAnalysis(trade.pair));
+
+  useEffect(() => {
+    if (!open) return;
+    const base = trade.analysis ?? emptyAnalysis(trade.pair);
+    // ajoute les devises de la paire si elles manquent
+    for (const c of pairCurrencies(trade.pair)) if (!base.fundamental[c]) base.fundamental = { ...base.fundamental, [c]: ["", "", ""] };
+    setA(base);
+  }, [open, trade.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const save = () => {
+    updateTrade(trade.id, { analysis: a });
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-5xl">
+        <DialogHeader>
+          <DialogTitle>Analyse · {trade.pair}</DialogTitle>
+          <DialogDescription>Biais fondamental, analyse technique, entrée et gestion du trade.</DialogDescription>
+        </DialogHeader>
+
+        <AnalysisTemplate value={a} onChange={setA} />
+
+        <DialogFooter>
+          <Button variant="secondary" onClick={() => onOpenChange(false)}>
+            Annuler
+          </Button>
+          <Button onClick={save}>Enregistrer l&apos;analyse</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
