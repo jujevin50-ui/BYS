@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/segmented";
 import { StarRating } from "@/components/ui/star-rating";
 import { useTrackRecord } from "@/lib/data/store";
-import { EXIT_LABELS, SESSION_LABELS, type Direction, type ExitType, type TradeInput, type TradingSession, type TraderId } from "@/lib/types";
+import { EXIT_LABELS, SESSION_LABELS, type Direction, type ExitType, type TradeAnalysis, type TradeInput, type TradingSession, type TraderId } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { riskAmount } from "@/lib/account";
 import { money } from "@/lib/format";
@@ -19,6 +19,7 @@ import { TraderAvatar } from "@/components/app/trader-avatar";
 import { Switch } from "@/components/ui/switch";
 import { ConfluencePicker } from "./confluence-picker";
 import { ScreenshotDrop } from "./screenshot-drop";
+import { AnalysisTemplate, emptyAnalysis } from "./trade-analysis-dialog";
 import { byUsage, Combobox, COMMON_PAIRS, TIMEFRAMES } from "@/components/ui/combobox";
 
 interface FormState {
@@ -105,10 +106,12 @@ export function TradeFormDialog() {
   };
 
   const [f, setF] = useState<FormState>(blank);
+  const [analysis, setAnalysis] = useState<TradeAnalysis | undefined>();
 
   useEffect(() => {
     if (!tradeForm.open) return;
     setMode(tradeForm.mode);
+    setAnalysis(editing?.analysis ?? editingPosition?.analysis ?? tradeForm.prefill?.analysis);
     if (editingPosition) {
       const p = editingPosition;
       setF({
@@ -219,7 +222,7 @@ export function TradeFormDialog() {
       confluences: f.confluences,
       followedStrategy: f.followedStrategy,
       // l'analyse détaillée suit le trade (édition, position, ou fiche du Desk déclenchée)
-      analysis: editing?.analysis ?? editingPosition?.analysis ?? tradeForm.prefill?.analysis,
+      analysis,
       notes: f.notes.trim(),
       tags: f.tags.split(",").map((t) => t.trim()).filter(Boolean),
       rating: f.rating || undefined,
@@ -240,7 +243,7 @@ export function TradeFormDialog() {
 
   return (
     <Dialog open={tradeForm.open} onOpenChange={(o) => !o && closeTradeForm()}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-4xl">
         <form onSubmit={submit} className="space-y-5">
           <DialogHeader>
             <DialogTitle>
@@ -360,6 +363,11 @@ export function TradeFormDialog() {
             <Field label="Capture d'écran" className="sm:col-span-2">
               <ScreenshotDrop value={f.screenshot} onChange={(v) => set("screenshot", v)} />
             </Field>
+
+            <div className="space-y-3 rounded-lg border p-4 sm:col-span-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Analyse du trade</p>
+              <AnalysisTemplate value={analysis ?? emptyAnalysis(f.pair)} onChange={setAnalysis} />
+            </div>
           </div>
 
           <DialogFooter>
