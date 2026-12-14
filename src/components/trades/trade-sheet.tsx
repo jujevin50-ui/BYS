@@ -81,7 +81,7 @@ export function TradeSheet() {
               </div>
             </SheetHeader>
 
-            <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+            <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
               <SheetBody className="lg:border-r">
               <dl className="grid grid-cols-3 gap-x-4 gap-y-3 rounded-lg border bg-card p-3.5">
                 <Detail label="Entrée">{fdate(trade.date, "d MMM · HH:mm")}</Detail>
