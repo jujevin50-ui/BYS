@@ -4,6 +4,7 @@ import { Download, FileText, Paperclip, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/app/page-header";
+import { DocViewer } from "@/components/strategy/doc-viewer";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/input";
@@ -35,6 +36,7 @@ export default function StrategiesPage() {
   const [text, setText] = useState(trader.strategyText ?? "");
   const [drag, setDrag] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const [viewing, setViewing] = useState<StrategyDoc | null>(null);
   useEffect(() => setText(trader.strategyText ?? ""), [trader.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Enregistre le texte 600 ms après la dernière frappe
@@ -106,9 +108,9 @@ export default function StrategiesPage() {
               {docs.map((d) => (
                 <li key={d.id} className="flex items-center gap-3 py-2">
                   <FileText className="size-5 shrink-0 text-primary" strokeWidth={1.75} />
-                  <a href={d.dataUrl} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-[13px] font-medium hover:underline">
+                  <button onClick={() => setViewing(d)} className="min-w-0 flex-1 truncate text-left text-[13px] font-medium hover:underline">
                     {d.name}
-                  </a>
+                  </button>
                   <span className="shrink-0 text-[11px] text-muted-foreground tabular">
                     {size(d.size)} · {fdate(d.addedAt, "d MMM yyyy")}
                   </span>
@@ -132,6 +134,7 @@ export default function StrategiesPage() {
           )}
         </Card>
       </div>
+      <DocViewer doc={viewing} onClose={() => setViewing(null)} />
     </>
   );
 }
