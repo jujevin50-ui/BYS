@@ -59,22 +59,6 @@
     --trader-b: 172 44% 50%;
   }
 
-  /* Espace d'un trader : le bandeau latéral prend sa teinte */
-  [data-trader="a"] {
-    --sidebar: 234 75% 88%;
-  }
-  [data-trader="b"] {
-    --sidebar: 172 55% 84%;
-  }
-  .dark[data-trader="a"],
-  [data-trader="a"] .dark {
-    --sidebar: 234 35% 19%;
-  }
-  .dark[data-trader="b"],
-  [data-trader="b"] .dark {
-    --sidebar: 172 35% 15%;
-  }
-
   * {
     @apply border-border;
   }
@@ -96,6 +80,19 @@
 }
 
 @layer utilities {
+  /* Bandeau latéral : noir, dégradé à la couleur du trader actif */
+  .sidebar-shell {
+    --sidebar-tint: var(--trader-a);
+    background:
+      radial-gradient(120% 55% at 0% 0%, hsl(var(--sidebar-tint) / 0.55) 0%, transparent 70%),
+      linear-gradient(180deg, hsl(var(--sidebar-tint) / 0.22) 0%, hsl(228 18% 6%) 55%),
+      hsl(228 18% 6%);
+    border-color: hsl(0 0% 100% / 0.06);
+  }
+  [data-trader="b"] .sidebar-shell {
+    --sidebar-tint: var(--trader-b);
+  }
+
   .tabular {
     font-variant-numeric: tabular-nums;
   }
