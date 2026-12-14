@@ -7,7 +7,6 @@ import { PageHeader } from "@/components/app/page-header";
 import { TraderAvatar } from "@/components/app/trader-avatar";
 import { useUI } from "@/components/app/ui-state";
 import { AnalysisCard } from "@/components/desk/analysis-card";
-import { DailyReviews } from "@/components/desk/daily-reviews";
 import { OpenPositions } from "@/components/desk/open-positions";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
@@ -105,9 +104,6 @@ export default function DeskPage() {
         {members.map((m) => (
           <TraderColumn key={m.id} m={m} me={m.id === trader} filter={filter} />
         ))}
-      </div>
-      <div className="mt-6">
-        <DailyReviews />
       </div>
     </>
   );
