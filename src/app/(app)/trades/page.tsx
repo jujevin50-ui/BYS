@@ -12,7 +12,10 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { useTrackRecord } from "@/lib/data/store";
-import { money, num, pct, pnlClass } from "@/lib/format";
+import { fdate, money, num, pct, pnlClass } from "@/lib/format";
+import { Badge } from "@/components/ui/badge";
+import { formatDistanceToNowStrict, parseISO } from "date-fns";
+import { fr } from "date-fns/locale";
 import { useFilteredTrades } from "@/lib/hooks";
 import { filterAccount } from "@/lib/accounts";
 import { computeMetrics } from "@/lib/stats";
@@ -26,7 +29,7 @@ const PAGE = 50;
 function TradesInner() {
   const { data, trader, period, setPeriod, accountFilter } = useTrackRecord();
   const params = useSearchParams();
-  const { openNewTrade } = useUI();
+  const { openNewTrade, openEditPosition, setClosingPositionId } = useUI();
   const { trades } = useFilteredTrades(undefined, { byAccount: true });
   const [q, setQ] = useState("");
   const [pairs, setPairs] = useState<string[]>([]);
@@ -80,6 +83,50 @@ function TradesInner() {
   return (
     <>
       <PageHeader title="Trade log" subtitle={`${data.trades.filter((t) => t.traderId === trader).length} trades au total · ${data.traders.find((t) => t.id === trader)!.name}`} period={false} newTrade accountMenu />
+
+      {openPos.length > 0 && (
+        <section className="mb-6">
+          <h2 className="mb-2.5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <span className="relative flex size-2">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-gain opacity-60 motion-reduce:hidden" />
+              <span className="relative inline-flex size-2 rounded-full bg-gain" />
+            </span>
+            Trades en cours <span className="tabular font-normal">· {openPos.length}</span>
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {openPos.map((p) => (
+              <div
+                key={p.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => openEditPosition(p)}
+                onKeyDown={(e) => e.key === "Enter" && openEditPosition(p)}
+                className="group flex items-center gap-3 rounded-xl border bg-card p-3.5 shadow-soft transition-all hover:-translate-y-0.5 hover:border-foreground/15 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[14px] font-semibold">{p.pair}</span>
+                    <Badge variant={p.direction}>{p.direction === "long" ? "Long" : "Short"}</Badge>
+                    {p.timeframe && <span className="text-[11px] text-muted-foreground">{p.timeframe}</span>}
+                  </div>
+                  <p className="mt-1 text-[12px] text-muted-foreground">
+                    Ouvert {formatDistanceToNowStrict(parseISO(p.date), { locale: fr, addSuffix: true })} · {fdate(p.date, "d MMM · HH:mm")}
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setClosingPositionId(p.id);
+                  }}
+                >
+                  Clôturer
+                </Button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="relative w-full sm:w-64">
@@ -146,7 +193,7 @@ function TradesInner() {
           )
         ) : (
           <>
-            <TradeTable trades={filtered.slice(0, limit)} open={openPos} sort={sort} onSort={onSort} />
+            <TradeTable trades={filtered.slice(0, limit)} sort={sort} onSort={onSort} />
             {filtered.length > limit && (
               <div className="flex justify-center border-t p-3">
                 <Button variant="ghost" size="sm" onClick={() => setLimit((l) => l + PAGE)}>
