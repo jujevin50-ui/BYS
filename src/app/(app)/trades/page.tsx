@@ -84,10 +84,9 @@ function TradesInner() {
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="relative w-full sm:w-64">
           <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" strokeWidth={1.75} />
-          <Input placeholder="Rechercher paire, setup, note, tag…" value={q} onChange={(e) => setQ(e.target.value)} className="pl-8" />
+          <Input placeholder="Rechercher paire, note…" value={q} onChange={(e) => setQ(e.target.value)} className="pl-8" />
         </div>
         <FilterPill label="Paire" options={usedPairs.map((p) => ({ value: p, label: p }))} selected={pairs} onChange={setPairs} />
-        <FilterPill label="Stratégie" options={usedSetups.map((p) => ({ value: p, label: p }))} selected={setups} onChange={setSetups} />
         <FilterPill
           label="Résultat"
           options={(Object.keys(RESULT_LABELS) as Result[]).map((r) => ({ value: r, label: RESULT_LABELS[r] }))}
