@@ -30,6 +30,8 @@ function AnalysisThumb({ a }: { a?: TradeAnalysis }) {
 import { ScoreRing } from "./score-ring";
 import { cn } from "@/lib/utils";
 
+/** Colonnes résultat en gris foncé, comme le bloc Résultat du formulaire */
+const G = "dark bg-[hsl(225_10%_18%)] text-foreground";
 const signedPct = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fpct(Math.abs(v), 2)}`;
 
 export type SortKey = "date" | "pnl" | "r";
@@ -117,8 +119,8 @@ export function TradeTable({
             {full && <Th className="text-right">Commission</Th>}
             {full && <Th className="text-right">Swaps</Th>}
             <Th sortKey="r" sort={sort} onSort={onSort} className="text-right">RR</Th>
-            <Th sortKey="pnl" sort={sort} onSort={onSort} className="text-right">{full ? "Net P&L" : "P&L"}</Th>
-            {full && <Th className="text-right">% P&L</Th>}
+            <Th sortKey="pnl" sort={sort} onSort={onSort} className={cn("text-right", full && G)}>{full ? "Net P&L" : "P&L"}</Th>
+            {full && <Th className={cn("text-right", G)}>% P&L</Th>}
             {full && <Th className="text-center">Stratégie</Th>}
             {full && <Th className="hidden w-14 sm:table-cell"><span className="sr-only">Infos</span></Th>}
           </tr>
@@ -153,8 +155,9 @@ export function TradeTable({
                 <td className={td} />
                 <td className={td} />
                 <td className={td} />
-                <td className={td} />
-                <td className={cn(td, "text-right")} colSpan={3}>
+                <td className={cn(td, G)} />
+                <td className={cn(td, G)} />
+                <td className={cn(td, "text-right")} colSpan={2}>
                   <button
                     type="button"
                     onClick={(e) => { e.stopPropagation(); setClosingPositionId(t.id); }}
@@ -230,10 +233,10 @@ export function TradeTable({
               {full && <td className={cn(td, "text-right tabular text-muted-foreground")}>{t.commission ? money(-t.commission, c) : "—"}</td>}
               {full && <td className={cn(td, "text-right tabular text-muted-foreground")}>{t.swap ? money(t.swap, c, { sign: true }) : "—"}</td>}
               <td className={cn(td, "text-right tabular font-medium", pnlClass(t.r))}>{rMultiple(t.r)}</td>
-              <td className={cn(td, "text-right tabular font-semibold last:pr-4", pnlClass(t.pnl))}>
+              <td className={cn(td, "text-right tabular font-semibold last:pr-4", full && G, pnlClass(t.pnl))}>
                 {money(t.pnl, c, { sign: true })}
               </td>
-              {full && <td className={cn(td, "text-right tabular", pnlClass(p))}>{signedPct(p)}</td>}
+              {full && <td className={cn(td, "text-right tabular", G, pnlClass(p))}>{signedPct(p)}</td>}
               {full && (
                 <td className="px-3 text-center">
                   <button
