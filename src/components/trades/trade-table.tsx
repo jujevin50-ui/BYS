@@ -8,7 +8,25 @@ import { Badge } from "@/components/ui/badge";
 import { useTrackRecord } from "@/lib/data/store";
 import { fdate, money, pct as fpct, pnlClass, rMultiple } from "@/lib/format";
 import { pnlPercentMap, setupScore } from "@/lib/score";
-import { EXIT_LABELS, type OpenPosition, type Trade } from "@/lib/types";
+import { EXIT_LABELS, type OpenPosition, type Trade, type TradeAnalysis } from "@/lib/types";
+
+/** Vignette de l'analyse (capture principale) + nombre de captures */
+function AnalysisThumb({ a }: { a?: TradeAnalysis }) {
+  const shots = a ? [a.cover, a.htf.screenshot, a.ltf.screenshot, a.entry.screenshot, a.close?.screenshot].filter(Boolean) as string[] : [];
+  const pts = a ? [...a.htf.points, ...a.ltf.points, ...a.entry.points, ...a.management].filter((x) => x.trim()).length : 0;
+  if (!shots.length && !pts) return <span className="text-muted-foreground/50">—</span>;
+  return (
+    <span className="flex items-center gap-1.5">
+      {shots[0] ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={shots[0]} alt="" className="h-7 w-12 rounded border object-cover" />
+      ) : (
+        <span className="flex h-7 w-12 items-center justify-center rounded border bg-muted text-[10px] text-muted-foreground">texte</span>
+      )}
+      <span className="text-[11px] tabular text-muted-foreground">{shots.length > 1 ? `+${shots.length - 1}` : ""}</span>
+    </span>
+  );
+}
 import { ScoreRing } from "./score-ring";
 import { cn } from "@/lib/utils";
 
@@ -67,15 +85,16 @@ export function TradeTable({
   const c = data.currency;
   const full = !compact;
   const totals = useMemo(() => {
-    let commission = 0, r = 0, net = 0, p = 0, followed = 0;
+    let commission = 0, swap = 0, r = 0, net = 0, p = 0, followed = 0;
     for (const t of trades) {
       commission += t.commission ?? 0;
+      swap += t.swap ?? 0;
       r += t.r;
       net += t.pnl;
       p += pct.get(t.id) ?? 0;
       if (t.followedStrategy !== false) followed++;
     }
-    return { commission, r, net, p, followed };
+    return { commission, swap, r, net, p, followed };
   }, [trades, pct]);
   const { openTradeSheet, openEditPosition, setClosingPositionId } = useUI();
   const names = Object.fromEntries(data.traders.map((t) => [t.id, t.name]));
@@ -90,12 +109,13 @@ export function TradeTable({
             {full && showTrader && <Th>Trader</Th>}
             <Th>Paire</Th>
             <Th>Position</Th>
-            {full && <Th className="hidden lg:table-cell">Setup</Th>}
+            {full && <Th>Analyse</Th>}
             {full && <Th>Confluences</Th>}
             {full && <Th className="text-right">Score setup</Th>}
             {full && <Th>TF</Th>}
             {full && <Th>Sortie</Th>}
             {full && <Th className="text-right">Commission</Th>}
+            {full && <Th className="text-right">Swaps</Th>}
             <Th sortKey="r" sort={sort} onSort={onSort} className="text-right">RR</Th>
             <Th sortKey="pnl" sort={sort} onSort={onSort} className="text-right">{full ? "Net P&L" : "P&L"}</Th>
             {full && <Th className="text-right">% P&L</Th>}
@@ -116,7 +136,7 @@ export function TradeTable({
                 {showTrader && <td className={td}>{names[t.traderId]}</td>}
                 <td className="px-3 font-medium">{t.pair}</td>
                 <td className="px-3"><Badge variant={t.direction}>{t.direction === "long" ? "Long" : "Short"}</Badge></td>
-                <td className={cn(td, "hidden text-muted-foreground lg:table-cell")}>{t.setup}</td>
+                <td className="px-3"><AnalysisThumb a={t.analysis} /></td>
                 <td className="px-3 text-muted-foreground">{sc.picked.length ? `${sc.picked.length} conf.` : "—"}</td>
                 <td className={cn(td, "text-right")}><ScoreRing score={sc.score} ratio={sc.ratio} className="justify-end" /></td>
                 <td className={cn(td, "text-muted-foreground")}>{t.timeframe || "—"}</td>
@@ -125,6 +145,7 @@ export function TradeTable({
                     <span className="size-1.5 animate-pulse rounded-full bg-gain" />En cours
                   </span>
                 </td>
+                <td className={td} />
                 <td className={td} />
                 <td className={td} />
                 <td className={cn(td, "text-right")} colSpan={3}>
@@ -171,7 +192,7 @@ export function TradeTable({
               <td className="px-3">
                 <Badge variant={t.direction}>{t.direction === "long" ? "Long" : "Short"}</Badge>
               </td>
-              {full && <td className={cn(td, "hidden text-muted-foreground lg:table-cell")}>{t.setup}</td>}
+              {full && <td className="px-3"><AnalysisThumb a={t.analysis} /></td>}
               {full && (
                 <td className="px-3">
                   {sc.picked.length ? (
@@ -194,6 +215,7 @@ export function TradeTable({
               {full && <td className={cn(td, "text-muted-foreground")}>{t.timeframe || "—"}</td>}
               {full && <td className={cn(td, "text-muted-foreground")}>{t.exit ? EXIT_LABELS[t.exit] : "—"}</td>}
               {full && <td className={cn(td, "text-right tabular text-muted-foreground")}>{t.commission ? money(-t.commission, c) : "—"}</td>}
+              {full && <td className={cn(td, "text-right tabular text-muted-foreground")}>{t.swap ? money(t.swap, c, { sign: true }) : "—"}</td>}
               <td className={cn(td, "text-right tabular font-medium", pnlClass(t.r))}>{rMultiple(t.r)}</td>
               <td className={cn(td, "text-right tabular font-semibold last:pr-4", pnlClass(t.pnl))}>
                 {money(t.pnl, c, { sign: true })}
@@ -243,7 +265,7 @@ export function TradeTable({
               <td className={cn(td, "py-2.5 pl-4 text-muted-foreground")} colSpan={showTrader ? 4 : 3}>
                 Σ {trades.length} trades
               </td>
-              <td className="hidden lg:table-cell" />
+              <td />
               <td />
               <td className={cn(td, "text-right tabular text-muted-foreground")}>
                 moy. {(trades.reduce((s, t) => s + setupScore(t.confluences, traders[t.traderId]).score, 0) / trades.length).toLocaleString("fr-FR", { maximumFractionDigits: 1 })}
@@ -251,6 +273,7 @@ export function TradeTable({
               <td />
               <td />
               <td className={cn(td, "text-right tabular text-muted-foreground")}>{money(-totals.commission, c)}</td>
+              <td className={cn(td, "text-right tabular text-muted-foreground")}>{money(totals.swap, c, { sign: true })}</td>
               <td className={cn(td, "text-right tabular", pnlClass(totals.r))}>{rMultiple(totals.r)}</td>
               <td className={cn(td, "text-right tabular font-semibold", pnlClass(totals.net))}>{money(totals.net, c, { sign: true })}</td>
               <td className={cn(td, "text-right tabular", pnlClass(totals.p))}>{signedPct(totals.p)}</td>

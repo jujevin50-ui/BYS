@@ -35,6 +35,7 @@ interface FormState {
   pnl: string;
   notes: string;
   tags: string;
+  swap: string;
   rating: number;
   screenshot?: string;
   timeframe: string;
@@ -93,6 +94,7 @@ export function TradeFormDialog() {
       pnl: "",
       notes: "",
       tags: "",
+      swap: "",
       rating: 0,
       timeframe: "",
       confluences: [],
@@ -122,6 +124,7 @@ export function TradeFormDialog() {
         takeProfit: String(p.takeProfit || ""),
         notes: p.notes,
         tags: p.tags.join(", "),
+        swap: "",
         screenshot: p.screenshot,
         timeframe: p.timeframe ?? "",
         confluences: p.confluences ?? [],
@@ -142,6 +145,7 @@ export function TradeFormDialog() {
         pnl: String(editing.pnl),
         notes: editing.notes,
         tags: editing.tags.join(", "),
+        swap: editing.swap != null ? String(editing.swap) : "",
         rating: editing.rating ?? 0,
         screenshot: editing.screenshot,
         timeframe: editing.timeframe ?? "",
@@ -209,6 +213,7 @@ export function TradeFormDialog() {
       r: num(f.r),
       pnl: net,
       commission: commission || undefined,
+      swap: parseFloat(f.swap) || undefined,
       exit: f.exit || undefined,
       timeframe: f.timeframe.trim() || undefined,
       confluences: f.confluences,
@@ -222,7 +227,7 @@ export function TradeFormDialog() {
     };
     if (isOpen) {
       // Position en cours : pas encore de R / P&L
-      const { r: _r, pnl: _p, rating: _rt, exit: _e, commission: _c, ...pos } = input;
+      const { r: _r, pnl: _p, rating: _rt, exit: _e, commission: _c, swap: _s, ...pos } = input;
       void [_r, _p, _rt, _e, _c];
       if (editingPosition) updatePosition(editingPosition.id, pos);
       else openPosition({ ...pos, analysisId: tradeForm.analysisId });
@@ -291,25 +296,6 @@ export function TradeFormDialog() {
               />
             </Field>
 
-            <Field
-              label="Stratégie"
-              htmlFor="tf-setup"
-              hint={f.setup && !strategy ? "nouvelle stratégie" : strategy?.timeframe || undefined}
-            >
-              <Combobox id="tf-setup" value={f.setup} onChange={(v) => set("setup", v)} placeholder="Choisir une stratégie" options={byUsage(data.trades.filter((t) => t.traderId === f.traderId).map((t) => t.setup), strategies.map((x) => x.name))} />
-              {strategy && strategy.checklist.length > 0 && (
-                <ul className="flex flex-wrap gap-1 pt-0.5">
-                  {strategy.checklist.map((c) => (
-                    <li key={c} className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
-                      ✓ {c}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Field>
-            <Field label="Session" htmlFor="tf-session">
-              <Combobox id="tf-session" creatable={false} value={f.session} onChange={(v) => set("session", v as TradingSession)} options={(Object.keys(SESSION_LABELS) as TradingSession[]).map((x) => ({ value: x, label: SESSION_LABELS[x] }))} />
-            </Field>
 
             <Field label="Timeframe" htmlFor="tf-tf">
               <Combobox id="tf-tf" upper value={f.timeframe} onChange={(v) => set("timeframe", v)} placeholder="Choisir" options={TIMEFRAMES} />
@@ -355,13 +341,13 @@ export function TradeFormDialog() {
             >
               <Combobox id="tf-com" value={f.commission} onChange={(v) => set("commission", v.replace(",", "."))} placeholder="Choisir" options={byUsage(data.trades.map((t) => (t.commission ? String(t.commission) : undefined)), ["0", "3", "5", "7", "10"])} />
             </Field>
+            <Field label="Swaps" htmlFor="tf-swap" hint="info, non déduits">
+              <Combobox id="tf-swap" value={f.swap} onChange={(v) => set("swap", v.replace(",", "."))} placeholder="Choisir" options={byUsage(data.trades.map((t) => (t.swap ? String(t.swap) : undefined)), ["0", "-1", "-2", "-5", "1", "2"])} />
+            </Field>
             </>
             )}
 
-            <Field label="Tags" htmlFor="tf-tags">
-              <Input id="tf-tags" placeholder="A+, patience, news…" value={f.tags} onChange={(e) => set("tags", e.target.value)} />
-            </Field>
-            <Field label="Note d'exécution" className={isOpen ? "invisible" : undefined}>
+            <Field label="Note d'exécution" className={isOpen ? "hidden" : undefined}>
               <div className="flex h-8 items-center">
                 <StarRating value={f.rating} onChange={(v) => set("rating", v)} />
               </div>

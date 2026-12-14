@@ -1,6 +1,6 @@
 "use client";
 
-import { Maximize2, NotebookText, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Maximize2, NotebookText, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { TraderAvatar } from "@/components/app/trader-avatar";
@@ -12,9 +12,9 @@ import { StarRating } from "@/components/ui/star-rating";
 import { useTrackRecord } from "@/lib/data/store";
 import { fdate, money, pnlClass, rMultiple } from "@/lib/format";
 import { setupScore } from "@/lib/score";
-import { EXIT_LABELS, SESSION_LABELS } from "@/lib/types";
+import { EXIT_LABELS } from "@/lib/types";
 import { ScoreRing } from "./score-ring";
-import { TradeAnalysisDialog, analysisFilled } from "./trade-analysis-dialog";
+import { AnalysisTemplate, emptyAnalysis } from "./trade-analysis-dialog";
 import { cn } from "@/lib/utils";
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
@@ -30,21 +30,13 @@ export function TradeSheet() {
   const { sheetTradeId, closeTradeSheet, openEditTrade } = useUI();
   const { data, updateTrade, deleteTrade } = useTrackRecord();
   const [zoom, setZoom] = useState(false);
-  const [analysisOpen, setAnalysisOpen] = useState(false);
-  const [tag, setTag] = useState("");
   const trade = data.trades.find((t) => t.id === sheetTradeId);
   const trader = trade ? data.traders.find((t) => t.id === trade.traderId)! : null;
 
-  const addTag = () => {
-    const v = tag.trim();
-    if (!trade || !v || trade.tags.includes(v)) return setTag("");
-    updateTrade(trade.id, { tags: [...trade.tags, v] });
-    setTag("");
-  };
 
   return (
     <Sheet open={!!trade} onOpenChange={(o) => !o && closeTradeSheet()}>
-      <SheetContent aria-describedby={undefined}>
+      <SheetContent aria-describedby={undefined} className="max-w-3xl">
         {trade && trader && (
           <>
             <SheetHeader>
@@ -111,8 +103,6 @@ export function TradeSheet() {
               )}
 
               <dl className="grid grid-cols-3 gap-x-4 gap-y-3 rounded-lg border bg-card p-3.5">
-                <Detail label="Setup">{trade.setup || "—"}</Detail>
-                <Detail label="Session">{SESSION_LABELS[trade.session]}</Detail>
                 <Detail label="Heure">{fdate(trade.date, "HH:mm")}</Detail>
                 <Detail label="Timeframe">{trade.timeframe || "—"}</Detail>
                 <Detail label="Sortie">{trade.exit ? EXIT_LABELS[trade.exit] : "—"}</Detail>
@@ -120,6 +110,7 @@ export function TradeSheet() {
                   {trade.followedStrategy === false ? <span className="text-loss">Hors plan</span> : <span className="text-gain">Respectée</span>}
                 </Detail>
                 <Detail label="Commission">{trade.commission ? money(-trade.commission, data.currency) : "—"}</Detail>
+                <Detail label="Swaps">{trade.swap ? money(trade.swap, data.currency, { sign: true }) : "—"}</Detail>
                 <Detail label="Net P&L">
                   <span className={pnlClass(trade.pnl)}>{money(trade.pnl, data.currency, { sign: true })}</span>
                 </Detail>
@@ -148,59 +139,21 @@ export function TradeSheet() {
                 );
               })()}
 
-              <button
-                onClick={() => setAnalysisOpen(true)}
-                className="flex w-full items-center gap-3 rounded-lg border bg-card p-3 text-left transition-colors hover:bg-accent/50"
-              >
-                <NotebookText className="size-5 shrink-0 text-primary" strokeWidth={1.75} />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[13px] font-semibold">Analyse du trade</span>
-                  <span className="block text-[12px] text-muted-foreground">
-                    {analysisFilled(trade.analysis) ? `${analysisFilled(trade.analysis)} éléments renseignés` : "HTF / LTF, entrée, management"}
-                  </span>
-                </span>
-                <span className="text-[12px] font-medium text-primary">{trade.analysis ? "Ouvrir" : "Remplir"}</span>
-              </button>
-              <TradeAnalysisDialog trade={trade} open={analysisOpen} onOpenChange={setAnalysisOpen} />
+              <section className="space-y-3 rounded-lg border p-4">
+                <h4 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  <NotebookText className="size-4 text-primary" strokeWidth={1.75} /> Analyse du trade
+                </h4>
+                <AnalysisTemplate
+                  value={trade.analysis ?? emptyAnalysis(trade.pair)}
+                  onChange={(analysis) => updateTrade(trade.id, { analysis })}
+                />
+              </section>
 
               <section className="space-y-2">
                 <h4 className="text-xs font-semibold text-muted-foreground">Note d'exécution</h4>
                 <StarRating value={trade.rating} onChange={(v) => updateTrade(trade.id, { rating: v || undefined })} size={20} />
               </section>
 
-              <section className="space-y-2">
-                <h4 className="text-xs font-semibold text-muted-foreground">Tags</h4>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {trade.tags.map((t) => (
-                    <Badge key={t} variant="outline" className="gap-1 pr-1">
-                      {t}
-                      <button
-                        aria-label={`Retirer ${t}`}
-                        onClick={() => updateTrade(trade.id, { tags: trade.tags.filter((x) => x !== t) })}
-                        className="rounded-full p-0.5 hover:bg-accent"
-                      >
-                        <X className="size-3" />
-                      </button>
-                    </Badge>
-                  ))}
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      addTag();
-                    }}
-                    className="flex items-center"
-                  >
-                    <input
-                      value={tag}
-                      onChange={(e) => setTag(e.target.value)}
-                      onBlur={addTag}
-                      placeholder="Ajouter…"
-                      className="h-6 w-24 rounded-full border border-dashed bg-transparent px-2 text-[11px] outline-none focus:border-ring"
-                    />
-                    <Plus className="-ml-5 size-3 text-muted-foreground" />
-                  </form>
-                </div>
-              </section>
 
               <section className="space-y-2">
                 <h4 className="text-xs font-semibold text-muted-foreground">Notes</h4>

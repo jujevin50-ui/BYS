@@ -129,6 +129,8 @@ export interface Trade {
   exit?: ExitType;
   /** Commission et frais (positif), à titre indicatif : non déduite du P&L */
   commission?: number;
+  /** Swaps (info, non déduits) */
+  swap?: number;
   /** Stratégie respectée ? */
   followedStrategy?: boolean;
   /** Analyse détaillée (biais fondamental, HTF/LTF, entrée, management) */
