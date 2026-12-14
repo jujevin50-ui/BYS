@@ -80,10 +80,15 @@ export interface TradeAnalysis {
 }
 
 /** Comment le trade s'est terminé */
-export type ExitType = "tp" | "sl" | "be" | "manual" | "partial";
+export type ExitType = "tp" | "tp1" | "tp2" | "tp3" | "tp4" | "tp5" | "sl" | "be" | "manual" | "partial";
 
 export const EXIT_LABELS: Record<ExitType, string> = {
   tp: "Take profit",
+  tp1: "TP1",
+  tp2: "TP2",
+  tp3: "TP3",
+  tp4: "TP4",
+  tp5: "TP5",
   sl: "Stop loss",
   be: "Break-even",
   manual: "Manuelle",
