@@ -152,8 +152,7 @@ export function TradeSheet() {
                 {(() => {
                   const an = trade.analysis;
                   const shots = [
-                    { label: "Capture du trade", src: trade.screenshot },
-                    { label: "Capture principale", src: an?.cover },
+                    { label: "Capture principale", src: an?.cover ?? trade.screenshot },
                     { label: "HTF · contexte", src: an?.htf.screenshot },
                     { label: "LTF · structure", src: an?.ltf.screenshot },
                     { label: "Entrée", src: an?.entry.screenshot },

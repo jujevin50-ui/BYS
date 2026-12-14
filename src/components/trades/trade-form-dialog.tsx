@@ -19,7 +19,6 @@ import { money } from "@/lib/format";
 import { TraderAvatar } from "@/components/app/trader-avatar";
 import { Switch } from "@/components/ui/switch";
 import { ConfluencePicker } from "./confluence-picker";
-import { ScreenshotDrop } from "./screenshot-drop";
 import { AnalysisTemplate, emptyAnalysis } from "./trade-analysis-dialog";
 import { byUsage, Combobox, TIMEFRAMES } from "@/components/ui/combobox";
 
@@ -146,7 +145,12 @@ export function TradeFormDialog() {
   useEffect(() => {
     if (!tradeForm.open) return;
     setMode(tradeForm.mode);
-    setAnalysis(editing?.analysis ?? editingPosition?.analysis ?? tradeForm.prefill?.analysis);
+    {
+      // Une seule capture principale : celle de l'analyse (reprend l'ancienne capture du trade)
+      const an = editing?.analysis ?? editingPosition?.analysis ?? tradeForm.prefill?.analysis;
+      const shot = editing?.screenshot ?? editingPosition?.screenshot ?? tradeForm.prefill?.screenshot;
+      setAnalysis(an ? { ...an, cover: an.cover ?? shot } : shot ? { ...emptyAnalysis(editing?.pair ?? editingPosition?.pair ?? tradeForm.prefill?.pair ?? ""), cover: shot } : undefined);
+    }
     if (editingPosition) {
       const p = editingPosition;
       setF({
@@ -279,7 +283,7 @@ export function TradeFormDialog() {
       notes: f.notes.trim(),
       tags: f.tags.split(",").map((t) => t.trim()).filter(Boolean),
       rating: f.rating || undefined,
-      screenshot: f.screenshot,
+      screenshot: analysis?.cover,
     };
     if (isOpen) {
       // Position en cours : pas encore de R / P&L
@@ -403,12 +407,9 @@ export function TradeFormDialog() {
             </Field>
           </Section>
 
-          <Section title="Notes & capture">
+          <Section title="Notes">
             <Field label="Notes" htmlFor="tf-notes" className="sm:col-span-3">
               <Textarea id="tf-notes" rows={3} value={f.notes} onChange={(e) => set("notes", e.target.value)} />
-            </Field>
-            <Field label="Capture d'écran" className="sm:col-span-3">
-              <ScreenshotDrop value={f.screenshot} onChange={(v) => set("screenshot", v)} />
             </Field>
           </Section>
 
