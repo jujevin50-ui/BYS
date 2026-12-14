@@ -122,15 +122,19 @@ const MGMT_ACTIONS = ["SL au BE", "Partiel", "Trail stop", "SL remonté", "Ajout
  * Les étapes vides se suppriment, les actions rapides pré-remplissent le texte.
  */
 function ManagementEditor({ value: a, onChange: setA, noShots }: { value: TradeAnalysis; onChange: (a: TradeAnalysis) => void; noShots?: boolean }) {
-  const steps = a.management;
-  const shots = a.managementShots ?? [];
-  const setStep = (i: number, text: string) => setA({ ...a, management: steps.map((x, j) => (j === i ? text : x)) });
+  // Une seule étape proposée par défaut : on masque les étapes vides en trop (anciens modèles à 3 lignes)
+  const all = a.management.length ? a.management : [""];
+  let n = all.length;
+  while (n > 1 && !all[n - 1].trim() && !a.managementShots?.[n - 1]) n--;
+  const steps = all.slice(0, n);
+  const shots = (a.managementShots ?? []).slice(0, n);
+  const setStep = (i: number, text: string) => setA({ ...a, management: steps.map((x, j) => (j === i ? text : x)), managementShots: shots });
   const setShot = (i: number, shot?: string) => {
     const next = [...shots];
     next[i] = shot;
-    setA({ ...a, managementShots: next });
+    setA({ ...a, management: steps, managementShots: next });
   };
-  const add = () => setA({ ...a, management: [...steps, ""] });
+  const add = () => setA({ ...a, management: [...steps, ""], managementShots: shots });
   const remove = (i: number) =>
     setA({ ...a, management: steps.filter((_, j) => j !== i), managementShots: shots.filter((_, j) => j !== i) });
   const pick = (i: number, action: string) => {
