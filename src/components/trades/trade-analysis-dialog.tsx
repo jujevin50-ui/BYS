@@ -165,7 +165,8 @@ export function AnalysisTemplate({ value: a, onChange: setA, noShots }: { value:
 }
 
 /** Lecture seule de l'analyse : seuls les points remplis sont affichés. */
-export function AnalysisView({ value: a }: { value?: TradeAnalysis }) {
+export function AnalysisView({ value }: { value?: TradeAnalysis }) {
+  const a = value ?? emptyAnalysis("");
   const list = (pts: string[]) => {
     const filled = pts.filter((x) => x.trim());
     return filled.length ? (
@@ -181,7 +182,6 @@ export function AnalysisView({ value: a }: { value?: TradeAnalysis }) {
       <p className="text-[12.5px] text-muted-foreground/70">—</p>
     );
   };
-  if (!a) return <p className="text-[13px] text-muted-foreground">Pas d'analyse.</p>;
   const mgmt = a.management.map((m, i) => ({ m, i })).filter((x) => x.m.trim());
   return (
     <div className="space-y-6">

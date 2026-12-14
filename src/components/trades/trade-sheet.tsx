@@ -31,6 +31,9 @@ export function TradeSheet() {
   const [zoom, setZoom] = useState<{ src: string; label: string } | null>(null);
   const trade = data.trades.find((t) => t.id === sheetTradeId);
   const trader = trade ? data.traders.find((t) => t.id === trade.traderId)! : null;
+  // Analyse du trade, ou à défaut celle de la fiche du Desk dont il est issu
+  const linked = trade ? data.analyses.find((a) => a.tradeId === trade.id) : undefined;
+  const analysis = trade?.analysis ?? linked?.detail;
 
 
   return (
@@ -117,7 +120,7 @@ export function TradeSheet() {
                 <h4 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   <NotebookText className="size-4 text-primary" strokeWidth={1.75} /> Analyse du trade
                 </h4>
-                <AnalysisView value={trade.analysis} />
+                <AnalysisView value={analysis} />
               </section>
 
               <section className="space-y-2">
@@ -136,9 +139,9 @@ export function TradeSheet() {
 
               <SheetBody className="bg-muted/30">
                 {(() => {
-                  const an = trade.analysis;
+                  const an = analysis;
                   const shots = [
-                    { label: "Capture principale", tone: "yellow", src: an?.cover ?? trade.screenshot },
+                    { label: "Capture principale", tone: "yellow", src: an?.cover ?? trade.screenshot ?? linked?.screenshot },
                     { label: "Technical analysis · HTF", tone: "violet", src: an?.htf.screenshot },
                     { label: "Technical analysis · LTF", tone: "violet", src: an?.ltf.screenshot },
                     { label: "Entry", tone: "blue", src: an?.entry.screenshot },
