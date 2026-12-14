@@ -31,7 +31,8 @@ import { ScoreRing } from "./score-ring";
 import { cn } from "@/lib/utils";
 
 /** Colonnes résultat en gris foncé, comme le bloc Résultat du formulaire */
-const G = "dark bg-[hsl(225_10%_18%)] text-foreground";
+const G = "bg-muted/60";
+const GL = "border-l border-border";
 const signedPct = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fpct(Math.abs(v), 2)}`;
 
 export type SortKey = "date" | "pnl" | "r";
@@ -119,8 +120,8 @@ export function TradeTable({
             {full && <Th className="text-right">Commission</Th>}
             {full && <Th className="text-right">Swaps</Th>}
             <Th sortKey="r" sort={sort} onSort={onSort} className="text-right">RR</Th>
-            <Th sortKey="pnl" sort={sort} onSort={onSort} className={cn("text-right", full && G)}>{full ? "Net P&L" : "P&L"}</Th>
-            {full && <Th className={cn("text-right", G)}>% P&L</Th>}
+            <Th sortKey="pnl" sort={sort} onSort={onSort} className={cn("text-right", full && [G, GL, "text-foreground"])}>{full ? "Net P&L" : "P&L"}</Th>
+            {full && <Th className={cn("text-right text-foreground", G)}>% P&L</Th>}
             {full && <Th className="text-center">Stratégie</Th>}
             {full && <Th className="hidden w-14 sm:table-cell"><span className="sr-only">Infos</span></Th>}
           </tr>
@@ -155,7 +156,7 @@ export function TradeTable({
                 <td className={td} />
                 <td className={td} />
                 <td className={td} />
-                <td className={cn(td, G)} />
+                <td className={cn(td, G, GL)} />
                 <td className={cn(td, G)} />
                 <td className={cn(td, "text-right")} colSpan={2}>
                   <button
@@ -233,10 +234,21 @@ export function TradeTable({
               {full && <td className={cn(td, "text-right tabular text-muted-foreground")}>{t.commission ? money(-t.commission, c) : "—"}</td>}
               {full && <td className={cn(td, "text-right tabular text-muted-foreground")}>{t.swap ? money(t.swap, c, { sign: true }) : "—"}</td>}
               <td className={cn(td, "text-right tabular font-medium", pnlClass(t.r))}>{rMultiple(t.r)}</td>
-              <td className={cn(td, "text-right tabular font-semibold last:pr-4", full && G, pnlClass(t.pnl))}>
-                {money(t.pnl, c, { sign: true })}
+              <td className={cn(td, "text-right tabular font-semibold last:pr-4", full ? [G, GL] : pnlClass(t.pnl))}>
+                {full ? (
+                  <span
+                    className={cn(
+                      "inline-flex min-w-[84px] justify-end rounded-md px-2 py-1 ring-1 ring-inset",
+                      t.pnl > 0 ? "bg-gain/10 text-gain ring-gain/20" : t.pnl < 0 ? "bg-loss/10 text-loss ring-loss/20" : "bg-background text-muted-foreground ring-border",
+                    )}
+                  >
+                    {money(t.pnl, c, { sign: true })}
+                  </span>
+                ) : (
+                  money(t.pnl, c, { sign: true })
+                )}
               </td>
-              {full && <td className={cn(td, "text-right tabular", G, pnlClass(p))}>{signedPct(p)}</td>}
+              {full && <td className={cn(td, "text-right tabular text-[12.5px] font-medium", G, pnlClass(p))}>{signedPct(p)}</td>}
               {full && (
                 <td className="px-3 text-center">
                   <button
