@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Panel } from "@/components/ui/panel";
 import { useTrackRecord } from "@/lib/data/store";
 import { fdate, money, num, pct, pnlClass, rMultiple } from "@/lib/format";
-import { GAIN, LOSS, usePrefersReducedMotion } from "@/lib/hooks";
+import { GAIN, LOSS } from "@/lib/hooks";
 import { computeMetrics, cumulative } from "@/lib/stats";
 import type { Trade } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -40,7 +40,6 @@ function TradeLine({ label, t }: { label: string; t: Trade | null }) {
 
 export function ReviewStats({ trades }: { trades: Trade[] }) {
   const { data } = useTrackRecord();
-  const reduced = usePrefersReducedMotion();
   const m = useMemo(() => computeMetrics(trades), [trades]);
   const curve = useMemo(() => [{ v: 0 }, ...cumulative(trades)], [trades]);
   const color = m.netPnl >= 0 ? GAIN : LOSS;
@@ -70,12 +69,12 @@ export function ReviewStats({ trades }: { trades: Trade[] }) {
             </div>
           </div>
 
-          <div className="h-24">
+          <div className="chart-fx h-24">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={curve} margin={{ top: 4, right: 0, bottom: 4, left: 0 }}>
                 <defs>
                   <linearGradient id="rv-g" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={color} stopOpacity={0.25} />
+                    <stop offset="0%" stopColor={color} stopOpacity={0.18} />
                     <stop offset="100%" stopColor={color} stopOpacity={0} />
                   </linearGradient>
                 </defs>
@@ -89,7 +88,7 @@ export function ReviewStats({ trades }: { trades: Trade[] }) {
                     ) : null
                   }
                 />
-                <Area type="monotone" dataKey="v" stroke={color} strokeWidth={2} fill="url(#rv-g)" dot={false} isAnimationActive={!reduced} />
+                <Area type="monotone" dataKey="v" stroke={color} strokeWidth={2.25} fill="url(#rv-g)" dot={false} isAnimationActive={false} />
               </AreaChart>
             </ResponsiveContainer>
           </div>

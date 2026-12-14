@@ -14,7 +14,7 @@ export function KpiCard({
   change,
   invert,
   spark,
-  sparkColor = "hsl(var(--primary))",
+  sparkColor = "hsl(var(--chart-b))",
   gauge,
   hint,
 }: {

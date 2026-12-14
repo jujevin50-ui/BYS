@@ -4,13 +4,13 @@ import { parseISO, subDays, subMonths } from "date-fns";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ChartTooltipBox, axisProps } from "@/components/charts/chart-tooltip";
+import { ChartTooltipBox, activeDotFx, axisProps, cursorLine } from "@/components/charts/chart-tooltip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Panel } from "@/components/ui/panel";
 import { Segmented } from "@/components/ui/segmented";
 import { useTrackRecord } from "@/lib/data/store";
 import { fdate, money } from "@/lib/format";
-import { TRADER_VAR, usePrefersReducedMotion } from "@/lib/hooks";
+import { TRADER_VAR } from "@/lib/hooks";
 import { equitySeries, filterTrader } from "@/lib/stats";
 import type { TraderFilter, TraderId } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -20,7 +20,6 @@ type Win = "1w" | "1m" | "3m" | "all";
 export function EquityCurve({ scope, className }: { scope: TraderFilter; className?: string }) {
   const { data } = useTrackRecord();
   const [win, setWin] = useState<Win>("3m");
-  const reduced = usePrefersReducedMotion();
   const router = useRouter();
 
   const series = useMemo(() => {
@@ -34,7 +33,7 @@ export function EquityCurve({ scope, className }: { scope: TraderFilter; classNa
   type Key = TraderId | "total";
   const visible: Key[] = scope === "all" ? ["total"] : [scope];
   const names = { ...Object.fromEntries(data.traders.map((t) => [t.id, t.name])), total: "Binôme" } as Record<Key, string>;
-  const COLOR: Record<Key, string> = { ...TRADER_VAR, total: "hsl(var(--primary))" };
+  const COLOR: Record<Key, string> = { ...TRADER_VAR, total: "hsl(var(--chart-total))" };
   const last = series.at(-1);
 
   return (
@@ -73,18 +72,18 @@ export function EquityCurve({ scope, className }: { scope: TraderFilter; classNa
       {series.length < 2 ? (
         <EmptyState compact title="Pas assez de données" description="La courbe apparaît dès 2 jours de trading." />
       ) : (
-        <div className="h-[280px]">
+        <div className="chart-fx h-[280px] [--chart-axis:60px]">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={series} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
               <defs>
                 {visible.map((id) => (
                   <linearGradient key={id} id={`eq-${id}`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={COLOR[id]} stopOpacity={0.22} />
+                    <stop offset="0%" stopColor={COLOR[id]} stopOpacity={0.16} />
                     <stop offset="100%" stopColor={COLOR[id]} stopOpacity={0} />
                   </linearGradient>
                 ))}
               </defs>
-              <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="3 6" />
+              <CartesianGrid vertical={false} />
               <XAxis
                 dataKey="day"
                 {...axisProps}
@@ -98,7 +97,7 @@ export function EquityCurve({ scope, className }: { scope: TraderFilter; classNa
               />
               <ReferenceLine y={0} stroke="hsl(var(--muted-foreground))" strokeOpacity={0.3} />
               <Tooltip
-                cursor={{ stroke: "hsl(var(--muted-foreground))", strokeOpacity: 0.3, strokeDasharray: "3 3" }}
+                cursor={cursorLine}
                 content={({ active, payload, label }) =>
                   active && payload?.length ? (
                     <ChartTooltipBox
@@ -122,12 +121,11 @@ export function EquityCurve({ scope, className }: { scope: TraderFilter; classNa
                   type="monotone"
                   dataKey={id}
                   stroke={COLOR[id]}
-                  strokeWidth={2}
+                  strokeWidth={2.25}
                   fill={`url(#eq-${id})`}
                   dot={false}
-                  activeDot={{ r: 4, strokeWidth: 2, stroke: "hsl(var(--card))" }}
-                  isAnimationActive={!reduced}
-                  animationDuration={600}
+                  activeDot={activeDotFx(COLOR[id])}
+                  isAnimationActive={false}
                 />
               ))}
             </AreaChart>

@@ -30,6 +30,12 @@
     /* Traders : tons froids et désaturés */
     --trader-a: 234 50% 56%;
     --trader-b: 174 46% 38%;
+    /* Graphiques : couleurs vives */
+    --chart-gain: 134 72% 46%;
+    --chart-loss: 4 88% 60%;
+    --chart-a: 255 85% 64%;
+    --chart-b: 214 92% 58%;
+    --chart-total: 134 72% 46%;
   }
 
   .dark {
@@ -57,6 +63,11 @@
     --loss: 354 70% 62%;
     --trader-a: 234 62% 70%;
     --trader-b: 172 44% 50%;
+    --chart-gain: 134 65% 52%;
+    --chart-loss: 4 85% 64%;
+    --chart-a: 255 90% 72%;
+    --chart-b: 214 95% 66%;
+    --chart-total: 134 65% 52%;
   }
 
   * {
@@ -105,6 +116,28 @@
     scrollbar-width: thin;
     scrollbar-color: hsl(var(--border)) transparent;
   }
+}
+
+/* Recharts : style « produit » — bords fondus, tracé qui se dessine */
+.chart-fx .recharts-surface {
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 var(--chart-axis, 0px), rgb(0 0 0 / 0.1) var(--chart-axis, 0px), #000 calc(var(--chart-axis, 0px) + 6%), #000 90%, rgb(0 0 0 / 0.25) 100%);
+  mask-image: linear-gradient(90deg, #000 0, #000 var(--chart-axis, 0px), rgb(0 0 0 / 0.1) var(--chart-axis, 0px), #000 calc(var(--chart-axis, 0px) + 6%), #000 90%, rgb(0 0 0 / 0.25) 100%);
+}
+.chart-fx .recharts-area-curve,
+.chart-fx .recharts-line-curve,
+.chart-fx .recharts-area-area {
+  animation: chart-reveal 1.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes chart-reveal {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.recharts-cartesian-grid-horizontal line {
+  stroke: hsl(var(--border));
+  stroke-opacity: 0.7;
+}
+.recharts-tooltip-cursor {
+  stroke: hsl(var(--foreground) / 0.18);
 }
 
 /* Recharts : épuration */

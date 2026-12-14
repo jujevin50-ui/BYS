@@ -120,16 +120,16 @@ export default function StatsPage() {
                 <XAxis dataKey="key" {...axisProps} />
                 <YAxis {...axisProps} allowDecimals={false} />
                 <Tooltip
-                  cursor={{ fill: "hsl(var(--muted))", opacity: 0.6 }}
+                  cursor={{ fill: "hsl(var(--foreground) / 0.04)" }}
                   content={({ active, payload }) =>
                     active && payload?.length ? (
                       <ChartTooltipBox title={String(payload[0].payload.key)} rows={[{ label: "Trades", value: payload[0].value as number }]} />
                     ) : null
                   }
                 />
-                <Bar dataKey="count" radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={!reduced}>
+                <Bar dataKey="count" radius={[6, 6, 6, 6]} maxBarSize={36} isAnimationActive={!reduced} animationDuration={1100} animationEasing="ease-out">
                   {dist.map((d) => (
-                    <Cell key={d.key} fill={d.key === "0R" ? "hsl(var(--muted-foreground) / 0.4)" : d.positive ? GAIN : LOSS} fillOpacity={0.85} />
+                    <Cell key={d.key} fill={d.key === "0R" ? "hsl(var(--muted-foreground) / 0.4)" : d.positive ? GAIN : LOSS} fillOpacity={0.8} />
                   ))}
                 </Bar>
               </BarChart>
@@ -142,7 +142,7 @@ export default function StatsPage() {
                   <XAxis dataKey="key" {...axisProps} />
                   <YAxis {...axisProps} width={56} tickFormatter={(v: number) => money(v, c, { compact: true })} />
                   <Tooltip
-                    cursor={{ fill: "hsl(var(--muted))", opacity: 0.6 }}
+                    cursor={{ fill: "hsl(var(--foreground) / 0.04)" }}
                     content={({ active, payload }) =>
                       active && payload?.length ? (
                         <ChartTooltipBox
@@ -155,9 +155,9 @@ export default function StatsPage() {
                       ) : null
                     }
                   />
-                  <Bar dataKey="pnl" radius={[4, 4, 0, 0]} maxBarSize={22} isAnimationActive={!reduced}>
+                  <Bar dataKey="pnl" radius={[6, 6, 6, 6]} maxBarSize={22} isAnimationActive={!reduced} animationDuration={1100} animationEasing="ease-out">
                     {hours.map((d) => (
-                      <Cell key={d.key} fill={d.pnl >= 0 ? GAIN : LOSS} fillOpacity={0.85} />
+                      <Cell key={d.key} fill={d.pnl >= 0 ? GAIN : LOSS} fillOpacity={0.8} />
                     ))}
                   </Bar>
                 </BarChart>

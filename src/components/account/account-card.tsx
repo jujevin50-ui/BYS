@@ -4,14 +4,14 @@ import { Pencil } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { TraderAvatar } from "@/components/app/trader-avatar";
-import { ChartTooltipBox, axisProps } from "@/components/charts/chart-tooltip";
+import { ChartTooltipBox, activeDotFx, axisProps, cursorLine } from "@/components/charts/chart-tooltip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { balanceSeries, currentBalance, maxDrawdownPct, monthlyReturns, riskAmount } from "@/lib/account";
 import { useTrackRecord } from "@/lib/data/store";
 import { fdate, money, pct, pnlClass } from "@/lib/format";
-import { TRADER_VAR, usePrefersReducedMotion } from "@/lib/hooks";
+import { TRADER_VAR } from "@/lib/hooks";
 import { ACCOUNT_TYPE_LABELS, type Trader } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { AccountDialog } from "./account-dialog";
@@ -32,7 +32,6 @@ export function AccountCard({ trader: base, accountId = MAIN }: { trader: Trader
   const trader = useMemo(() => viaAccount(base, accountId), [base, accountId]);
   const trades = useMemo(() => tradesOfAccount(data.trades, base.id, accountId), [data.trades, base.id, accountId]);
   const [edit, setEdit] = useState(false);
-  const reduced = usePrefersReducedMotion();
   const gid = useId().replace(/:/g, "");
   const c = data.currency;
   const acc = trader.account;
@@ -79,21 +78,21 @@ export function AccountCard({ trader: base, accountId = MAIN }: { trader: Trader
           </p>
         </div>
 
-        <div className="h-44">
+        <div className="chart-fx h-44 [--chart-axis:60px]">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={series} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id={`bal-${gid}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={TRADER_VAR[trader.id]} stopOpacity={0.22} />
+                  <stop offset="0%" stopColor={TRADER_VAR[trader.id]} stopOpacity={0.16} />
                   <stop offset="100%" stopColor={TRADER_VAR[trader.id]} stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="3 6" />
+              <CartesianGrid vertical={false} />
               <XAxis dataKey="day" {...axisProps} minTickGap={40} tickFormatter={(d: string) => fdate(d, "d MMM")} />
               <YAxis {...axisProps} width={56} domain={["dataMin", "dataMax"]} tickFormatter={(v: number) => money(v, c, { compact: true })} />
               <ReferenceLine y={acc.initialBalance} stroke="hsl(var(--muted-foreground))" strokeOpacity={0.35} strokeDasharray="4 4" />
               <Tooltip
-                cursor={{ stroke: "hsl(var(--muted-foreground))", strokeOpacity: 0.3, strokeDasharray: "3 3" }}
+                cursor={cursorLine}
                 content={({ active, payload }) =>
                   active && payload?.length ? (
                     <ChartTooltipBox
@@ -107,10 +106,11 @@ export function AccountCard({ trader: base, accountId = MAIN }: { trader: Trader
                 type="monotone"
                 dataKey="balance"
                 stroke={TRADER_VAR[trader.id]}
-                strokeWidth={2}
+                strokeWidth={2.25}
                 fill={`url(#bal-${gid})`}
                 dot={false}
-                isAnimationActive={!reduced}
+                activeDot={activeDotFx(TRADER_VAR[trader.id])}
+                isAnimationActive={false}
               />
             </AreaChart>
           </ResponsiveContainer>

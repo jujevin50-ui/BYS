@@ -38,6 +38,10 @@ function PnlBars({
   return (
     <ResponsiveContainer width="100%" height={vertical ? Math.max(H, data.length * 28) : H}>
       <BarChart data={data} layout={layout} margin={{ top: 4, right: 4, left: vertical ? 4 : 0, bottom: 0 }}>
+        <defs>
+          <linearGradient id="bar-gain" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={GAIN} stopOpacity={0.95} /><stop offset="100%" stopColor={GAIN} stopOpacity={0.45} /></linearGradient>
+          <linearGradient id="bar-loss" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stopColor={LOSS} stopOpacity={0.95} /><stop offset="100%" stopColor={LOSS} stopOpacity={0.45} /></linearGradient>
+        </defs>
         {vertical ? (
           <>
             <XAxis type="number" hide />
@@ -51,7 +55,7 @@ function PnlBars({
         )}
         <ReferenceLine {...(vertical ? { x: 0 } : { y: 0 })} stroke="hsl(var(--border))" />
         <Tooltip
-          cursor={{ fill: "hsl(var(--muted))", opacity: 0.6, radius: 6 } as object}
+          cursor={{ fill: "hsl(var(--foreground) / 0.04)" }}
           content={({ active, payload }) => {
             if (!active || !payload?.length) return null;
             const p = payload[0].payload as { pnl: number; count: number; [k: string]: string | number };
@@ -67,9 +71,9 @@ function PnlBars({
             );
           }}
         />
-        <Bar dataKey="pnl" radius={vertical ? [0, 4, 4, 0] : [4, 4, 0, 0]} maxBarSize={vertical ? 14 : 22} isAnimationActive={!reduced} animationDuration={500}>
+        <Bar dataKey="pnl" radius={vertical ? [0, 6, 6, 0] : [6, 6, 6, 6]} maxBarSize={vertical ? 14 : 22} isAnimationActive={!reduced} animationDuration={1100} animationEasing="ease-out">
           {data.map((d, i) => (
-            <Cell key={i} fill={d.pnl >= 0 ? GAIN : LOSS} fillOpacity={0.85} />
+            <Cell key={i} fill={d.pnl >= 0 ? "url(#bar-gain)" : "url(#bar-loss)"} />
           ))}
         </Bar>
       </BarChart>

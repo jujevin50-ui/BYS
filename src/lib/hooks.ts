@@ -51,8 +51,8 @@ export function usePrefersReducedMotion() {
 
 /** Couleurs CSS des traders (pour Recharts qui a besoin de valeurs concrètes). */
 export const TRADER_VAR: Record<TraderId, string> = {
-  a: "hsl(var(--trader-a))",
-  b: "hsl(var(--trader-b))",
+  a: "hsl(var(--chart-a))",
+  b: "hsl(var(--chart-b))",
 };
-export const GAIN = "hsl(var(--gain))";
-export const LOSS = "hsl(var(--loss))";
+export const GAIN = "hsl(var(--chart-gain))";
+export const LOSS = "hsl(var(--chart-loss))";
