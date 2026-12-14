@@ -43,13 +43,13 @@ export function Sidebar() {
     <aside className="sidebar-shell dark relative hidden w-[216px] shrink-0 flex-col border-r text-foreground md:flex">
       <SidebarFileHeader />
       <nav className="flex-1 space-y-1 overflow-y-auto px-2.5 py-2 scrollbar-thin">
-        <Section title="Membre">
-          <TraderSwitcher />
-        </Section>
         <Section title="Vue d'ensemble">
           {MAIN_NAV.map((i) => (
             <NavLink key={i.href} item={i} active={isActive(pathname, i.href)} />
           ))}
+        </Section>
+        <Section title="Membre">
+          <TraderSwitcher />
         </Section>
         <Section title="Journal">
           {JOURNAL_NAV.map((i) => (
