@@ -17,10 +17,10 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
         "flex h-8 items-center gap-2.5 rounded-md px-2 text-[13.5px] font-medium transition-colors duration-150",
         active
           ? "bg-white/[0.14] text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]"
-          : "text-white/85 hover:bg-white/[0.07] hover:text-white",
+          : "text-white hover:bg-white/[0.07]",
       )}
     >
-      <Icon className={cn("size-4", active ? "text-[hsl(var(--sidebar-tint))]" : "text-white/70")} strokeWidth={2} />
+      <Icon className={cn("size-4", active ? "text-[hsl(var(--sidebar-tint))]" : "text-white")} strokeWidth={2} />
       <span className="truncate">{item.label}</span>
     </Link>
   );
@@ -29,7 +29,7 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
 function Section({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
     <div className="space-y-0.5">
-      {title && <p className="px-2 pb-1 pt-3 text-[10.5px] font-semibold uppercase tracking-wider text-white/55">{title}</p>}
+      {title && <p className="px-2 pb-1 pt-3 text-[10.5px] font-semibold uppercase tracking-wider text-white">{title}</p>}
       {children}
     </div>
   );
