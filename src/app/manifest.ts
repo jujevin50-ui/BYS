@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 /** Rend l'app installable (Chrome, Edge…) : une fois installée, l'accès au fichier .json est conservé. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Track Record",
-    short_name: "Track Record",
+    name: "BYS",
+    short_name: "BYS",
     description: "Track record de trading forex à deux",
     start_url: "/",
     scope: "/",

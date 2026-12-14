@@ -9,10 +9,10 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Track Record",
+  title: "BYS",
   description: "Track record de trading forex à deux",
   icons: { icon: "/icon-192.png", apple: "/apple-icon.png" },
-  appleWebApp: { capable: true, title: "Track Record", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "BYS", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

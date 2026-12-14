@@ -65,11 +65,7 @@ export function SidebarFileHeader() {
   return (
     <div className="space-y-2 border-b px-3 pb-3 pt-4">
       <div className="min-w-0 px-1">
-        <p className="truncate text-[13px] font-semibold">Track Record</p>
-        <p className="truncate text-[11px] text-muted-foreground" title={repoLabel}>
-          {repoLabel}
-        </p>
-        <SaveStatus />
+        <p className="text-[17px] font-bold tracking-tight" title={repoLabel}>BYS</p>
       </div>
       <div className="flex items-center gap-1">
         <Tooltip content="Enregistrer  ⌘S">
@@ -99,8 +95,7 @@ export function MobileTopBar() {
   return (
     <header className="flex h-12 shrink-0 items-center gap-2 border-b bg-window px-3 md:hidden">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] font-semibold leading-tight">Track Record</p>
-        <p className="truncate text-[11px] leading-tight text-muted-foreground">{repoLabel}</p>
+        <p className="text-[15px] font-bold tracking-tight">BYS</p>
       </div>
       <Button variant="ghost" size="icon-sm" onClick={openPalette} aria-label="Palette de commandes">
         <Command />
