@@ -339,10 +339,10 @@ export function TradeFormDialog() {
               htmlFor="tf-com"
               hint="info, non déduite"
             >
-              <Combobox id="tf-com" value={f.commission} onChange={(v) => set("commission", v.replace(",", "."))} placeholder="Choisir" options={byUsage(data.trades.map((t) => (t.commission ? String(t.commission) : undefined)), ["0", "3", "5", "7", "10"])} />
+              <Input id="tf-com" inputMode="decimal" placeholder="ex : 7" value={f.commission} onChange={(e) => set("commission", e.target.value)} className="tabular" />
             </Field>
             <Field label="Swaps" htmlFor="tf-swap" hint="info, non déduits">
-              <Combobox id="tf-swap" value={f.swap} onChange={(v) => set("swap", v.replace(",", "."))} placeholder="Choisir" options={byUsage(data.trades.map((t) => (t.swap ? String(t.swap) : undefined)), ["0", "-1", "-2", "-5", "1", "2"])} />
+              <Input id="tf-swap" inputMode="decimal" placeholder="ex : -2" value={f.swap} onChange={(e) => set("swap", e.target.value)} className="tabular" />
             </Field>
             </>
             )}

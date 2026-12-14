@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { TraderAvatar } from "@/components/app/trader-avatar";
 import { useUI } from "@/components/app/ui-state";
 import { Badge } from "@/components/ui/badge";
-import { byUsage, Combobox } from "@/components/ui/combobox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -32,8 +31,6 @@ export function ClosePositionDialog() {
   const trader = pos ? data.traders.find((t) => t.id === pos.traderId)! : null;
   const oneR = trader ? riskAmount(trader, data.trades) : 0;
   const pnl = parse(f.pnl);
-  const options = (vals: string[], key: "commission" | "swap") =>
-    byUsage(data.trades.map((t) => (t[key] ? String(t[key]) : undefined)), vals);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,11 +76,11 @@ export function ClosePositionDialog() {
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1.5">
                 <Label htmlFor="cp-com">Commissions</Label>
-                <Combobox id="cp-com" value={f.commission} onChange={(v) => setF({ ...f, commission: v.replace(",", ".") })} placeholder="Choisir" options={options(["0", "3", "5", "7", "10"], "commission")} />
+                <Input id="cp-com" inputMode="decimal" placeholder="ex : 7" value={f.commission} onChange={(e) => setF({ ...f, commission: e.target.value })} className="tabular" />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="cp-swap">Swaps</Label>
-                <Combobox id="cp-swap" value={f.swap} onChange={(v) => setF({ ...f, swap: v.replace(",", ".") })} placeholder="Choisir" options={options(["0", "-1", "-2", "-5", "1", "2"], "swap")} />
+                <Input id="cp-swap" inputMode="decimal" placeholder="ex : -2" value={f.swap} onChange={(e) => setF({ ...f, swap: e.target.value })} className="tabular" />
               </div>
             </div>
 
