@@ -21,7 +21,6 @@ const isExpired = (a: Analysis) =>
 const isActive = (a: Analysis) => a.status === "watching" && !isExpired(a);
 const coverOf = (a: Analysis) =>
   a.screenshot ?? a.detail?.cover ?? a.detail?.htf.screenshot ?? a.detail?.ltf.screenshot ?? a.detail?.entry.screenshot;
-const bar = (id: TraderId) => (id === "a" ? "bg-traderA" : "bg-traderB");
 const ago = (iso: string) => formatDistanceToNowStrict(parseISO(iso), { locale: fr });
 
 function SectionHead({ title, count, children }: { title: string; count?: number; children?: React.ReactNode }) {
@@ -70,7 +69,6 @@ function Positions() {
                 return (
                   <tr key={p.id} className="group relative border-t">
                     <td className="relative py-2 pl-4">
-                      <span className={cn("absolute inset-y-0 left-0 w-[3px]", bar(p.traderId))} />
                       <span className="flex items-center gap-2">
                         <TraderAvatar trader={t} size={18} />
                         <span className="font-medium">{t.name}</span>
@@ -137,7 +135,10 @@ function Tile({ a, onOpen }: { a: Analysis; onOpen: () => void }) {
             <span className="text-[11px]">Pas de capture</span>
           </div>
         )}
-        <span className={cn("absolute inset-x-0 top-0 h-[3px]", bar(a.traderId))} />
+        <span className="absolute left-2 top-2 flex items-center gap-1.5 rounded-full bg-background/90 py-0.5 pl-0.5 pr-2 text-[11px] font-medium shadow-sm backdrop-blur">
+          <TraderAvatar trader={author} size={16} />
+          {author.name}
+        </span>
         {(expired || a.status !== "watching") && (
           <span
             className={cn(
@@ -216,7 +217,7 @@ function Analyses({ onOpen }: { onOpen: (id: string) => void }) {
               <TraderAvatar trader={m} size={18} />
               {m.id === me ? `${m.name} (moi)` : m.name}
               <span className="rounded-md bg-muted px-1.5 text-[11px] tabular text-muted-foreground">{of(m.id).length}</span>
-              {active && <span className={cn("absolute inset-x-2 bottom-0 h-[2px] rounded-full", bar(m.id))} />}
+              {active && <span className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-foreground" />}
             </button>
           );
         })}

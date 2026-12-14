@@ -1,6 +1,5 @@
 "use client";
 
-import { Check } from "lucide-react";
 import { useTrackRecord } from "@/lib/data/store";
 import type { TraderId } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -12,28 +11,25 @@ import { TraderAvatar } from "./trader-avatar";
  */
 export function TraderSwitcher() {
   const { data, trader, setTrader } = useTrackRecord();
-  const items: { id: TraderId; label: string }[] = data.traders.map((t) => ({ id: t.id, label: t.name }));
   return (
-    <div role="radiogroup" aria-label="Membre" className="space-y-0.5">
-      {items.map((it) => {
-        const active = trader === it.id;
-        const t = data.traders.find((x) => x.id === it.id)!;
+    <div role="radiogroup" aria-label="Membre" className="grid grid-cols-2 gap-1 rounded-xl bg-black/[0.05] p-1 dark:bg-white/[0.06]">
+      {data.traders.map((t) => {
+        const active = trader === t.id;
         return (
           <button
-            key={it.id}
+            key={t.id}
             role="radio"
             aria-checked={active}
-            onClick={() => setTrader(it.id)}
+            onClick={() => setTrader(t.id)}
             className={cn(
-              "flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-left text-[13px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+              "flex flex-col items-center gap-1 rounded-lg px-1 py-2 text-[12px] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
               active
-                ? "bg-black/[0.07] font-medium text-foreground dark:bg-white/10"
-                : "text-foreground/75 hover:bg-black/[0.04] hover:text-foreground dark:hover:bg-white/5",
+                ? "bg-card font-semibold text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.08),0_0_0_1px_rgb(0_0_0/0.04)] dark:bg-white/10"
+                : "text-muted-foreground hover:text-foreground",
             )}
           >
-            <TraderAvatar trader={t} size={18} />
-            <span className="flex-1 truncate">{it.label}</span>
-            {active && <Check className="size-3.5 text-primary" strokeWidth={2.25} />}
+            <TraderAvatar trader={t} size={26} className={cn("transition-transform", active ? "scale-100" : "scale-90 opacity-70")} />
+            <span className="max-w-full truncate">{t.name}</span>
           </button>
         );
       })}
