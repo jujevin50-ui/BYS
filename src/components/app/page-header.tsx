@@ -53,7 +53,7 @@ export function AccountMenu() {
   const { data, trader, accountFilter, setAccountFilter } = useTrackRecord();
   const me = data.traders.find((t) => t.id === trader)!;
   const accounts = accountsOf(me);
-  const current = accountFilter === "all" ? "Tous les comptes" : accounts.find((a) => a.id === accountFilter)?.name ?? "Tous les comptes";
+  const current = accountFilter === "all" ? "Tous les comptes" : accounts.find((a) => a.id === accountFilter)?.label ?? "Tous les comptes";
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -71,7 +71,7 @@ export function AccountMenu() {
         <DropdownMenuSeparator />
         {accounts.map((a) => (
           <DropdownMenuCheckItem key={a.id} checked={accountFilter === a.id} onSelect={() => setAccountFilter(a.id)}>
-            {a.name}
+            {a.label}
           </DropdownMenuCheckItem>
         ))}
       </DropdownMenuContent>

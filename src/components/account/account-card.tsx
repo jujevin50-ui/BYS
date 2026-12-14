@@ -57,7 +57,7 @@ export function AccountCard({ trader: base, accountId = MAIN }: { trader: Trader
         <div className="flex items-center gap-3">
           <TraderAvatar trader={trader} size={40} />
           <div>
-            <p className="text-[15px] font-semibold">{accountsOf(base).find((a) => a.id === accountId)?.name}</p>
+            <p className="text-[15px] font-semibold">{accountsOf(base).find((a) => a.id === accountId)?.label}</p>
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               {acc.broker || "Broker non renseigné"}
               <Badge variant={trader.id}>{ACCOUNT_TYPE_LABELS[acc.type]}</Badge>

@@ -1,13 +1,14 @@
 import type { Trade, Trader, TraderAccount, TraderId } from "@/lib/types";
 
 export const MAIN = "main";
-export type AccountRef = TraderAccount & { id: string; name: string };
+export type AccountRef = TraderAccount & { id: string; name: string; /** « 001 - Nom » */ label: string };
 
 export function accountsOf(trader: Trader): AccountRef[] {
-  return [
+  const list = [
     { ...trader.account, id: MAIN, name: trader.account.name || trader.account.broker || "Compte principal" },
     ...(trader.otherAccounts ?? []).map((a, i) => ({ ...a, id: a.id ?? `acc${i}`, name: a.name || a.broker || `Compte ${i + 2}` })),
   ];
+  return list.map((a, i) => ({ ...a, label: `${String(i + 1).padStart(3, "0")} - ${a.name}` }));
 }
 
 export const accountOfTrade = (t: Pick<Trade, "accountId">) => t.accountId ?? MAIN;

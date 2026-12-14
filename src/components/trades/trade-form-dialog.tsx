@@ -300,7 +300,7 @@ export function TradeFormDialog() {
             )}
             {accounts.length > 1 && (
               <Field label="Compte" htmlFor="tf-acc">
-                <Combobox id="tf-acc" creatable={false} value={f.accountId} onChange={(v) => set("accountId", v)} options={accounts.map((a) => ({ value: a.id, label: a.name }))} />
+                <Combobox id="tf-acc" creatable={false} value={f.accountId} onChange={(v) => set("accountId", v)} options={accounts.map((a) => ({ value: a.id, label: a.label }))} />
               </Field>
             )}
 
