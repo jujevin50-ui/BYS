@@ -31,7 +31,7 @@ export function emptyAnalysis(pair: string): TradeAnalysis {
 export function analysisFilled(a?: TradeAnalysis) {
   if (!a) return 0;
   const all = [...a.htf.points, ...a.ltf.points, ...a.entry.points, ...a.management];
-  return all.filter((x) => x.trim()).length + [a.htf, a.ltf, a.entry].filter((b) => b.screenshot).length;
+  return all.filter((x) => x.trim()).length + [a.htf, a.ltf, a.entry, a.close ?? { points: [] }].filter((b) => b.screenshot).length + (a.cover ? 1 : 0);
 }
 
 function Section({ title, tone, children }: { title: string; tone: "blue" | "violet"; children: React.ReactNode }) {
@@ -114,39 +114,51 @@ function Block({ label, value, onChange }: { label?: string; value: AnalysisBloc
 
 /** Le modèle à 4 blocs (fondamental, technique, entrée, management), réutilisé par les trades et les fiches du Desk. */
 export function AnalysisTemplate({ value: a, onChange: setA }: { value: TradeAnalysis; onChange: (a: TradeAnalysis) => void }) {
+  const close = a.close ?? { points: [] };
   return (
-    <div className="grid gap-x-8 gap-y-8 md:grid-cols-2">
+    <div className="space-y-8">
+      {/* Capture principale */}
+      <ScreenshotDrop value={a.cover} onChange={(cover) => setA({ ...a, cover })} />
 
-          <Section title="Technical analysis" tone="violet">
-            <Block label="HTF" value={a.htf} onChange={(htf) => setA({ ...a, htf })} />
-            <div className="border-t pt-3">
-              <Block label="LTF" value={a.ltf} onChange={(ltf) => setA({ ...a, ltf })} />
-            </div>
-          </Section>
-
-          <Section title="Entry" tone="blue">
-            <Block value={a.entry} onChange={(entry) => setA({ ...a, entry })} />
-          </Section>
-
-          <Section title="Management" tone="violet">
-            {a.management.map((m, i) => (
-              <div key={i} className="space-y-1">
-                <Label>M{i + 1}</Label>
-                <div className="flex items-center gap-2">
-                  <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" strokeWidth={2} />
-                  <input
-                    value={m}
-                    onChange={(e) => setA({ ...a, management: a.management.map((x, j) => (j === i ? e.target.value : x)) })}
-                    className="h-7 min-w-0 flex-1 rounded-md bg-transparent px-1.5 text-[13px] outline-none hover:bg-accent/50 focus:bg-card focus:ring-1 focus:ring-ring/40"
-                  />
-                </div>
-              </div>
-            ))}
-            <button type="button" onClick={() => setA({ ...a, management: [...a.management, ""] })} className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground">
-              <Plus className="size-3" /> M{a.management.length + 1}
-            </button>
-          </Section>
+      <Section title="Technical analysis" tone="violet">
+        <Block label="HTF" value={a.htf} onChange={(htf) => setA({ ...a, htf })} />
+        <div className="border-t pt-3">
+          <Block label="LTF" value={a.ltf} onChange={(ltf) => setA({ ...a, ltf })} />
         </div>
+      </Section>
+
+      <div className="grid gap-x-8 gap-y-8 md:grid-cols-2">
+        <Section title="Entry" tone="blue">
+          <Block value={a.entry} onChange={(entry) => setA({ ...a, entry })} />
+        </Section>
+
+        <Section title="Management" tone="violet">
+          {a.management.map((m, i) => (
+            <div key={i} className="space-y-1">
+              <Label>M{i + 1}</Label>
+              <div className="flex items-center gap-2">
+                <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" strokeWidth={2} />
+                <input
+                  value={m}
+                  onChange={(e) => setA({ ...a, management: a.management.map((x, j) => (j === i ? e.target.value : x)) })}
+                  className="h-7 min-w-0 flex-1 rounded-md bg-transparent px-1.5 text-[13px] outline-none hover:bg-accent/50 focus:bg-card focus:ring-1 focus:ring-ring/40"
+                />
+              </div>
+            </div>
+          ))}
+          <button type="button" onClick={() => setA({ ...a, management: [...a.management, ""] })} className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground">
+            <Plus className="size-3" /> M{a.management.length + 1}
+          </button>
+        </Section>
+      </div>
+
+      <Section title="Close" tone="blue">
+        <div className="rounded-lg bg-muted/60 p-3">
+          <p className="mb-2 text-[12px] font-medium italic underline">Screenshot :</p>
+          <ScreenshotDrop value={close.screenshot} onChange={(screenshot) => setA({ ...a, close: { ...close, screenshot } })} />
+        </div>
+      </Section>
+    </div>
   );
 }
 
@@ -173,7 +185,7 @@ export function TradeAnalysisDialog({ trade, open, onOpenChange }: { trade: Trad
       <DialogContent className="max-w-5xl">
         <DialogHeader>
           <DialogTitle>Analyse · {trade.pair}</DialogTitle>
-          <DialogDescription>Analyse technique, entrée et gestion du trade.</DialogDescription>
+          <DialogDescription>Capture, analyse technique, entrée, management et clôture.</DialogDescription>
         </DialogHeader>
 
         <AnalysisTemplate value={a} onChange={setA} />

@@ -33,7 +33,7 @@ export function AnalysisCard({ analysis: a }: { analysis: Analysis }) {
   const myFeedback = a.feedback.find((f) => f.traderId === partner.id);
   const [note, setNote] = useState(myFeedback?.note ?? "");
   const [zoom, setZoom] = useState(false);
-  const cover = a.screenshot ?? a.detail?.htf.screenshot ?? a.detail?.ltf.screenshot ?? a.detail?.entry.screenshot;
+  const cover = a.screenshot ?? a.detail?.cover ?? a.detail?.htf.screenshot ?? a.detail?.ltf.screenshot ?? a.detail?.entry.screenshot;
   const [detailOpen, setDetailOpen] = useState(false);
   const expired = a.status === "watching" && a.validUntil && isBefore(parseISO(a.validUntil), startOfDay(new Date()));
   const rr =
