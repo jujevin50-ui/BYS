@@ -1,6 +1,7 @@
 "use client";
 
-import { Download, FilePlus2, Landmark, LogOut, Monitor, Moon, Sun } from "lucide-react";
+import { Command, Download, FilePlus2, Landmark, LogOut, Monitor, Moon, Sun } from "lucide-react";
+import { useUI } from "@/components/app/ui-state";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -68,6 +69,7 @@ export default function SettingsPage() {
   const { data, trader, updateSettings, repoLabel, canAutoSave, saveAs, save, close, saveState } = useTrackRecord();
   const { preference, setPreference } = useTheme();
   const router = useRouter();
+  const { setPaletteOpen } = useUI();
   const traders = data.traders.filter((t) => t.id === trader);
 
   return (
@@ -155,6 +157,11 @@ export default function SettingsPage() {
         </SettingsGroup>
 
         <SettingsGroup title="Raccourcis clavier">
+          <SettingsRow label="Palette de commandes" hint="Recherche et actions rapides · ⌘K">
+            <Button variant="secondary" size="sm" onClick={() => setPaletteOpen(true)}>
+              <Command /> Ouvrir
+            </Button>
+          </SettingsRow>
           {[
             ["Nouveau trade", "N"],
             ["Enregistrer", "⌘ S"],
