@@ -36,7 +36,7 @@ function SaveButton({ onSave }: { onSave: () => void }) {
   const pending = saveState === "dirty" || saveState === "error";
   return (
     <Tooltip content={pending ? "Modifications non enregistrées · ⌘S" : "Enregistré · ⌘S"}>
-      <Button variant="ghost" size="icon-sm" onClick={onSave} aria-label="Enregistrer" className="relative text-muted-foreground">
+      <Button variant="ghost" size="icon-sm" onClick={onSave} aria-label="Enregistrer" className="relative text-white hover:bg-white/10 hover:text-white">
         <Save />
         <span className={cn("absolute right-1 top-1 size-1.5 rounded-full", pending ? "bg-amber-400" : saveState === "saving" ? "animate-pulse bg-amber-400" : "bg-gain")} />
       </Button>
