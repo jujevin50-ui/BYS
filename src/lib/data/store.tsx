@@ -47,7 +47,7 @@ interface StoreValue {
   /* Desk : positions en cours et analyses */
   openPosition: (p: OpenPositionInput) => void;
   updatePosition: (id: string, patch: Partial<OpenPositionInput>) => void;
-  closePosition: (id: string, result: { r: number; pnl: number; gross?: number; risk?: number; notes?: string; rating?: number; exitType?: ExitType; commission?: number; swap?: number }) => void;
+  closePosition: (id: string, result: { r: number; pnl: number; gross?: number; riskPercent?: number; notes?: string; rating?: number; exitType?: ExitType; commission?: number; swap?: number }) => void;
   deletePosition: (id: string) => void;
   upsertAnalysis: (a: AnalysisInput, id?: string) => void;
   setAnalysisStatus: (id: string, status: AnalysisStatus) => void;

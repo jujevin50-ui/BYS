@@ -13,7 +13,7 @@ import { StarRating } from "@/components/ui/star-rating";
 import { useTrackRecord } from "@/lib/data/store";
 import { EXIT_LABELS, SESSION_LABELS, type Direction, type ExitType, type TradeAnalysis, type TradeInput, type TradingSession, type TraderId } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { riskAmount } from "@/lib/account";
+import { currentBalance, riskAmount } from "@/lib/account";
 import { accountsOf, MAIN, tradesOfAccount, viaAccount } from "@/lib/accounts";
 import { money } from "@/lib/format";
 import { TraderAvatar } from "@/components/app/trader-avatar";
@@ -71,11 +71,11 @@ function Field({ label, htmlFor, children, className, hint }: { label: string; h
   );
 }
 
-function Section({ title, children, cols = 2, muted }: { title: string; children: React.ReactNode; cols?: 1 | 2 | 3; muted?: boolean }) {
+function Section({ title, children, muted, first }: { title: string; children: React.ReactNode; muted?: boolean; first?: boolean }) {
   return (
-    <section className={cn("rounded-lg border p-4", muted ? "bg-muted" : "bg-card/50")}>
+    <section className={cn(!first && "border-t", muted ? "-mx-5 bg-muted/70 px-5 py-5" : first ? "pb-5" : "py-5")}>
       <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{title}</h3>
-      <div className={cn("grid gap-x-4 gap-y-3.5", cols === 2 && "sm:grid-cols-2", cols === 3 && "sm:grid-cols-3")}>{children}</div>
+      <div className="grid gap-x-4 gap-y-3.5 sm:grid-cols-3">{children}</div>
     </section>
   );
 }
@@ -94,7 +94,7 @@ function Computed({ label, value, tone }: { label: string; value: string; tone: 
   return (
     <div className="space-y-1.5">
       <Label>{label}</Label>
-      <div className={cn("flex h-8 items-center rounded-md border bg-background/60 px-2.5 text-[13px] font-semibold tabular", tone > 0 && "text-gain", tone < 0 && "text-loss")}>{value}</div>
+      <div className={cn("flex h-8 items-center text-[15px] font-semibold tabular", tone > 0 && "text-gain", tone < 0 && "text-loss")}>{value}</div>
     </div>
   );
 }
@@ -168,7 +168,7 @@ export function TradeFormDialog() {
         confluences: p.confluences ?? [],
         followedStrategy: p.followedStrategy ?? true,
         accountId: p.accountId ?? MAIN,
-        risk: p.risk ? String(p.risk) : "",
+        risk: p.riskPercent ? String(p.riskPercent) : "",
       });
     } else if (editing) {
       setF({
@@ -183,7 +183,7 @@ export function TradeFormDialog() {
         takeProfit: String(editing.takeProfit || ""),
         r: String(editing.r),
         pnl: String(editing.gross ?? Math.round((editing.pnl + Math.abs(editing.commission ?? 0) - (editing.swap ?? 0)) * 100) / 100),
-        risk: editing.risk ? String(editing.risk) : "",
+        risk: editing.riskPercent ? String(editing.riskPercent) : "",
         notes: editing.notes,
         tags: editing.tags.join(", "),
         swap: editing.swap != null ? String(editing.swap) : "",
@@ -241,7 +241,11 @@ export function TradeFormDialog() {
   const commission = Math.abs(num(f.commission));
   const swap = num(f.swap);
   const gross = num(f.pnl);
-  const risk = f.risk.trim() ? Math.abs(num(f.risk)) : oneR;
+  const acc = viaAccount(formTrader, f.accountId);
+  const defaultPct = acc.account.riskPercent;
+  const riskPct = f.risk.trim() ? Math.abs(num(f.risk)) : defaultPct;
+  // Risque en % du capital du compte → montant
+  const risk = currentBalance(acc, tradesOfAccount(data.trades, formTrader.id, f.accountId)) * (riskPct / 100);
   // Net P&L = résultat − commissions + swaps ; RR = net / risque
   const net = Math.round((gross - commission + swap) * 100) / 100;
   const rr = risk > 0 ? Math.round((net / risk) * 100) / 100 : 0;
@@ -261,7 +265,7 @@ export function TradeFormDialog() {
       r: rr,
       pnl: net,
       gross,
-      risk: f.risk.trim() ? risk : undefined,
+      riskPercent: f.risk.trim() ? riskPct : undefined,
       commission: commission || undefined,
       swap: swap || undefined,
       exit: f.exit || (net > 0 ? "tp" : net < 0 ? "sl" : "be"),
@@ -292,9 +296,10 @@ export function TradeFormDialog() {
   return (
     <Dialog open={tradeForm.open} onOpenChange={(o) => !o && closeTradeForm()}>
       <DialogContent className="max-w-4xl">
-        <form onSubmit={submit} className="space-y-5">
-          <DialogHeader>
-            <DialogTitle>
+        <form onSubmit={submit}>
+          <DialogHeader className="mb-4">
+            <DialogTitle className="flex items-center gap-2">
+              <TraderAvatar trader={formTrader} size={20} />
               {editingPosition ? "Modifier la position" : editing ? "Modifier le trade" : isOpen ? "Ouvrir une position" : "Nouveau trade"}
             </DialogTitle>
           </DialogHeader>
@@ -302,7 +307,7 @@ export function TradeFormDialog() {
           {!editing && !editingPosition && (
             <Segmented
               aria-label="Statut du trade"
-              className="w-full [&>button]:flex-1"
+              className="mb-5 w-full [&>button]:flex-1"
               value={mode}
               onChange={setMode}
               options={[
@@ -312,18 +317,7 @@ export function TradeFormDialog() {
             />
           )}
 
-          <Section title="Trade">
-            <Field label="Trader">
-              <div className="flex h-8 items-center gap-2 rounded-md border bg-muted/40 px-2.5 text-[13px] font-medium">
-                <TraderAvatar trader={formTrader} size={18} />
-                {formTrader.name}
-              </div>
-            </Field>
-            {accounts.length > 1 ? (
-              <Field label="Compte" htmlFor="tf-acc">
-                <Combobox id="tf-acc" creatable={false} value={f.accountId} onChange={(v) => set("accountId", v)} options={accounts.map((a) => ({ value: a.id, label: a.label }))} />
-              </Field>
-            ) : <div className="hidden sm:block" />}
+          <Section title="Trade" first>
             <Field label="Paire" htmlFor="tf-pair">
               <Combobox id="tf-pair" upper required creatable={false} value={f.pair} onChange={(v) => set("pair", v)} placeholder="Choisir une paire" options={data.pairs} />
             </Field>
@@ -342,13 +336,7 @@ export function TradeFormDialog() {
             <Field label="Timeframe" htmlFor="tf-tf">
               <Combobox id="tf-tf" upper value={f.timeframe} onChange={(v) => set("timeframe", v)} placeholder="Choisir" options={TIMEFRAMES} />
             </Field>
-            <Field label="Risque" htmlFor="tf-risk">
-              <Input id="tf-risk" inputMode="decimal" placeholder={oneR > 0 ? String(Math.round(oneR * 100) / 100) : "0"} value={f.risk} onChange={(e) => set("risk", e.target.value)} className="tabular" />
-            </Field>
-          </Section>
-
-          <Section title="Dates">
-            <Field label={isOpen ? "Date et heure d'entrée" : "Date d'entrée"} htmlFor="tf-date">
+            <Field label="Date d'entrée" htmlFor="tf-date">
               <Input id="tf-date" type="datetime-local" required value={f.date} onChange={(e) => set("date", e.target.value)} />
             </Field>
             {!isOpen && (
@@ -356,10 +344,21 @@ export function TradeFormDialog() {
                 <Input id="tf-exitdate" type="datetime-local" value={f.exitDate} onChange={(e) => set("exitDate", e.target.value)} />
               </Field>
             )}
+            <Field label="Risque" htmlFor="tf-risk">
+              <div className="relative">
+                <Input id="tf-risk" inputMode="decimal" placeholder={String(defaultPct).replace(".", ",")} value={f.risk} onChange={(e) => set("risk", e.target.value)} className="tabular pr-7" />
+                <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[13px] text-muted-foreground">%</span>
+              </div>
+            </Field>
+            {accounts.length > 1 && (
+              <Field label="Compte" htmlFor="tf-acc">
+                <Combobox id="tf-acc" creatable={false} value={f.accountId} onChange={(v) => set("accountId", v)} options={accounts.map((a) => ({ value: a.id, label: a.label }))} />
+              </Field>
+            )}
           </Section>
 
           {!isOpen && (
-            <Section title="Résultat" cols={3} muted>
+            <Section title="Résultat" muted>
               <Field label={`Résultat (${data.currency})`} htmlFor="tf-pnl">
                 <Input
                   id="tf-pnl"
@@ -398,26 +397,26 @@ export function TradeFormDialog() {
                   <StarRating value={f.rating} onChange={(v) => set("rating", v)} />
                 </div>
               </Field>
-            ) : <div className="hidden sm:block" />}
-            <Field label="Confluences" className="sm:col-span-2">
+            ) : null}
+            <Field label="Confluences" className="sm:col-span-3">
               <ConfluencePicker trader={formTrader} value={f.confluences} onChange={(v) => set("confluences", v)} />
             </Field>
           </Section>
 
           <Section title="Notes & capture">
-            <Field label="Notes" htmlFor="tf-notes" className="sm:col-span-2">
+            <Field label="Notes" htmlFor="tf-notes" className="sm:col-span-3">
               <Textarea id="tf-notes" rows={3} value={f.notes} onChange={(e) => set("notes", e.target.value)} />
             </Field>
-            <Field label="Capture d'écran" className="sm:col-span-2">
+            <Field label="Capture d'écran" className="sm:col-span-3">
               <ScreenshotDrop value={f.screenshot} onChange={(v) => set("screenshot", v)} />
             </Field>
           </Section>
 
-          <Section title="Analyse du trade" cols={1}>
-            <AnalysisTemplate value={analysis ?? emptyAnalysis(f.pair)} onChange={setAnalysis} />
+          <Section title="Analyse du trade">
+            <div className="sm:col-span-3"><AnalysisTemplate value={analysis ?? emptyAnalysis(f.pair)} onChange={setAnalysis} /></div>
           </Section>
 
-          <DialogFooter>
+          <DialogFooter className="border-t pt-4">
             <Button type="button" variant="secondary" onClick={closeTradeForm}>
               Annuler
             </Button>

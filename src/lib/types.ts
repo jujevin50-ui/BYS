@@ -129,8 +129,8 @@ export interface Trade {
   pnl: number;
   /** Résultat brut (avant commissions et swaps) */
   gross?: number;
-  /** Montant risqué sur le trade (sert au calcul du RR) */
-  risk?: number;
+  /** Risque en % du capital du compte (sert au calcul du RR) */
+  riskPercent?: number;
   /** Timeframe d'exécution (M5, M15, H1…) */
   timeframe?: string;
   /** Identifiants des confluences du trader cochées pour ce trade */

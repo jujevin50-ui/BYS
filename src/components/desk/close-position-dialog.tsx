@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { riskAmount } from "@/lib/account";
+import { currentBalance } from "@/lib/account";
+import { tradesOfAccount, viaAccount, MAIN } from "@/lib/accounts";
 import { useTrackRecord } from "@/lib/data/store";
 import { cn } from "@/lib/utils";
 import { money } from "@/lib/format";
@@ -31,8 +32,9 @@ export function ClosePositionDialog() {
   }, [pos?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const trader = pos ? data.traders.find((t) => t.id === pos.traderId)! : null;
-  const oneR = trader ? riskAmount(trader, data.trades) : 0;
-  const risk = pos?.risk ?? oneR;
+  const acc = trader && pos ? viaAccount(trader, pos.accountId ?? MAIN) : null;
+  const balance = acc ? currentBalance(acc, tradesOfAccount(data.trades, acc.id, pos?.accountId ?? MAIN)) : 0;
+  const risk = balance * ((pos?.riskPercent ?? acc?.account.riskPercent ?? 0) / 100);
   const gross = parse(f.pnl);
   const commission = Math.abs(parse(f.commission) ?? 0);
   const swap = parse(f.swap) ?? 0;
@@ -48,7 +50,6 @@ export function ClosePositionDialog() {
       r,
       pnl,
       gross: gross ?? undefined,
-      risk,
       exitType,
       commission: commission || undefined,
       swap: swap || undefined,
