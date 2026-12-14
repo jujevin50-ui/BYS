@@ -1,12 +1,12 @@
 "use client";
 
 import { ImagePlus, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 import { fileToCompressedDataUrl } from "@/lib/image";
 import { cn } from "@/lib/utils";
 
-/** Zone de dépôt : glisser-déposer, clic ou coller (⌘V). */
+/** Zone capture : un clic colle l'image du presse-papiers ; glisser-déposer ou fichier en secours. */
 export function ScreenshotDrop({ value, onChange }: { value?: string; onChange: (v: string | undefined) => void }) {
   const [over, setOver] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -23,21 +23,38 @@ export function ScreenshotDrop({ value, onChange }: { value?: string; onChange: 
     [onChange],
   );
 
-  useEffect(() => {
-    const onPaste = (e: ClipboardEvent) => {
-      const item = [...(e.clipboardData?.items ?? [])].find((i) => i.type.startsWith("image/"));
-      if (item) {
-        e.preventDefault();
-        void handle(item.getAsFile());
+  /** Clic : colle directement l'image du presse-papiers (capture copiée). */
+  const pasteFromClipboard = async () => {
+    try {
+      const items = await navigator.clipboard.read();
+      for (const it of items) {
+        const type = it.types.find((t) => t.startsWith("image/"));
+        if (type) {
+          const blob = await it.getType(type);
+          await handle(new File([blob], "capture.png", { type }));
+          return;
+        }
       }
-    };
-    window.addEventListener("paste", onPaste);
-    return () => window.removeEventListener("paste", onPaste);
-  }, [handle]);
+      toast("Aucune image dans le presse-papiers", { description: "Copie ta capture (⌘⇧4 / Win+Maj+S) puis clique à nouveau." });
+    } catch {
+      // Navigateur sans accès direct au presse-papiers : la zone reste sélectionnée, ⌘V colle ici
+      toast("Appuie sur ⌘V / Ctrl+V pour coller la capture");
+    }
+  };
+
+  // ⌘V uniquement dans la zone sélectionnée (pas dans toutes les zones de la page)
+  const onPaste = (e: React.ClipboardEvent) => {
+    const item = [...(e.clipboardData?.items ?? [])].find((i) => i.type.startsWith("image/"));
+    if (item) {
+      e.preventDefault();
+      e.stopPropagation();
+      void handle(item.getAsFile());
+    }
+  };
 
   if (value) {
     return (
-      <div className="group relative overflow-hidden rounded-lg border bg-muted">
+      <div tabIndex={0} onPaste={onPaste} title="⌘V pour remplacer" className="group relative overflow-hidden rounded-lg border bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={value} alt="Capture du trade" className="max-h-56 w-full object-contain" />
         <button
@@ -52,9 +69,12 @@ export function ScreenshotDrop({ value, onChange }: { value?: string; onChange: 
   }
 
   return (
+    <>
+    <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={(e) => void handle(e.target.files?.[0])} />
     <button
       type="button"
-      onClick={() => inputRef.current?.click()}
+      onClick={() => void pasteFromClipboard()}
+      onPaste={onPaste}
       onDragOver={(e) => {
         e.preventDefault();
         setOver(true);
@@ -71,15 +91,22 @@ export function ScreenshotDrop({ value, onChange }: { value?: string; onChange: 
       )}
     >
       <ImagePlus className="size-6 text-muted-foreground" strokeWidth={1.5} />
-      <span className="text-[13px] font-medium">Dépose ta capture ici</span>
-      <span className="text-[11px] text-muted-foreground">ou clique pour choisir · ⌘V pour coller</span>
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => void handle(e.target.files?.[0])}
-      />
+      <span className="text-[13px] font-medium">Clique pour coller ta capture</span>
+      <span className="text-[11px] text-muted-foreground">
+        ou glisse une image ·{" "}
+        <span
+          role="link"
+          tabIndex={0}
+          onClick={(e) => {
+            e.stopPropagation();
+            inputRef.current?.click();
+          }}
+          className="underline hover:text-foreground"
+        >
+          choisir un fichier
+        </span>
+      </span>
     </button>
+    </>
   );
 }
