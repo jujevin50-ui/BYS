@@ -1,5 +1,5 @@
 import { format } from "date-fns";
-import type { Review, Strategy, Trade, TrackRecord, Trader, TraderAccount, TraderId } from "@/lib/types";
+import type { Analysis, OpenPosition, Review, Strategy, Trade, TrackRecord, Trader, TraderAccount, TraderId } from "@/lib/types";
 import { uid } from "@/lib/utils";
 
 export const DEFAULT_PAIRS = [
@@ -54,7 +54,7 @@ export function createEmptyTrackRecord(nameA: string, nameB: string, name = "Tra
     { id: "b", name: nameB.trim() || "Trader 2", color: "blue", account: defaultAccount(), rules: [...DEFAULT_RULES] },
   ];
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     name,
     currency: "USD",
     createdAt: now,
@@ -63,13 +63,15 @@ export function createEmptyTrackRecord(nameA: string, nameB: string, name = "Tra
     trades: [],
     reviews: [],
     strategies: (["a", "b"] as TraderId[]).flatMap((id) => DEFAULT_SETUPS.map((s) => makeStrategy(id, s))),
+    openPositions: [],
+    analyses: [],
     pairs: [...DEFAULT_PAIRS],
   };
 }
 
 export class InvalidFileError extends Error {}
 
-/** Forme brute acceptée : version 2, ou version 1 (migrée automatiquement). */
+/** Forme brute acceptée : version 3, ou versions 1 et 2 (migrées automatiquement). */
 type RawTrackRecord = Partial<Omit<TrackRecord, "traders" | "schemaVersion">> & {
   schemaVersion?: number;
   traders?: Partial<Trader>[];
@@ -131,8 +133,16 @@ export function parseTrackRecord(raw: unknown): TrackRecord {
     active: s.active ?? true,
   }));
 
+  // v2 → v3 : positions en cours et analyses
+  const openPositions: OpenPosition[] = Array.isArray(r.openPositions)
+    ? r.openPositions.map((p) => ({ ...p, tags: p.tags ?? [], notes: p.notes ?? "" }))
+    : [];
+  const analyses: Analysis[] = Array.isArray(r.analyses)
+    ? r.analyses.map((a) => ({ ...a, confluences: a.confluences ?? [], feedback: a.feedback ?? [], status: a.status ?? "watching" }))
+    : [];
+
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     name: r.name ?? "Track Record",
     currency: r.currency ?? "USD",
     createdAt: r.createdAt ?? now,
@@ -141,6 +151,8 @@ export function parseTrackRecord(raw: unknown): TrackRecord {
     trades,
     reviews,
     strategies,
+    openPositions,
+    analyses,
     pairs: r.pairs?.length ? r.pairs : [...DEFAULT_PAIRS],
   };
 }

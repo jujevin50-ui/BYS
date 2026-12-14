@@ -2,6 +2,8 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { AnalysisFormDialog } from "@/components/desk/analysis-form-dialog";
+import { ClosePositionDialog } from "@/components/desk/close-position-dialog";
 import { TradeFormDialog } from "@/components/trades/trade-form-dialog";
 import { TradeSheet } from "@/components/trades/trade-sheet";
 import { CommandPalette } from "./command-palette";
@@ -33,6 +35,8 @@ export function WindowShell({ children }: { children: React.ReactNode }) {
       </div>
       <TradeFormDialog />
       <TradeSheet />
+      <AnalysisFormDialog />
+      <ClosePositionDialog />
       <CommandPalette />
       <KeyboardShortcuts />
     </UIStateProvider>

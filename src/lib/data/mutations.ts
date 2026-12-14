@@ -1,4 +1,10 @@
 import type {
+  Analysis,
+  AnalysisFeedback,
+  AnalysisInput,
+  AnalysisStatus,
+  OpenPosition,
+  OpenPositionInput,
   Review,
   ReviewInput,
   Strategy,
@@ -96,4 +102,88 @@ export function deleteStrategy(d: TrackRecord, id: string): TrackRecord {
 
 export function updateSettings(d: TrackRecord, patch: Partial<Pick<TrackRecord, "name" | "currency" | "pairs">>): TrackRecord {
   return touch({ ...d, ...patch });
+}
+
+/* -------------------------- Positions en cours ------------------------- */
+
+export function openPosition(d: TrackRecord, input: OpenPositionInput): { data: TrackRecord; position: OpenPosition } {
+  const now = new Date().toISOString();
+  const position: OpenPosition = { ...input, id: uid("t"), createdAt: now, updatedAt: now };
+  const analyses = input.analysisId
+    ? d.analyses.map((a) => (a.id === input.analysisId ? { ...a, status: "triggered" as const, tradeId: position.id, updatedAt: now } : a))
+    : d.analyses;
+  const pairs = d.pairs.includes(position.pair) ? d.pairs : [...d.pairs, position.pair];
+  const strategies = ensureStrategy(d, position.traderId, position.setup);
+  return { data: touch({ ...d, openPositions: [position, ...d.openPositions], analyses, pairs, strategies }), position };
+}
+
+export function updatePosition(d: TrackRecord, id: string, patch: Partial<OpenPositionInput>): TrackRecord {
+  const now = new Date().toISOString();
+  return touch({ ...d, openPositions: d.openPositions.map((p) => (p.id === id ? { ...p, ...patch, updatedAt: now } : p)) });
+}
+
+/** Clôture : la position devient un trade (même id) et entre dans les stats. */
+export function closePosition(
+  d: TrackRecord,
+  id: string,
+  result: { r: number; pnl: number; notes?: string; rating?: number; exit?: number },
+): TrackRecord {
+  const pos = d.openPositions.find((p) => p.id === id);
+  if (!pos) return d;
+  const now = new Date().toISOString();
+  const { analysisId: _analysisId, ...rest } = pos;
+  void _analysisId;
+  const trade: Trade = {
+    ...rest,
+    r: result.r,
+    pnl: result.pnl,
+    rating: result.rating,
+    notes: result.notes ?? pos.notes,
+    updatedAt: now,
+  };
+  const trades = [trade, ...d.trades].sort((a, b) => b.date.localeCompare(a.date));
+  return touch({ ...d, trades, openPositions: d.openPositions.filter((p) => p.id !== id) });
+}
+
+export function deletePosition(d: TrackRecord, id: string): TrackRecord {
+  const now = new Date().toISOString();
+  return touch({
+    ...d,
+    openPositions: d.openPositions.filter((p) => p.id !== id),
+    // L'analyse liée repasse en surveillance
+    analyses: d.analyses.map((a) => (a.tradeId === id ? { ...a, status: "watching" as const, tradeId: undefined, updatedAt: now } : a)),
+  });
+}
+
+/* ------------------------------ Analyses ------------------------------ */
+
+export function upsertAnalysis(d: TrackRecord, input: AnalysisInput, id?: string): TrackRecord {
+  const now = new Date().toISOString();
+  if (!id) {
+    const a: Analysis = { ...input, id: uid("a"), status: "watching", feedback: [], createdAt: now, updatedAt: now };
+    return touch({ ...d, analyses: [a, ...d.analyses], pairs: d.pairs.includes(a.pair) ? d.pairs : [...d.pairs, a.pair] });
+  }
+  return touch({ ...d, analyses: d.analyses.map((a) => (a.id === id ? { ...a, ...input, updatedAt: now } : a)) });
+}
+
+export function setAnalysisStatus(d: TrackRecord, id: string, status: AnalysisStatus): TrackRecord {
+  const now = new Date().toISOString();
+  return touch({ ...d, analyses: d.analyses.map((a) => (a.id === id ? { ...a, status, updatedAt: now } : a)) });
+}
+
+/** Avis du binôme : un seul avis par trader, remplacé s'il existe. */
+export function setAnalysisFeedback(d: TrackRecord, id: string, fb: Omit<AnalysisFeedback, "at"> | { traderId: TraderId; remove: true }): TrackRecord {
+  const now = new Date().toISOString();
+  return touch({
+    ...d,
+    analyses: d.analyses.map((a) => {
+      if (a.id !== id) return a;
+      const others = a.feedback.filter((f) => f.traderId !== fb.traderId);
+      return { ...a, feedback: "remove" in fb ? others : [...others, { ...fb, at: now }], updatedAt: now };
+    }),
+  });
+}
+
+export function deleteAnalysis(d: TrackRecord, id: string): TrackRecord {
+  return touch({ ...d, analyses: d.analyses.filter((a) => a.id !== id) });
 }

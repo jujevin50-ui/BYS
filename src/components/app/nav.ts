@@ -6,6 +6,7 @@ import {
   List,
   NotebookPen,
   Settings,
+  Radar,
   Target,
   type LucideIcon,
 } from "lucide-react";
@@ -16,7 +17,10 @@ export interface NavItem {
   icon: LucideIcon;
 }
 
-export const MAIN_NAV: NavItem[] = [{ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }];
+export const MAIN_NAV: NavItem[] = [
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/desk", label: "Desk", icon: Radar },
+];
 
 export const JOURNAL_NAV: NavItem[] = [
   { href: "/trades", label: "Trade log", icon: List },

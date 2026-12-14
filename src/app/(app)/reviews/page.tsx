@@ -1,7 +1,8 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useMemo, useState } from "react";
 import { PageHeader } from "@/components/app/page-header";
 import { TraderDot } from "@/components/app/trader-avatar";
 import { ReviewForm } from "@/components/reviews/review-form";
@@ -14,10 +15,27 @@ import { dateFromPeriodKey, inRange, periodBounds, periodKey, periodLabel, shift
 import type { ReviewPeriod, TraderId } from "@/lib/types";
 
 export default function ReviewsPage() {
+  return (
+    <Suspense>
+      <Reviews />
+    </Suspense>
+  );
+}
+
+function Reviews() {
   const { data, trader: globalTrader } = useTrackRecord();
-  const [period, setPeriod] = useState<ReviewPeriod>("week");
-  const [date, setDate] = useState(() => new Date());
-  const [pickedTrader, setTraderId] = useState<TraderId>("a");
+  const params = useSearchParams();
+  const qPeriod = params.get("period");
+  const qDate = params.get("date");
+  const qTrader = params.get("trader");
+  const [period, setPeriod] = useState<ReviewPeriod>(() =>
+    qPeriod === "day" || qPeriod === "week" || qPeriod === "month" ? qPeriod : "week",
+  );
+  const [date, setDate] = useState(() => {
+    const d = qDate && /^\d{4}-\d{2}-\d{2}$/.test(qDate) ? new Date(`${qDate}T12:00:00`) : null;
+    return d && !Number.isNaN(d.getTime()) ? d : new Date();
+  });
+  const [pickedTrader, setTraderId] = useState<TraderId>(qTrader === "b" ? "b" : "a");
   // Dans l'espace d'un trader, les bilans sont toujours les siens
   const traderId: TraderId = globalTrader === "all" ? pickedTrader : globalTrader;
 

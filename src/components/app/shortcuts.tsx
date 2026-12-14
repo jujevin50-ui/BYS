@@ -10,10 +10,10 @@ function isTyping(target: EventTarget | null) {
   return el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName);
 }
 
-/** N = nouveau trade · ⌘/Ctrl+S = enregistrer · ⌘/Ctrl+K = palette */
+/** N = nouveau trade · A = nouvelle analyse · ⌘/Ctrl+S = enregistrer · ⌘/Ctrl+K = palette */
 export function KeyboardShortcuts() {
   const { save } = useStore();
-  const { openNewTrade, setPaletteOpen, paletteOpen, tradeForm } = useUI();
+  const { openNewTrade, openAnalysisForm, setPaletteOpen, paletteOpen, tradeForm } = useUI();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -28,15 +28,17 @@ export function KeyboardShortcuts() {
         setPaletteOpen(!paletteOpen);
         return;
       }
-      if (!mod && !e.altKey && e.key.toLowerCase() === "n" && !isTyping(e.target) && !tradeForm.open && !paletteOpen) {
+      const key = e.key.toLowerCase();
+      if (!mod && !e.altKey && (key === "n" || key === "a") && !isTyping(e.target) && !tradeForm.open && !paletteOpen) {
         if (document.querySelector("[role=dialog]")) return;
         e.preventDefault();
-        openNewTrade();
+        if (key === "n") openNewTrade();
+        else openAnalysisForm();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [save, openNewTrade, setPaletteOpen, paletteOpen, tradeForm.open]);
+  }, [save, openNewTrade, openAnalysisForm, setPaletteOpen, paletteOpen, tradeForm.open]);
 
   return null;
 }

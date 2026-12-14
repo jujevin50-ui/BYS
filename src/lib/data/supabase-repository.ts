@@ -23,6 +23,8 @@
  *   );
  *   create table strategies ( ... mêmes champs que le type Strategy ... );
  *   create table reviews ( ... mêmes champs que le type Review ... );
+ *   create table open_positions ( ... mêmes champs que le type OpenPosition ... );
+ *   create table analyses ( ... mêmes champs que le type Analysis, feedback en jsonb ... );
  *
  * Les captures d'écran iraient dans Supabase Storage (bucket `screenshots`)
  * plutôt qu'en base64 dans la ligne.

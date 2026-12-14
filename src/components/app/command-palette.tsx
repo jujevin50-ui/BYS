@@ -1,6 +1,6 @@
 "use client";
 
-import { FilePlus2, FolderOpen, Plus, Save, Users, X } from "lucide-react";
+import { Activity, FilePlus2, FileSearch, FolderOpen, Plus, Save, Users, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, Kbd } from "@/components/ui/command";
@@ -12,7 +12,7 @@ import { TraderAvatar } from "./trader-avatar";
 import { useUI } from "./ui-state";
 
 export function CommandPalette() {
-  const { paletteOpen, setPaletteOpen, openNewTrade, openTradeSheet } = useUI();
+  const { paletteOpen, setPaletteOpen, openNewTrade, openTradeSheet, openAnalysisForm } = useUI();
   const { data, save, saveAs, trader, setTrader, close } = useTrackRecord();
   const recent = (trader === "all" ? data.trades : data.trades.filter((t) => t.traderId === trader)).slice(0, 30);
   const router = useRouter();
@@ -43,6 +43,12 @@ export function CommandPalette() {
               <CommandGroup heading="Actions">
                 <CommandItem value="nouveau trade ajouter" onSelect={() => run(() => openNewTrade())}>
                   <Plus /> Nouveau trade <Kbd>N</Kbd>
+                </CommandItem>
+                <CommandItem value="nouvelle analyse fiche setup" onSelect={() => run(() => openAnalysisForm())}>
+                  <FileSearch /> Nouvelle analyse <Kbd>A</Kbd>
+                </CommandItem>
+                <CommandItem value="ouvrir une position trade en cours" onSelect={() => run(() => openNewTrade(undefined, { mode: "open" }))}>
+                  <Activity /> Ouvrir une position
                 </CommandItem>
                 <CommandItem value="enregistrer save" onSelect={() => run(() => void save())}>
                   <Save /> Enregistrer <Kbd>⌘S</Kbd>

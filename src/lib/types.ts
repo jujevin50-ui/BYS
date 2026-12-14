@@ -78,6 +78,65 @@ export interface Trade {
 
 export type TradeInput = Omit<Trade, "id" | "createdAt" | "updatedAt">;
 
+/**
+ * Position en cours : un trade pas encore clôturé.
+ * Stockée à part pour ne jamais fausser les stats ; à la clôture elle devient un `Trade` (même id).
+ */
+export type OpenPosition = Omit<Trade, "r" | "pnl" | "rating"> & {
+  /** Fiche d'analyse à l'origine de la position */
+  analysisId?: string;
+};
+
+export type OpenPositionInput = Omit<OpenPosition, "id" | "createdAt" | "updatedAt">;
+
+/* ------------------------- Analyses de setups ------------------------ */
+
+export type AnalysisStatus = "watching" | "triggered" | "invalidated";
+
+export interface AnalysisFeedback {
+  traderId: TraderId;
+  vote: "up" | "down";
+  note: string;
+  at: string;
+}
+
+/** Fiche d'analyse remplie avant d'entrer en position, partagée avec le binôme. */
+export interface Analysis {
+  id: string;
+  traderId: TraderId;
+  pair: string;
+  timeframe: string;
+  bias: Direction;
+  /** Nom de la stratégie du trader */
+  strategy: string;
+  /** Contexte / lecture du marché */
+  context: string;
+  entry?: number;
+  stopLoss?: number;
+  takeProfit?: number;
+  confluences: string[];
+  /** Ce qui invaliderait l'idée */
+  invalidation: string;
+  /** Date limite de validité (yyyy-MM-dd) */
+  validUntil?: string;
+  screenshot?: string;
+  status: AnalysisStatus;
+  /** Position / trade issu de l'analyse */
+  tradeId?: string;
+  /** Avis de l'autre trader */
+  feedback: AnalysisFeedback[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AnalysisInput = Omit<Analysis, "id" | "createdAt" | "updatedAt" | "feedback" | "status" | "tradeId">;
+
+export const ANALYSIS_STATUS_LABELS: Record<AnalysisStatus, string> = {
+  watching: "En surveillance",
+  triggered: "Déclenchée",
+  invalidated: "Invalidée",
+};
+
 export type ReviewPeriod = "day" | "week" | "month";
 
 export interface Review {
@@ -100,7 +159,7 @@ export interface Review {
 export type ReviewInput = Omit<Review, "id" | "createdAt" | "updatedAt">;
 
 export interface TrackRecord {
-  schemaVersion: 2;
+  schemaVersion: 3;
   name: string;
   currency: string;
   createdAt: string;
@@ -109,6 +168,10 @@ export interface TrackRecord {
   trades: Trade[];
   reviews: Review[];
   strategies: Strategy[];
+  /** Positions en cours (non comptées dans les stats) */
+  openPositions: OpenPosition[];
+  /** Fiches d'analyse de setups */
+  analyses: Analysis[];
   /** Paires suivies (liste partagée) */
   pairs: string[];
 }

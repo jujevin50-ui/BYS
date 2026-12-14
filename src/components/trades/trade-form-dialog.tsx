@@ -58,8 +58,11 @@ function Field({ label, htmlFor, children, className, hint }: { label: string; h
 
 export function TradeFormDialog() {
   const { tradeForm, closeTradeForm } = useUI();
-  const { data, trader: traderFilter, addTrade, updateTrade } = useTrackRecord();
+  const { data, trader: traderFilter, addTrade, updateTrade, openPosition, updatePosition } = useTrackRecord();
   const editing = tradeForm.editing;
+  const editingPosition = tradeForm.editingPosition;
+  const [mode, setMode] = useState(tradeForm.mode);
+  const isOpen = mode === "open";
   /** Dans l'espace d'un trader, le trade est forcément le sien. */
   const lockedTrader = traderFilter === "all" ? null : traderFilter;
   const strategiesOf = (id: TraderId) => data.strategies.filter((s) => s.traderId === id && s.active);
@@ -89,7 +92,25 @@ export function TradeFormDialog() {
 
   useEffect(() => {
     if (!tradeForm.open) return;
-    if (editing) {
+    setMode(tradeForm.mode);
+    if (editingPosition) {
+      const p = editingPosition;
+      setF({
+        ...blank(),
+        date: format(new Date(p.date), "yyyy-MM-dd'T'HH:mm"),
+        traderId: p.traderId,
+        pair: p.pair,
+        direction: p.direction,
+        setup: p.setup,
+        session: p.session,
+        entry: String(p.entry || ""),
+        stopLoss: String(p.stopLoss || ""),
+        takeProfit: String(p.takeProfit || ""),
+        notes: p.notes,
+        tags: p.tags.join(", "),
+        screenshot: p.screenshot,
+      });
+    } else if (editing) {
       setF({
         date: format(new Date(editing.date), "yyyy-MM-dd'T'HH:mm"),
         traderId: editing.traderId,
@@ -108,10 +129,27 @@ export function TradeFormDialog() {
         screenshot: editing.screenshot,
       });
     } else {
-      setF(blank());
+      const b = blank();
+      const pf = tradeForm.prefill;
+      setF(
+        pf
+          ? {
+              ...b,
+              traderId: pf.traderId ?? b.traderId,
+              pair: pf.pair ?? b.pair,
+              direction: pf.direction ?? b.direction,
+              setup: pf.setup ?? b.setup,
+              entry: pf.entry ? String(pf.entry) : "",
+              stopLoss: pf.stopLoss ? String(pf.stopLoss) : "",
+              takeProfit: pf.takeProfit ? String(pf.takeProfit) : "",
+              notes: pf.notes ?? "",
+              screenshot: pf.screenshot,
+            }
+          : b,
+      );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tradeForm.open, editing]);
+  }, [tradeForm.open, editing, editingPosition]);
 
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setF((s) => ({ ...s, [k]: v }));
 
@@ -154,7 +192,15 @@ export function TradeFormDialog() {
       rating: f.rating || undefined,
       screenshot: f.screenshot,
     };
-    if (editing) updateTrade(editing.id, input);
+    if (isOpen) {
+      // Position en cours : pas encore de R / P&L
+      const { r: _r, pnl: _p, rating: _rt, ...pos } = input;
+      void _r;
+      void _p;
+      void _rt;
+      if (editingPosition) updatePosition(editingPosition.id, pos);
+      else openPosition({ ...pos, analysisId: tradeForm.analysisId });
+    } else if (editing) updateTrade(editing.id, input);
     else addTrade(input);
     closeTradeForm();
   };
@@ -166,13 +212,32 @@ export function TradeFormDialog() {
       <DialogContent className="max-w-2xl">
         <form onSubmit={submit} className="space-y-5">
           <DialogHeader>
-            <DialogTitle>{editing ? "Modifier le trade" : "Nouveau trade"}</DialogTitle>
-            <DialogDescription>Les champs prix sont optionnels ; R et P&L alimentent les statistiques.</DialogDescription>
+            <DialogTitle>
+              {editingPosition ? "Modifier la position" : editing ? "Modifier le trade" : isOpen ? "Ouvrir une position" : "Nouveau trade"}
+            </DialogTitle>
+            <DialogDescription>
+              {isOpen
+                ? "La position apparaît dans « Trades en cours ». Tu saisiras le résultat à la clôture."
+                : "Les champs prix sont optionnels ; R et P&L alimentent les statistiques."}
+            </DialogDescription>
           </DialogHeader>
+
+          {!editing && !editingPosition && (
+            <Segmented
+              aria-label="Statut du trade"
+              className="w-full [&>button]:flex-1"
+              value={mode}
+              onChange={setMode}
+              options={[
+                { value: "closed", label: "Trade clôturé" },
+                { value: "open", label: "En cours" },
+              ]}
+            />
+          )}
 
           <div className="grid gap-x-4 gap-y-3.5 sm:grid-cols-2">
             <Field label="Trader">
-              {lockedTrader && !editing ? (
+              {(lockedTrader && !editing) || editingPosition ? (
                 <div className="flex h-8 items-center gap-2 rounded-md border bg-muted/40 px-2.5 text-[13px] font-medium">
                   <TraderAvatar trader={formTrader} size={18} />
                   {formTrader.name}
@@ -263,6 +328,8 @@ export function TradeFormDialog() {
               </Field>
             </div>
 
+            {!isOpen && (
+            <>
             <Field label="Résultat (R)" htmlFor="tf-r">
               <Input id="tf-r" required inputMode="decimal" placeholder="ex : 2.1 ou -1" value={f.r} onChange={(e) => set("r", e.target.value)} className="tabular" />
             </Field>
@@ -281,10 +348,13 @@ export function TradeFormDialog() {
               />
             </Field>
 
+            </>
+            )}
+
             <Field label="Tags" htmlFor="tf-tags">
               <Input id="tf-tags" placeholder="A+, patience, news…" value={f.tags} onChange={(e) => set("tags", e.target.value)} />
             </Field>
-            <Field label="Note d'exécution">
+            <Field label="Note d'exécution" className={isOpen ? "invisible" : undefined}>
               <div className="flex h-8 items-center">
                 <StarRating value={f.rating} onChange={(v) => set("rating", v)} />
               </div>
@@ -303,7 +373,7 @@ export function TradeFormDialog() {
             <Button type="button" variant="secondary" onClick={closeTradeForm}>
               Annuler
             </Button>
-            <Button type="submit">{editing ? "Enregistrer" : "Ajouter le trade"}</Button>
+            <Button type="submit">{editing || editingPosition ? "Enregistrer" : isOpen ? "Ouvrir la position" : "Ajouter le trade"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

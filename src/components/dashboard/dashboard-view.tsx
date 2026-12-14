@@ -9,6 +9,8 @@ import { Panel } from "@/components/ui/panel";
 import { useFilteredTrades } from "@/lib/hooks";
 import type { TraderFilter } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useTrackRecord } from "@/lib/data/store";
+import { OpenPositions } from "@/components/desk/open-positions";
 import { SetupBreakdown } from "@/components/stats/setup-breakdown";
 import { EquityCurve } from "./equity-curve";
 import { FaceToFace } from "./face-to-face";
@@ -21,6 +23,7 @@ export function DashboardView({ scope }: { scope?: TraderFilter }) {
   const { trades, prevTrades, all, trader } = useFilteredTrades(scope);
   const { openNewTrade } = useUI();
   const router = useRouter();
+  const { data } = useTrackRecord();
   const showFace = trader === "all";
 
   if (all.length === 0) {
@@ -43,6 +46,8 @@ export function DashboardView({ scope }: { scope?: TraderFilter }) {
         <EquityCurve scope={trader} className={showFace ? "xl:col-span-2" : undefined} />
         {showFace && <FaceToFace />}
       </div>
+
+      {data.openPositions.some((p) => trader === "all" || p.traderId === trader) && <OpenPositions compact />}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <DailyPnlCard trades={trades} />

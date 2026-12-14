@@ -1,0 +1,133 @@
+"use client";
+
+import { formatDistanceToNowStrict, parseISO } from "date-fns";
+import { fr } from "date-fns/locale";
+import { MoreHorizontal, Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { TraderDot } from "@/components/app/trader-avatar";
+import { useUI } from "@/components/app/ui-state";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Panel } from "@/components/ui/panel";
+import { riskAmount } from "@/lib/account";
+import { useTrackRecord } from "@/lib/data/store";
+import { money, price } from "@/lib/format";
+
+/** Trades en cours (positions ouvertes), filtrés selon l'espace actif. */
+export function OpenPositions({ compact = false }: { compact?: boolean }) {
+  const { data, trader, deletePosition } = useTrackRecord();
+  const { setClosingPositionId, openEditPosition, openNewTrade } = useUI();
+  const router = useRouter();
+  const list = data.openPositions
+    .filter((p) => trader === "all" || p.traderId === trader)
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const names = Object.fromEntries(data.traders.map((t) => [t.id, t.name]));
+  const totalRisk = list.reduce((s, p) => s + riskAmount(data.traders.find((t) => t.id === p.traderId)!, data.trades), 0);
+
+  return (
+    <Panel
+      title={
+        <span className="flex items-center gap-2">
+          Trades en cours
+          {list.length > 0 && (
+            <span className="relative flex size-2">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-gain opacity-60 motion-reduce:hidden" />
+              <span className="relative inline-flex size-2 rounded-full bg-gain" />
+            </span>
+          )}
+        </span>
+      }
+      subtitle={
+        list.length
+          ? `${list.length} position${list.length > 1 ? "s" : ""} ouverte${list.length > 1 ? "s" : ""} · ${money(totalRisk, data.currency)} en risque`
+          : "Aucune position ouverte"
+      }
+      contentClassName="px-0 pb-1"
+      actions={
+        compact ? (
+          <Button variant="ghost" size="sm" onClick={() => router.push("/desk")}>
+            Desk
+          </Button>
+        ) : (
+          <Button variant="secondary" size="sm" onClick={() => openNewTrade(undefined, { mode: "open" })}>
+            <Plus /> Position
+          </Button>
+        )
+      }
+    >
+      {list.length === 0 ? (
+        <EmptyState
+          compact
+          title="Rien en cours"
+          description="Ouvre une position, ou déclenche-la depuis une fiche d'analyse."
+          action={
+            <Button size="sm" onClick={() => openNewTrade(undefined, { mode: "open" })}>
+              Ouvrir une position
+            </Button>
+          }
+        />
+      ) : (
+        <div className="overflow-x-auto scrollbar-thin">
+          <table className="w-full text-[13px]">
+            <thead>
+              <tr className="border-b text-[11px] text-muted-foreground">
+                <th className="h-8 pl-4 text-left font-medium">Paire</th>
+                <th className="px-3 text-left font-medium">Sens</th>
+                {!compact && <th className="hidden px-3 text-left font-medium md:table-cell">Stratégie</th>}
+                <th className="px-3 text-right font-medium">Entrée</th>
+                <th className="hidden px-3 text-right font-medium sm:table-cell">SL</th>
+                <th className="hidden px-3 text-right font-medium sm:table-cell">TP</th>
+                <th className="px-3 text-right font-medium">Ouvert</th>
+                <th className="w-px px-3 pr-4" />
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((p) => (
+                <tr key={p.id} className="border-b border-border/60 last:border-0 hover:bg-accent/30">
+                  <td className="py-2.5 pl-4">
+                    <span className="flex items-center gap-2 font-medium">
+                      {trader === "all" && <TraderDot id={p.traderId} />}
+                      {p.pair}
+                      {trader === "all" && <span className="hidden text-xs font-normal text-muted-foreground lg:inline">{names[p.traderId]}</span>}
+                    </span>
+                  </td>
+                  <td className="px-3">
+                    <Badge variant={p.direction}>{p.direction === "long" ? "Long" : "Short"}</Badge>
+                  </td>
+                  {!compact && <td className="hidden px-3 text-muted-foreground md:table-cell">{p.setup || "—"}</td>}
+                  <td className="tabular px-3 text-right">{p.entry ? price(p.entry) : "—"}</td>
+                  <td className="tabular hidden px-3 text-right text-loss sm:table-cell">{p.stopLoss ? price(p.stopLoss) : "—"}</td>
+                  <td className="tabular hidden px-3 text-right text-gain sm:table-cell">{p.takeProfit ? price(p.takeProfit) : "—"}</td>
+                  <td className="whitespace-nowrap px-3 text-right text-xs text-muted-foreground">
+                    {formatDistanceToNowStrict(parseISO(p.date), { locale: fr })}
+                  </td>
+                  <td className="px-3 pr-4">
+                    <div className="flex items-center justify-end gap-1">
+                      <Button size="sm" variant="secondary" onClick={() => setClosingPositionId(p.id)}>
+                        Clôturer
+                      </Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger aria-label="Options" className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground">
+                          <MoreHorizontal className="size-4" strokeWidth={1.75} />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onSelect={() => openEditPosition(p)}>Modifier (SL, TP, notes…)</DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem destructive onSelect={() => confirm("Supprimer cette position sans l'enregistrer ?") && deletePosition(p.id)}>
+                            Supprimer
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Panel>
+  );
+}

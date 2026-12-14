@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import type { PeriodFilter, ReviewInput, StrategyInput, TradeInput, Trader, TraderFilter, TraderId, TrackRecord } from "@/lib/types";
+import type { AnalysisInput, AnalysisStatus, OpenPositionInput, PeriodFilter, ReviewInput, StrategyInput, TradeInput, Trader, TraderFilter, TraderId, TrackRecord } from "@/lib/types";
 import type { TrackRecordRepository } from "./repository";
 import { FileRepository, MemoryRepository, downloadJson, supportsFileSystemAccess } from "./file-repository";
 import { createEmptyTrackRecord } from "./schema";
@@ -39,6 +39,16 @@ interface StoreValue {
   upsertStrategy: (input: StrategyInput, id?: string) => void;
   deleteStrategy: (id: string) => void;
   updateSettings: (patch: Partial<Pick<TrackRecord, "name" | "currency" | "pairs">>) => void;
+
+  /* Desk : positions en cours et analyses */
+  openPosition: (p: OpenPositionInput) => void;
+  updatePosition: (id: string, patch: Partial<OpenPositionInput>) => void;
+  closePosition: (id: string, result: { r: number; pnl: number; notes?: string; rating?: number }) => void;
+  deletePosition: (id: string) => void;
+  upsertAnalysis: (a: AnalysisInput, id?: string) => void;
+  setAnalysisStatus: (id: string, status: AnalysisStatus) => void;
+  setAnalysisFeedback: (id: string, traderId: TraderId, vote: "up" | "down" | null, note?: string) => void;
+  deleteAnalysis: (id: string) => void;
 
   /* Filtres globaux. `trader` = espace actif : quand un trader est choisi, toute l'app est à son nom. */
   period: PeriodFilter;
@@ -260,6 +270,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         toast("Stratégie supprimée");
       },
       updateSettings: (patch) => mutate((d) => M.updateSettings(d, patch)),
+      openPosition: (p) => {
+        mutate((d) => M.openPosition(d, p).data);
+        toast.success("Position ouverte", { description: `${p.pair} · ${p.direction === "long" ? "Long" : "Short"}` });
+      },
+      updatePosition: (id, patch) => mutate((d) => M.updatePosition(d, id, patch)),
+      closePosition: (id, result) => {
+        mutate((d) => M.closePosition(d, id, result));
+        toast.success("Position clôturée", { description: "Le trade est ajouté au journal" });
+      },
+      deletePosition: (id) => {
+        mutate((d) => M.deletePosition(d, id));
+        toast("Position supprimée");
+      },
+      upsertAnalysis: (a, id) => {
+        mutate((d) => M.upsertAnalysis(d, a, id));
+        toast.success(id ? "Analyse mise à jour" : "Analyse publiée", { description: `${a.pair} · ${a.timeframe}` });
+      },
+      setAnalysisStatus: (id, status) => mutate((d) => M.setAnalysisStatus(d, id, status)),
+      setAnalysisFeedback: (id, traderId, vote, note = "") =>
+        mutate((d) => M.setAnalysisFeedback(d, id, vote ? { traderId, vote, note } : { traderId, remove: true })),
+      deleteAnalysis: (id) => {
+        mutate((d) => M.deleteAnalysis(d, id));
+        toast("Analyse supprimée");
+      },
       period,
       setPeriod,
       trader,
