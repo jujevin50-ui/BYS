@@ -121,6 +121,7 @@ export function parseTrackRecord(raw: unknown): TrackRecord {
   const traders = (["a", "b"] as TraderId[]).map((id, i) => {
     const t = r.traders![i] ?? {};
     return {
+      ...t, // garde tous les champs (texte et documents de stratégie, etc.)
       id,
       name: t.name || `Trader ${i + 1}`,
       color: id === "a" ? "amber" : "blue",
@@ -128,6 +129,8 @@ export function parseTrackRecord(raw: unknown): TrackRecord {
       rules: Array.isArray(t.rules) ? t.rules : [...legacyRules],
       // v3 → v4 : confluences notées par trader
       confluences: Array.isArray(t.confluences) ? t.confluences : defaultConfluences(),
+      strategyText: typeof t.strategyText === "string" ? t.strategyText : "",
+      strategyDocs: Array.isArray(t.strategyDocs) ? t.strategyDocs : [],
     } satisfies Trader;
   }) as [Trader, Trader];
 
