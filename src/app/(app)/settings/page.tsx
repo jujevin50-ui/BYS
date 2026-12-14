@@ -40,7 +40,7 @@ function TraderSettings({ trader }: { trader: Trader }) {
   return (
     <SettingsGroup
       title={`Trader · ${trader.name}`}
-      description={trader.id === "a" ? "Couleur indigo" : "Couleur sarcelle"}
+      description={trader.id === "a" ? "Couleur violette" : "Couleur turquoise"}
     >
       <SettingsRow label="Prénom">
         <div className="flex items-center gap-2">

@@ -99,7 +99,7 @@ export function KpiRow({ trades, prevTrades }: { trades: Trade[]; prevTrades: Tr
         value={m.count}
         change={delta(m.count, p?.count)}
         spark={s.counts}
-        sparkColor="hsl(var(--chart-a))"
+        sparkColor="hsl(var(--chart-neutral))"
       />
     </div>
   );

@@ -23,19 +23,20 @@
     --accent-foreground: 222 22% 11%;
     --border: 220 13% 90%;
     --input: 220 13% 87%;
-    /* Accent unique (focus, liens, sélection) : indigo */
-    --ring: 234 62% 56%;
-    --gain: 158 64% 32%;
-    --loss: 354 64% 48%;
+    /* Accent unique (focus, liens, sélection) : bleu */
+    --ring: 221 83% 53%;
+    --gain: 152 69% 31%;
+    --loss: 350 75% 48%;
     /* Traders : tons froids et désaturés */
-    --trader-a: 234 50% 56%;
-    --trader-b: 174 46% 38%;
+    --trader-a: 258 62% 58%;
+    --trader-b: 186 72% 34%;
     /* Graphiques : couleurs vives */
-    --chart-gain: 134 72% 46%;
-    --chart-loss: 4 88% 60%;
-    --chart-a: 255 85% 64%;
-    --chart-b: 214 92% 58%;
-    --chart-total: 134 72% 46%;
+    --chart-gain: 152 70% 42%;
+    --chart-loss: 350 80% 58%;
+    --chart-a: 258 80% 64%;
+    --chart-b: 186 75% 42%;
+    --chart-total: 152 70% 42%;
+    --chart-neutral: 221 83% 58%;
   }
 
   .dark {
@@ -58,16 +59,17 @@
     --accent-foreground: 220 14% 93%;
     --border: 224 9% 17%;
     --input: 224 9% 21%;
-    --ring: 234 70% 68%;
-    --gain: 156 52% 46%;
-    --loss: 354 70% 62%;
-    --trader-a: 234 62% 70%;
-    --trader-b: 172 44% 50%;
-    --chart-gain: 134 65% 52%;
-    --chart-loss: 4 85% 64%;
-    --chart-a: 255 90% 72%;
-    --chart-b: 214 95% 66%;
-    --chart-total: 134 65% 52%;
+    --ring: 217 91% 65%;
+    --gain: 152 55% 50%;
+    --loss: 350 80% 66%;
+    --trader-a: 258 85% 74%;
+    --trader-b: 186 65% 52%;
+    --chart-gain: 152 62% 52%;
+    --chart-loss: 350 85% 66%;
+    --chart-a: 258 90% 74%;
+    --chart-b: 186 70% 52%;
+    --chart-total: 152 62% 52%;
+    --chart-neutral: 217 91% 65%;
   }
 
   * {

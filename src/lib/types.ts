@@ -26,7 +26,7 @@ export interface TraderAccount {
 export interface Trader {
   id: TraderId;
   name: string;
-  /** a = indigo, b = sarcelle */
+  /** a = violet, b = turquoise */
   color: "amber" | "blue";
   account: TraderAccount;
   /** Autres comptes du trader */
