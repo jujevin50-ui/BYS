@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Check, Image as ImageIcon, Star } from "lucide-react";
+import { ArrowDown, ArrowUp, Check } from "lucide-react";
 import { useMemo } from "react";
 import { TraderDot } from "@/components/app/trader-avatar";
 import { useUI } from "@/components/app/ui-state";
@@ -11,22 +11,6 @@ import { pnlPercentMap, setupScore } from "@/lib/score";
 import { exitLabel, type OpenPosition, type Trade, type TradeAnalysis } from "@/lib/types";
 
 /** Vignette de l'analyse (capture principale) + nombre de captures */
-function AnalysisThumb({ a }: { a?: TradeAnalysis }) {
-  const shots = a ? [a.cover, a.htf.screenshot, a.ltf.screenshot, a.entry.screenshot, a.close?.screenshot].filter(Boolean) as string[] : [];
-  const pts = a ? [...a.htf.points, ...a.ltf.points, ...a.entry.points, ...a.management].filter((x) => x.trim()).length : 0;
-  if (!shots.length && !pts) return <span className="text-muted-foreground/50">—</span>;
-  return (
-    <span className="flex items-center gap-1.5">
-      {shots[0] ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={shots[0]} alt="" className="h-7 w-12 rounded border object-cover" />
-      ) : (
-        <span className="flex h-7 w-12 items-center justify-center rounded border bg-muted text-[10px] text-muted-foreground">texte</span>
-      )}
-      <span className="text-[11px] tabular text-muted-foreground">{shots.length > 1 ? `+${shots.length - 1}` : ""}</span>
-    </span>
-  );
-}
 import { ScoreRing } from "./score-ring";
 import { cn } from "@/lib/utils";
 
@@ -112,10 +96,8 @@ export function TradeTable({
             {full && showTrader && <Th>Trader</Th>}
             <Th>Paire</Th>
             <Th>Position</Th>
-            {full && <Th>Analyse</Th>}
             {full && <Th>Confluences</Th>}
             {full && <Th className="text-right">Score setup</Th>}
-            {full && <Th>TF</Th>}
             {full && <Th>Sortie</Th>}
             {full && <Th className="text-right">Commission</Th>}
             {full && <Th className="text-right">Swaps</Th>}
@@ -123,7 +105,6 @@ export function TradeTable({
             <Th sortKey="pnl" sort={sort} onSort={onSort} className={cn("text-right", full && [G, GL, "text-foreground"])}>{full ? "Net P&L" : "P&L"}</Th>
             {full && <Th className={cn("text-right text-foreground", G)}>% P&L</Th>}
             {full && <Th className="text-center">Stratégie</Th>}
-            {full && <Th className="hidden w-14 sm:table-cell"><span className="sr-only">Infos</span></Th>}
           </tr>
         </thead>
         <tbody>
@@ -144,10 +125,8 @@ export function TradeTable({
                 {showTrader && <td className={td}>{names[t.traderId]}</td>}
                 <td className="px-3 font-medium">{t.pair}</td>
                 <td className="px-3"><Badge variant={t.direction}>{t.direction === "long" ? "Long" : "Short"}</Badge></td>
-                <td className="px-3"><AnalysisThumb a={t.analysis} /></td>
                 <td className="px-3 text-muted-foreground">{sc.picked.length ? `${sc.picked.length} conf.` : "—"}</td>
                 <td className={cn(td, "text-right")}><ScoreRing score={sc.score} ratio={sc.ratio} className="justify-end" /></td>
-                <td className={cn(td, "text-muted-foreground")}>{t.timeframe || "—"}</td>
                 <td className={td}>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-gain/10 px-2 py-0.5 text-[11px] font-medium text-gain">
                     <span className="size-1.5 animate-pulse rounded-full bg-gain" />En cours
@@ -167,7 +146,6 @@ export function TradeTable({
                     Clôturer
                   </button>
                 </td>
-                <td className="hidden sm:table-cell" />
               </tr>
             );
           })}
@@ -209,7 +187,6 @@ export function TradeTable({
               <td className="px-3">
                 <Badge variant={t.direction}>{t.direction === "long" ? "Long" : "Short"}</Badge>
               </td>
-              {full && <td className="px-3"><AnalysisThumb a={t.analysis} /></td>}
               {full && (
                 <td className="px-3">
                   {sc.picked.length ? (
@@ -229,7 +206,6 @@ export function TradeTable({
                   <ScoreRing score={sc.score} ratio={sc.ratio} className="justify-end" />
                 </td>
               )}
-              {full && <td className={cn(td, "text-muted-foreground")}>{t.timeframe || "—"}</td>}
               {full && <td className={cn(td, "text-muted-foreground")}>{exitLabel(t)}</td>}
               {full && <td className={cn(td, "text-right tabular text-muted-foreground")}>{t.commission ? money(-t.commission, c) : "—"}</td>}
               {full && <td className={cn(td, "text-right tabular text-muted-foreground")}>{t.swap ? money(t.swap, c, { sign: true }) : "—"}</td>}
@@ -270,19 +246,6 @@ export function TradeTable({
                   </button>
                 </td>
               )}
-              {full && (
-                <td className="hidden px-3 pr-4 sm:table-cell">
-                  <span className="flex items-center justify-end gap-1.5 text-muted-foreground/70">
-                    {t.screenshot && <ImageIcon className="size-3.5" strokeWidth={1.75} />}
-                    {t.rating ? (
-                      <span className="inline-flex items-center gap-0.5 text-[11px] tabular">
-                        <Star className="size-3 fill-foreground/80 text-foreground/80" />
-                        {t.rating}
-                      </span>
-                    ) : null}
-                  </span>
-                </td>
-              )}
             </tr>
             );
           })}
@@ -290,15 +253,13 @@ export function TradeTable({
         {full && trades.length > 1 && (
           <tfoot>
             <tr className="border-t bg-muted/30 text-[12px] font-medium">
-              <td className={cn(td, "py-2.5 pl-4 text-muted-foreground")} colSpan={showTrader ? 5 : 4}>
+              <td className={cn(td, "py-2.5 pl-4 text-muted-foreground")} colSpan={showTrader ? 4 : 3}>
                 Σ {trades.length} trades
               </td>
-              <td />
               <td />
               <td className={cn(td, "text-right tabular text-muted-foreground")}>
                 moy. {(trades.reduce((s, t) => s + setupScore(t.confluences, traders[t.traderId]).score, 0) / trades.length).toLocaleString("fr-FR", { maximumFractionDigits: 1 })}
               </td>
-              <td />
               <td />
               <td className={cn(td, "text-right tabular text-muted-foreground")}>{money(-totals.commission, c)}</td>
               <td className={cn(td, "text-right tabular text-muted-foreground")}>{money(totals.swap, c, { sign: true })}</td>
@@ -306,7 +267,6 @@ export function TradeTable({
               <td className={cn(td, "text-right tabular font-semibold", pnlClass(totals.net))}>{money(totals.net, c, { sign: true })}</td>
               <td className={cn(td, "text-right tabular", pnlClass(totals.p))}>{signedPct(totals.p)}</td>
               <td className={cn(td, "text-center tabular text-muted-foreground")}>{Math.round((totals.followed / trades.length) * 100)} %</td>
-              <td className="hidden sm:table-cell" />
             </tr>
           </tfoot>
         )}
