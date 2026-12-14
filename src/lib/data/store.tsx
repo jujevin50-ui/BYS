@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import type { PeriodFilter, ReviewInput, TradeInput, TraderFilter, TraderId, TrackRecord } from "@/lib/types";
+import type { PeriodFilter, ReviewInput, StrategyInput, TradeInput, Trader, TraderFilter, TraderId, TrackRecord } from "@/lib/types";
 import type { TrackRecordRepository } from "./repository";
 import { FileRepository, MemoryRepository, downloadJson, supportsFileSystemAccess } from "./file-repository";
 import { createEmptyTrackRecord } from "./schema";
@@ -35,9 +35,12 @@ interface StoreValue {
   deleteTrade: (id: string) => void;
   upsertReview: (r: ReviewInput) => void;
   deleteReview: (id: string) => void;
-  renameTrader: (id: TraderId, name: string) => void;
+  updateTrader: (id: TraderId, patch: Partial<Omit<Trader, "id" | "color">>) => void;
+  upsertStrategy: (input: StrategyInput, id?: string) => void;
+  deleteStrategy: (id: string) => void;
+  updateSettings: (patch: Partial<Pick<TrackRecord, "name" | "currency" | "pairs">>) => void;
 
-  /* Filtres globaux (barre du haut) */
+  /* Filtres globaux. `trader` = espace actif : quand un trader est choisi, toute l'app est à son nom. */
   period: PeriodFilter;
   setPeriod: (p: PeriodFilter) => void;
   trader: TraderFilter;
@@ -54,7 +57,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
   const [period, setPeriod] = useState<PeriodFilter>("90d");
-  const [trader, setTrader] = useState<TraderFilter>("all");
+  const [trader, setTraderState] = useState<TraderFilter>("all");
+
+  /* Espace actif mémorisé entre deux visites + couleur d'accent du trader */
+  useEffect(() => {
+    const saved = localStorage.getItem("tr-trader");
+    if (saved === "a" || saved === "b") setTraderState(saved);
+  }, []);
+  useEffect(() => {
+    const root = document.documentElement;
+    if (trader === "all") root.removeAttribute("data-trader");
+    else root.setAttribute("data-trader", trader);
+  }, [trader]);
+  const setTrader = useCallback((t: TraderFilter) => {
+    setTraderState(t);
+    localStorage.setItem("tr-trader", t);
+  }, []);
 
   const dataRef = useRef(data);
   dataRef.current = data;
@@ -232,13 +250,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         toast.success("Bilan enregistré");
       },
       deleteReview: (id) => mutate((d) => M.deleteReview(d, id)),
-      renameTrader: (id, name) => mutate((d) => M.renameTrader(d, id, name)),
+      updateTrader: (id, patch) => mutate((d) => M.updateTrader(d, id, patch)),
+      upsertStrategy: (input, id) => {
+        mutate((d) => M.upsertStrategy(d, input, id));
+        toast.success(id ? "Stratégie mise à jour" : "Stratégie créée", { description: input.name });
+      },
+      deleteStrategy: (id) => {
+        mutate((d) => M.deleteStrategy(d, id));
+        toast("Stratégie supprimée");
+      },
+      updateSettings: (patch) => mutate((d) => M.updateSettings(d, patch)),
       period,
       setPeriod,
       trader,
       setTrader,
     }),
-    [data, repo, saveState, lastSavedAt, createNew, openFile, reopenLast, loadDemo, close, save, saveAs, mutate, period, trader],
+    [data, repo, saveState, lastSavedAt, createNew, openFile, reopenLast, loadDemo, close, save, saveAs, mutate, period, trader, setTrader],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

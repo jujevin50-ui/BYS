@@ -15,7 +15,7 @@ import type { Trade } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export function DaySheet({ day, trades, onClose }: { day: string | null; trades: Trade[]; onClose: () => void }) {
-  const { data } = useTrackRecord();
+  const { data, trader } = useTrackRecord();
   const { openNewTrade } = useUI();
   const list = useMemo(() => (day ? trades.filter((t) => localDayKey(t.date) === day) : []), [day, trades]);
   const m = useMemo(() => computeMetrics(list), [list]);
@@ -41,7 +41,7 @@ export function DaySheet({ day, trades, onClose }: { day: string | null; trades:
                   </div>
                 ))}
               </div>
-              {data.traders.length === 2 && m.count > 0 && (
+              {trader === "all" && m.count > 0 && (
                 <div className="mt-3 flex gap-4 text-xs">
                   {data.traders.map((t) => {
                     const p = list.filter((x) => x.traderId === t.id).reduce((s, x) => s + x.pnl, 0);

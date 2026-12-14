@@ -1,19 +1,20 @@
 "use client";
 
-import { FilePlus2, FolderOpen, Plus, Save, Search, Users, X } from "lucide-react";
+import { FilePlus2, FolderOpen, Plus, Save, Users, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, Kbd } from "@/components/ui/command";
 import { useTrackRecord } from "@/lib/data/store";
 import { money } from "@/lib/format";
 import { fdate } from "@/lib/format";
-import { MAIN_NAV, TOOLS_NAV } from "./nav";
+import { ALL_NAV } from "./nav";
 import { TraderAvatar } from "./trader-avatar";
 import { useUI } from "./ui-state";
 
 export function CommandPalette() {
   const { paletteOpen, setPaletteOpen, openNewTrade, openTradeSheet } = useUI();
-  const { data, save, saveAs, setTrader, close } = useTrackRecord();
+  const { data, save, saveAs, trader, setTrader, close } = useTrackRecord();
+  const recent = (trader === "all" ? data.trades : data.trades.filter((t) => t.traderId === trader)).slice(0, 30);
   const router = useRouter();
 
   const run = (fn: () => void) => {
@@ -32,16 +33,10 @@ export function CommandPalette() {
             <CommandList>
               <CommandEmpty>Aucun résultat.</CommandEmpty>
               <CommandGroup heading="Navigation">
-                {[...MAIN_NAV, ...TOOLS_NAV].map((i) => (
+                {ALL_NAV.map((i) => (
                   <CommandItem key={i.href} value={`aller ${i.label}`} onSelect={() => run(() => router.push(i.href))}>
                     <i.icon />
                     {i.label}
-                  </CommandItem>
-                ))}
-                {data.traders.map((t) => (
-                  <CommandItem key={t.id} value={`espace ${t.name}`} onSelect={() => run(() => router.push(`/trader/${t.id}`))}>
-                    <TraderAvatar trader={t} size={16} />
-                    Espace de {t.name}
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -55,12 +50,12 @@ export function CommandPalette() {
                 <CommandItem value="enregistrer sous nouveau fichier" onSelect={() => run(() => void saveAs())}>
                   <FilePlus2 /> Enregistrer sous…
                 </CommandItem>
-                <CommandItem value="filtre tous les traders" onSelect={() => run(() => setTrader("all"))}>
-                  <Users /> Afficher tous les traders
+                <CommandItem value="espace binôme les deux traders" onSelect={() => run(() => setTrader("all"))}>
+                  <Users /> Espace binôme (les deux)
                 </CommandItem>
                 {data.traders.map((t) => (
-                  <CommandItem key={t.id} value={`filtrer ${t.name}`} onSelect={() => run(() => setTrader(t.id))}>
-                    <Search /> Filtrer sur {t.name}
+                  <CommandItem key={t.id} value={`espace ${t.name}`} onSelect={() => run(() => setTrader(t.id))}>
+                    <TraderAvatar trader={t} size={16} /> Passer dans l&apos;espace de {t.name}
                   </CommandItem>
                 ))}
                 <CommandItem
@@ -76,7 +71,7 @@ export function CommandPalette() {
                 </CommandItem>
               </CommandGroup>
               <CommandGroup heading="Trades récents">
-                {data.trades.slice(0, 30).map((t) => (
+                {recent.map((t) => (
                   <CommandItem
                     key={t.id}
                     value={`trade ${t.pair} ${t.setup} ${fdate(t.date)} ${t.id}`}

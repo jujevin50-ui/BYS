@@ -32,6 +32,14 @@ npx vercel --prod
 
 La File System Access API exige HTTPS, ce que Vercel fournit par défaut.
 
+## Espaces : binôme ou un trader
+
+En haut de la sidebar, **Espace** : *Binôme*, ou l'un des deux traders. Choisir un trader met **toute l'app à son nom** : dashboard, trade log, calendrier, bilans, stats, stratégies, compte, paramètres et formulaire de trade (le trader y est verrouillé). La couleur d'accent prend la sienne (ambre ou bleu). Le choix est mémorisé sur l'appareil.
+
+Chaque trader a ses propres **stratégies**, son **compte** (broker, capital, % de risque) et ses **règles** de bilan. Si le P&L d'un trade est laissé vide, il est calculé à partir de R × le montant risqué du compte.
+
+Les fichiers créés avant cette version sont migrés automatiquement à l'ouverture.
+
 ## Raccourcis
 
 | Touche | Action |
@@ -52,31 +60,37 @@ src/
 │   └── (app)/                  # pages protégées (données chargées)
 │       ├── layout.tsx          # garde + fenêtre macOS
 │       ├── dashboard/page.tsx
-│       ├── trader/[id]/page.tsx
 │       ├── trades/page.tsx
 │       ├── calendar/page.tsx
 │       ├── reviews/page.tsx
-│       └── stats/page.tsx
+│       ├── stats/page.tsx
+│       ├── strategies/page.tsx
+│       ├── account/page.tsx
+│       └── settings/page.tsx
 ├── components/
 │   ├── ui/                     # primitives shadcn (button, card, dialog, sheet, switch, segmented…)
-│   ├── app/                    # file-bar, sidebar, page-header, palette ⌘K, raccourcis, écran d'accueil
+│   ├── app/                    # file-bar, sidebar, sélecteur d'espace, page-header, palette ⌘K, raccourcis, écran d'accueil
 │   ├── charts/                 # tooltip, sparkline, jauge
 │   ├── dashboard/              # KPI, equity curve, face à face, petits graphiques, mini-calendrier
 │   ├── trades/                 # tableau, filtres, sheet de détail, formulaire, dépôt de capture
 │   ├── calendar/               # grille mensuelle, panneau du jour
 │   ├── reviews/                # stats auto, formulaire, historique
-│   └── stats/                  # tableaux de répartition
+│   ├── stats/                  # tableaux de répartition
+│   ├── strategies/             # carte et formulaire de stratégie
+│   └── account/                # carte et formulaire de compte
 └── lib/
     ├── types.ts                # modèle de données
     ├── stats.ts                # calculs (winrate, PF, drawdown, séries…)
     ├── periods.ts              # périodes et bilans
     ├── format.ts               # formats FR (montants, R, dates)
+    ├── account.ts              # solde, 1R, drawdown %, rendement mensuel
+    ├── theme.tsx               # thème Système / Clair / Sombre
     └── data/
         ├── repository.ts       # interface de persistance
         ├── file-repository.ts  # fichier .json (FSA + téléchargement en secours)
         ├── supabase-repository.ts  # squelette pour la migration
         ├── mutations.ts        # fonctions pures de modification
-        ├── schema.ts           # création / validation du fichier
+        ├── schema.ts           # création / validation / migration du fichier
         ├── demo.ts             # données de démo
         └── store.tsx           # contexte React : état, autosave, filtres
 ```

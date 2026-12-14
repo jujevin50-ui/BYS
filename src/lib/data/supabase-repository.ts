@@ -9,8 +9,8 @@
  *     id uuid primary key default gen_random_uuid(),
  *     name text not null,
  *     currency text not null default 'USD',
- *     traders jsonb not null,
- *     pairs text[] not null, setups text[] not null, rules text[] not null,
+ *     traders jsonb not null,          -- prénom, compte, règles de chaque trader
+ *     pairs text[] not null,
  *     created_at timestamptz default now(), updated_at timestamptz default now()
  *   );
  *   create table trades (
@@ -21,6 +21,7 @@
  *     notes text, screenshot_path text, rating int, tags text[],
  *     created_at timestamptz, updated_at timestamptz
  *   );
+ *   create table strategies ( ... mêmes champs que le type Strategy ... );
  *   create table reviews ( ... mêmes champs que le type Review ... );
  *
  * Les captures d'écran iraient dans Supabase Storage (bucket `screenshots`)

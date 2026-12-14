@@ -38,10 +38,10 @@ export const NativeSelect = React.forwardRef<HTMLSelectElement, React.SelectHTML
     <select
       ref={ref}
       className={cn(
-        "h-8 w-full appearance-none rounded-md border border-input bg-card bg-[length:12px] bg-[right_8px_center] bg-no-repeat pl-2.5 pr-7 text-[13px] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/25 focus-visible:border-ring",
+        "h-8 w-full appearance-none rounded-md border border-input bg-card pl-2.5 pr-7 text-[13px] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/25 focus-visible:border-ring",
         className,
       )}
-      style={{ backgroundImage: CHEVRONS, ...props.style }}
+      style={{ backgroundImage: CHEVRONS, backgroundSize: 12, backgroundPosition: "right 8px center", backgroundRepeat: "no-repeat", ...props.style }}
       {...props}
     >
       {children}

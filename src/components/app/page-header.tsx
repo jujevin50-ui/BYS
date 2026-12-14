@@ -49,19 +49,21 @@ export function PeriodMenu() {
 
 export function TraderMenu() {
   const { trader, setTrader, data } = useTrackRecord();
-  const current = trader === "all" ? "Tous" : data.traders.find((t) => t.id === trader)?.name;
+  const current = trader === "all" ? "Binôme" : data.traders.find((t) => t.id === trader)?.name;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="secondary">
           {trader === "all" ? <Users className="text-muted-foreground" /> : <TraderDot id={trader} />}
-          <span className="text-muted-foreground">Trader :</span> {current}
+          <span className="text-muted-foreground">Espace :</span> {current}
           <ChevronDown className="!size-3.5 text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        <DropdownMenuLabel>Espace de travail</DropdownMenuLabel>
         <DropdownMenuCheckItem checked={trader === "all"} onSelect={() => setTrader("all")}>
-          Tous
+          <Users className="text-muted-foreground" />
+          Binôme (les deux)
         </DropdownMenuCheckItem>
         <DropdownMenuSeparator />
         {data.traders.map((t) => (
@@ -89,12 +91,13 @@ export function NewTradeButton({ defaultDate }: { defaultDate?: Date }) {
 export function PageHeader({
   title,
   subtitle,
-  filters = { period: true, trader: true },
+  period = true,
   actions,
 }: {
   title: React.ReactNode;
   subtitle?: React.ReactNode;
-  filters?: { period?: boolean; trader?: boolean };
+  /** Affiche le sélecteur de période (l'espace trader est toujours affiché) */
+  period?: boolean;
   actions?: React.ReactNode;
 }) {
   return (
@@ -105,8 +108,10 @@ export function PageHeader({
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {actions}
-        {filters.period && <PeriodMenu />}
-        {filters.trader && <TraderMenu />}
+        {period && <PeriodMenu />}
+        <div className="hidden md:block">
+          <TraderMenu />
+        </div>
         <NewTradeButton />
       </div>
     </div>

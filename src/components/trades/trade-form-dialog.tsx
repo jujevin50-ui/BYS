@@ -1,7 +1,6 @@
 "use client";
 
 import { format } from "date-fns";
-import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useUI } from "@/components/app/ui-state";
 import { TraderDot } from "@/components/app/trader-avatar";
@@ -14,6 +13,9 @@ import { StarRating } from "@/components/ui/star-rating";
 import { useTrackRecord } from "@/lib/data/store";
 import { SESSION_LABELS, type Direction, type TradeInput, type TradingSession, type TraderId } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { riskAmount } from "@/lib/account";
+import { money } from "@/lib/format";
+import { TraderAvatar } from "@/components/app/trader-avatar";
 import { ScreenshotDrop } from "./screenshot-drop";
 
 interface FormState {
@@ -58,18 +60,19 @@ export function TradeFormDialog() {
   const { tradeForm, closeTradeForm } = useUI();
   const { data, trader: traderFilter, addTrade, updateTrade } = useTrackRecord();
   const editing = tradeForm.editing;
-  const pathname = usePathname();
-  const pageTrader = pathname.match(/^\/trader\/(a|b)/)?.[1] as TraderId | undefined;
+  /** Dans l'espace d'un trader, le trade est forcément le sien. */
+  const lockedTrader = traderFilter === "all" ? null : traderFilter;
+  const strategiesOf = (id: TraderId) => data.strategies.filter((s) => s.traderId === id && s.active);
 
   const blank = (): FormState => {
     const d = new Date(tradeForm.defaultDate ?? Date.now());
     if (tradeForm.defaultDate) d.setHours(new Date().getHours(), new Date().getMinutes());
     return {
       date: format(d, "yyyy-MM-dd'T'HH:mm"),
-      traderId: pageTrader ?? (traderFilter === "all" ? "a" : traderFilter),
+      traderId: lockedTrader ?? "a",
       pair: data.pairs[0] ?? "EURUSD",
       direction: "long",
-      setup: data.setups[0] ?? "",
+      setup: strategiesOf(lockedTrader ?? "a")[0]?.name ?? "",
       session: guessSession(d),
       entry: "",
       stopLoss: "",
@@ -112,6 +115,17 @@ export function TradeFormDialog() {
 
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setF((s) => ({ ...s, [k]: v }));
 
+  const formTrader = data.traders.find((t) => t.id === f.traderId)!;
+  const strategies = strategiesOf(f.traderId);
+  const strategy = strategies.find((s) => s.name === f.setup);
+  const oneR = riskAmount(formTrader, data.trades);
+  const switchTrader = (id: TraderId) =>
+    setF((s) => ({
+      ...s,
+      traderId: id,
+      setup: strategiesOf(id).some((x) => x.name === s.setup) ? s.setup : (strategiesOf(id)[0]?.name ?? ""),
+    }));
+
   const plannedRR = useMemo(() => {
     const e = parseFloat(f.entry),
       sl = parseFloat(f.stopLoss),
@@ -133,7 +147,8 @@ export function TradeFormDialog() {
       stopLoss: parseFloat(f.stopLoss) || 0,
       takeProfit: parseFloat(f.takeProfit) || 0,
       r: parseFloat(f.r.replace(",", ".")) || 0,
-      pnl: parseFloat(f.pnl.replace(",", ".")) || 0,
+      // P&L vide : calculé depuis R × montant risqué du compte
+      pnl: f.pnl.trim() ? parseFloat(f.pnl.replace(",", ".")) || 0 : Math.round((parseFloat(f.r.replace(",", ".")) || 0) * oneR * 100) / 100,
       notes: f.notes.trim(),
       tags: f.tags.split(",").map((t) => t.trim()).filter(Boolean),
       rating: f.rating || undefined,
@@ -157,20 +172,28 @@ export function TradeFormDialog() {
 
           <div className="grid gap-x-4 gap-y-3.5 sm:grid-cols-2">
             <Field label="Trader">
-              <Segmented
-                aria-label="Trader"
-                className="w-full [&>button]:flex-1"
-                value={f.traderId}
-                onChange={(v) => set("traderId", v)}
-                options={data.traders.map((t) => ({
-                  value: t.id,
-                  label: (
-                    <span className="inline-flex items-center gap-1.5">
-                      <TraderDot id={t.id} /> {t.name}
-                    </span>
-                  ),
-                }))}
-              />
+              {lockedTrader && !editing ? (
+                <div className="flex h-8 items-center gap-2 rounded-md border bg-muted/40 px-2.5 text-[13px] font-medium">
+                  <TraderAvatar trader={formTrader} size={18} />
+                  {formTrader.name}
+                  <span className="ml-auto text-[11px] font-normal text-muted-foreground">espace actif</span>
+                </div>
+              ) : (
+                <Segmented
+                  aria-label="Trader"
+                  className="w-full [&>button]:flex-1"
+                  value={f.traderId}
+                  onChange={switchTrader}
+                  options={data.traders.map((t) => ({
+                    value: t.id,
+                    label: (
+                      <span className="inline-flex items-center gap-1.5">
+                        <TraderDot id={t.id} /> {t.name}
+                      </span>
+                    ),
+                  }))}
+                />
+              )}
             </Field>
             <Field label="Date et heure" htmlFor="tf-date">
               <Input id="tf-date" type="datetime-local" required value={f.date} onChange={(e) => set("date", e.target.value)} />
@@ -197,13 +220,26 @@ export function TradeFormDialog() {
               />
             </Field>
 
-            <Field label="Setup" htmlFor="tf-setup">
-              <Input id="tf-setup" list="tf-setups" value={f.setup} onChange={(e) => set("setup", e.target.value)} />
+            <Field
+              label="Stratégie"
+              htmlFor="tf-setup"
+              hint={f.setup && !strategy ? "nouvelle stratégie" : strategy?.timeframe || undefined}
+            >
+              <Input id="tf-setup" list="tf-setups" value={f.setup} onChange={(e) => set("setup", e.target.value)} placeholder="Choisis ou crée…" />
               <datalist id="tf-setups">
-                {data.setups.map((p) => (
-                  <option key={p} value={p} />
+                {strategies.map((p) => (
+                  <option key={p.id} value={p.name} />
                 ))}
               </datalist>
+              {strategy && strategy.checklist.length > 0 && (
+                <ul className="flex flex-wrap gap-1 pt-0.5">
+                  {strategy.checklist.map((c) => (
+                    <li key={c} className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
+                      ✓ {c}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </Field>
             <Field label="Session" htmlFor="tf-session">
               <NativeSelect id="tf-session" value={f.session} onChange={(e) => set("session", e.target.value as TradingSession)}>
@@ -230,12 +266,15 @@ export function TradeFormDialog() {
             <Field label="Résultat (R)" htmlFor="tf-r">
               <Input id="tf-r" required inputMode="decimal" placeholder="ex : 2.1 ou -1" value={f.r} onChange={(e) => set("r", e.target.value)} className="tabular" />
             </Field>
-            <Field label={`P&L (${data.currency})`} htmlFor="tf-pnl">
+            <Field label={`P&L (${data.currency})`} htmlFor="tf-pnl" hint={oneR > 0 ? `1R ≈ ${money(oneR, data.currency)}` : undefined}>
               <Input
                 id="tf-pnl"
-                required
                 inputMode="decimal"
-                placeholder="ex : 420 ou -200"
+                placeholder={
+                  f.r && oneR > 0
+                    ? `auto : ${money((parseFloat(f.r.replace(",", ".")) || 0) * oneR, data.currency, { sign: true })}`
+                    : "ex : 420 ou -200"
+                }
                 value={f.pnl}
                 onChange={(e) => set("pnl", e.target.value)}
                 className={cn("tabular font-medium", pnlNum > 0 && "text-gain", pnlNum < 0 && "text-loss")}

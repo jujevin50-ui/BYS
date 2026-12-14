@@ -31,10 +31,12 @@ export function ReviewForm({
   existing: Review | undefined;
 }) {
   const { data, upsertReview, deleteReview } = useTrackRecord();
+  const trader = data.traders.find((t) => t.id === traderId)!;
+  const rules = trader.rules;
   const empty = () => ({
     whatWorked: "",
     mistakes: "",
-    rules: Object.fromEntries(data.rules.map((r) => [r, false])) as Record<string, boolean>,
+    rules: Object.fromEntries(rules.map((r) => [r, false])) as Record<string, boolean>,
     mentalState: 3,
     nextPlan: "",
   });
@@ -46,7 +48,7 @@ export function ReviewForm({
         ? {
             whatWorked: existing.whatWorked,
             mistakes: existing.mistakes,
-            rules: { ...Object.fromEntries(data.rules.map((r) => [r, false])), ...existing.rules },
+            rules: { ...Object.fromEntries(rules.map((r) => [r, false])), ...existing.rules },
             mentalState: existing.mentalState,
             nextPlan: existing.nextPlan,
           }
@@ -55,11 +57,11 @@ export function ReviewForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existing, traderId, period, periodKey]);
 
-  const respected = Object.values(f.rules).filter(Boolean).length;
+  const respected = rules.filter((r) => f.rules[r]).length;
 
   return (
     <Panel
-      title="Mon bilan"
+      title={`Bilan de ${trader.name}`}
       subtitle={existing ? `Modifié le ${fdate(existing.updatedAt, "d MMM à HH:mm")}` : "Pas encore rempli"}
     >
       <form
@@ -82,11 +84,14 @@ export function ReviewForm({
           <div className="flex items-baseline justify-between">
             <Label>Règles respectées</Label>
             <span className="tabular text-[11px] text-muted-foreground">
-              {respected}/{data.rules.length}
+              {respected}/{rules.length}
             </span>
           </div>
           <div className="divide-y rounded-lg border bg-card">
-            {data.rules.map((rule) => (
+            {rules.length === 0 && (
+              <p className="px-3 py-2.5 text-[13px] text-muted-foreground">Aucune règle. Ajoute-les dans Paramètres.</p>
+            )}
+            {rules.map((rule) => (
               <label key={rule} className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 text-[13px]">
                 {rule}
                 <Switch checked={!!f.rules[rule]} onCheckedChange={(v) => setF({ ...f, rules: { ...f.rules, [rule]: v } })} />

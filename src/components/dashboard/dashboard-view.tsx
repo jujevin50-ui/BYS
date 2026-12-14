@@ -9,6 +9,7 @@ import { Panel } from "@/components/ui/panel";
 import { useFilteredTrades } from "@/lib/hooks";
 import type { TraderFilter } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { SetupBreakdown } from "@/components/stats/setup-breakdown";
 import { EquityCurve } from "./equity-curve";
 import { FaceToFace } from "./face-to-face";
 import { KpiRow } from "./kpi-row";
@@ -68,6 +69,8 @@ export function DashboardView({ scope }: { scope?: TraderFilter }) {
           <EmptyState compact title="Aucun trade sur la période" description="Élargis la période dans la barre du haut." />
         )}
       </Panel>
+
+      {!showFace && <SetupBreakdown scope={trader} />}
     </div>
   );
 }

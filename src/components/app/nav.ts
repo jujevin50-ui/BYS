@@ -1,4 +1,14 @@
-import { CalendarDays, ChartColumn, LayoutDashboard, List, NotebookPen, type LucideIcon } from "lucide-react";
+import {
+  CalendarDays,
+  ChartColumn,
+  Landmark,
+  LayoutDashboard,
+  List,
+  NotebookPen,
+  Settings,
+  Target,
+  type LucideIcon,
+} from "lucide-react";
 
 export interface NavItem {
   href: string;
@@ -8,9 +18,18 @@ export interface NavItem {
 
 export const MAIN_NAV: NavItem[] = [{ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }];
 
-export const TOOLS_NAV: NavItem[] = [
+export const JOURNAL_NAV: NavItem[] = [
   { href: "/trades", label: "Trade log", icon: List },
   { href: "/calendar", label: "Calendrier", icon: CalendarDays },
   { href: "/reviews", label: "Bilans", icon: NotebookPen },
   { href: "/stats", label: "Stats", icon: ChartColumn },
 ];
+
+export const MANAGE_NAV: NavItem[] = [
+  { href: "/strategies", label: "Stratégies", icon: Target },
+  { href: "/account", label: "Compte", icon: Landmark },
+];
+
+export const SETTINGS_NAV: NavItem = { href: "/settings", label: "Paramètres", icon: Settings };
+
+export const ALL_NAV: NavItem[] = [...MAIN_NAV, ...JOURNAL_NAV, ...MANAGE_NAV, SETTINGS_NAV];

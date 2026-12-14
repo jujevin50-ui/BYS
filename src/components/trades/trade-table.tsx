@@ -50,8 +50,10 @@ export function TradeTable({
   sort?: { key: SortKey; dir: "asc" | "desc" };
   onSort?: (k: SortKey) => void;
 }) {
-  const { data } = useTrackRecord();
+  const { data, trader } = useTrackRecord();
   const { openTradeSheet } = useUI();
+  // Dans l'espace d'un trader, la colonne/pastille trader est inutile
+  const showTrader = trader === "all";
   const names = Object.fromEntries(data.traders.map((t) => [t.id, t.name]));
 
   return (
@@ -60,10 +62,10 @@ export function TradeTable({
         <thead className="border-b">
           <tr>
             <Th sortKey="date" sort={sort} onSort={onSort}>Date</Th>
-            {!compact && <Th>Trader</Th>}
+            {!compact && showTrader && <Th>Trader</Th>}
             <Th>Paire</Th>
             <Th>Sens</Th>
-            {!compact && <Th className="hidden lg:table-cell">Setup</Th>}
+            {!compact && <Th className="hidden lg:table-cell">Stratégie</Th>}
             {!compact && <Th className="hidden xl:table-cell">Session</Th>}
             <Th sortKey="r" sort={sort} onSort={onSort} className="text-right">R</Th>
             <Th sortKey="pnl" sort={sort} onSort={onSort} className="text-right">P&L</Th>
@@ -81,11 +83,11 @@ export function TradeTable({
             >
               <td className={cn("whitespace-nowrap px-3 pl-4 tabular text-muted-foreground", compact ? "py-2" : "py-3")}>
                 <span className="flex items-center gap-2">
-                  {compact && <TraderDot id={t.traderId} />}
+                  {compact && showTrader && <TraderDot id={t.traderId} />}
                   {fdate(t.date, compact ? "d MMM" : "d MMM yyyy · HH:mm")}
                 </span>
               </td>
-              {!compact && (
+              {!compact && showTrader && (
                 <td className="whitespace-nowrap px-3">
                   <span className="flex items-center gap-2">
                     <TraderDot id={t.traderId} />

@@ -1,4 +1,6 @@
-import type { Review, Trade, TrackRecord, Trader } from "@/lib/types";
+import { format } from "date-fns";
+import type { Review, Strategy, Trade, TrackRecord, Trader, TraderAccount, TraderId } from "@/lib/types";
+import { uid } from "@/lib/utils";
 
 export const DEFAULT_PAIRS = [
   "EURUSD",
@@ -14,15 +16,7 @@ export const DEFAULT_PAIRS = [
   "XAUUSD",
 ];
 
-export const DEFAULT_SETUPS = [
-  "Breakout",
-  "Pullback",
-  "Range",
-  "Reversal",
-  "Liquidity sweep",
-  "Order block",
-  "News",
-];
+export const DEFAULT_SETUPS = ["Breakout", "Pullback", "Range", "Reversal"];
 
 export const DEFAULT_RULES = [
   "Risque ≤ 1 % par trade",
@@ -32,14 +26,35 @@ export const DEFAULT_RULES = [
   "Max 3 trades / jour",
 ];
 
+export function defaultAccount(): TraderAccount {
+  return { broker: "", type: "live", initialBalance: 10_000, riskPercent: 1, startDate: format(new Date(), "yyyy-MM-dd") };
+}
+
+export function makeStrategy(traderId: TraderId, name: string, extra?: Partial<Strategy>): Strategy {
+  const now = new Date().toISOString();
+  return {
+    id: uid("s"),
+    traderId,
+    name,
+    description: "",
+    timeframe: "",
+    pairs: [],
+    checklist: [],
+    active: true,
+    createdAt: now,
+    updatedAt: now,
+    ...extra,
+  };
+}
+
 export function createEmptyTrackRecord(nameA: string, nameB: string, name = "Track Record"): TrackRecord {
   const now = new Date().toISOString();
   const traders: [Trader, Trader] = [
-    { id: "a", name: nameA.trim() || "Trader 1", color: "amber" },
-    { id: "b", name: nameB.trim() || "Trader 2", color: "blue" },
+    { id: "a", name: nameA.trim() || "Trader 1", color: "amber", account: defaultAccount(), rules: [...DEFAULT_RULES] },
+    { id: "b", name: nameB.trim() || "Trader 2", color: "blue", account: defaultAccount(), rules: [...DEFAULT_RULES] },
   ];
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     name,
     currency: "USD",
     createdAt: now,
@@ -47,18 +62,25 @@ export function createEmptyTrackRecord(nameA: string, nameB: string, name = "Tra
     traders,
     trades: [],
     reviews: [],
+    strategies: (["a", "b"] as TraderId[]).flatMap((id) => DEFAULT_SETUPS.map((s) => makeStrategy(id, s))),
     pairs: [...DEFAULT_PAIRS],
-    setups: [...DEFAULT_SETUPS],
-    rules: [...DEFAULT_RULES],
   };
 }
 
 export class InvalidFileError extends Error {}
 
-/** Valide et normalise un JSON chargé depuis le disque. */
+/** Forme brute acceptée : version 2, ou version 1 (migrée automatiquement). */
+type RawTrackRecord = Partial<Omit<TrackRecord, "traders" | "schemaVersion">> & {
+  schemaVersion?: number;
+  traders?: Partial<Trader>[];
+  setups?: string[];
+  rules?: string[];
+};
+
+/** Valide, normalise et migre un JSON chargé depuis le disque. */
 export function parseTrackRecord(raw: unknown): TrackRecord {
   if (!raw || typeof raw !== "object") throw new InvalidFileError("Fichier vide ou illisible.");
-  const r = raw as Partial<TrackRecord>;
+  const r = raw as RawTrackRecord;
   if (!Array.isArray(r.traders) || r.traders.length !== 2)
     throw new InvalidFileError("Le fichier doit contenir exactement 2 traders.");
   if (!Array.isArray(r.trades)) throw new InvalidFileError("Liste de trades manquante.");
@@ -68,6 +90,7 @@ export function parseTrackRecord(raw: unknown): TrackRecord {
     ...t,
     tags: Array.isArray(t.tags) ? t.tags : [],
     notes: t.notes ?? "",
+    setup: t.setup ?? "",
     r: Number(t.r) || 0,
     pnl: Number(t.pnl) || 0,
     entry: Number(t.entry) || 0,
@@ -78,21 +101,47 @@ export function parseTrackRecord(raw: unknown): TrackRecord {
   }));
   const reviews: Review[] = Array.isArray(r.reviews) ? r.reviews : [];
 
+  // v1 → v2 : règles globales copiées sur chaque trader
+  const legacyRules = r.rules?.length ? r.rules : DEFAULT_RULES;
+  const traders = (["a", "b"] as TraderId[]).map((id, i) => {
+    const t = r.traders![i] ?? {};
+    return {
+      id,
+      name: t.name || `Trader ${i + 1}`,
+      color: id === "a" ? "amber" : "blue",
+      account: { ...defaultAccount(), ...(t.account ?? {}) },
+      rules: Array.isArray(t.rules) ? t.rules : [...legacyRules],
+    } satisfies Trader;
+  }) as [Trader, Trader];
+
+  // v1 → v2 : une stratégie par setup utilisé, pour chaque trader
+  let strategies: Strategy[] = Array.isArray(r.strategies) ? r.strategies : [];
+  if (!Array.isArray(r.strategies)) {
+    for (const id of ["a", "b"] as TraderId[]) {
+      const used = new Set(trades.filter((t) => t.traderId === id && t.setup).map((t) => t.setup));
+      for (const name of used) strategies.push(makeStrategy(id, name));
+    }
+  }
+  strategies = strategies.map((s) => ({
+    ...s,
+    pairs: s.pairs ?? [],
+    checklist: s.checklist ?? [],
+    description: s.description ?? "",
+    timeframe: s.timeframe ?? "",
+    active: s.active ?? true,
+  }));
+
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     name: r.name ?? "Track Record",
     currency: r.currency ?? "USD",
     createdAt: r.createdAt ?? now,
     updatedAt: r.updatedAt ?? now,
-    traders: [
-      { ...r.traders[0], id: "a", color: "amber" },
-      { ...r.traders[1], id: "b", color: "blue" },
-    ],
+    traders,
     trades,
     reviews,
+    strategies,
     pairs: r.pairs?.length ? r.pairs : [...DEFAULT_PAIRS],
-    setups: r.setups?.length ? r.setups : [...DEFAULT_SETUPS],
-    rules: r.rules?.length ? r.rules : [...DEFAULT_RULES],
   };
 }
 

@@ -5,12 +5,46 @@
 
 export type TraderId = "a" | "b";
 
+export type AccountType = "live" | "demo" | "prop";
+
+/** Compte de trading d'un trader */
+export interface TraderAccount {
+  broker: string;
+  type: AccountType;
+  /** Capital de départ, dans la devise du track record */
+  initialBalance: number;
+  /** Risque visé par trade, en % du solde */
+  riskPercent: number;
+  /** Date d'ouverture du compte (yyyy-MM-dd) */
+  startDate: string;
+}
+
 export interface Trader {
   id: TraderId;
   name: string;
   /** a = ambre, b = bleu */
   color: "amber" | "blue";
+  account: TraderAccount;
+  /** Règles personnelles, cochées dans les bilans */
+  rules: string[];
 }
+
+/** Stratégie (setup) propre à un trader. Les trades y sont rattachés par leur nom (`trade.setup`). */
+export interface Strategy {
+  id: string;
+  traderId: TraderId;
+  name: string;
+  description: string;
+  timeframe: string;
+  pairs: string[];
+  /** Checklist d'entrée */
+  checklist: string[];
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type StrategyInput = Omit<Strategy, "id" | "createdAt" | "updatedAt">;
 
 export type Direction = "long" | "short";
 
@@ -66,7 +100,7 @@ export interface Review {
 export type ReviewInput = Omit<Review, "id" | "createdAt" | "updatedAt">;
 
 export interface TrackRecord {
-  schemaVersion: 1;
+  schemaVersion: 2;
   name: string;
   currency: string;
   createdAt: string;
@@ -74,11 +108,18 @@ export interface TrackRecord {
   traders: [Trader, Trader];
   trades: Trade[];
   reviews: Review[];
-  /** Listes de référence éditables */
+  strategies: Strategy[];
+  /** Paires suivies (liste partagée) */
   pairs: string[];
-  setups: string[];
-  rules: string[];
 }
+
+export type Currency = "USD" | "EUR" | "GBP";
+
+export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
+  live: "Réel",
+  demo: "Démo",
+  prop: "Prop firm",
+};
 
 /* ----------------------------- Filtres ---------------------------- */
 

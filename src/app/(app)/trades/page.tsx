@@ -1,7 +1,8 @@
 "use client";
 
 import { Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/app/page-header";
 import { useUI } from "@/components/app/ui-state";
 import { FilterPill } from "@/components/trades/filter-pill";
@@ -21,8 +22,9 @@ type Result = "win" | "loss" | "be";
 const RESULT_LABELS: Record<Result, string> = { win: "Gagnants", loss: "Perdants", be: "Break-even" };
 const PAGE = 50;
 
-export default function TradesPage() {
-  const { data, trader, setTrader, period, setPeriod } = useTrackRecord();
+function TradesInner() {
+  const { data, trader, period, setPeriod } = useTrackRecord();
+  const params = useSearchParams();
   const { openNewTrade } = useUI();
   const { trades } = useFilteredTrades();
   const [q, setQ] = useState("");
@@ -32,8 +34,17 @@ export default function TradesPage() {
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "date", dir: "desc" });
   const [limit, setLimit] = useState(PAGE);
 
-  const usedPairs = useMemo(() => [...new Set(data.trades.map((t) => t.pair))].sort(), [data.trades]);
-  const usedSetups = useMemo(() => [...new Set(data.trades.map((t) => t.setup).filter(Boolean))].sort(), [data.trades]);
+  // Lien « Voir les trades » depuis une stratégie : /trades?setup=Nom
+  useEffect(() => {
+    const s = params.get("setup");
+    if (s) {
+      setSetups([s]);
+      setPeriod("all");
+    }
+  }, [params, setPeriod]);
+
+  const usedPairs = useMemo(() => [...new Set(trades.map((t) => t.pair))].sort(), [trades]);
+  const usedSetups = useMemo(() => [...new Set(trades.map((t) => t.setup).filter(Boolean))].sort(), [trades]);
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -62,23 +73,15 @@ export default function TradesPage() {
 
   return (
     <>
-      <PageHeader title="Trade log" subtitle={`${data.trades.length} trades au total`} filters={{}} />
+      <PageHeader title="Trade log" subtitle={`${trader === "all" ? data.trades.length : data.trades.filter((t) => t.traderId === trader).length} trades au total${trader === "all" ? "" : ` · ${data.traders.find((t) => t.id === trader)!.name}`}`} period={false} />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="relative w-full sm:w-64">
           <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" strokeWidth={1.75} />
           <Input placeholder="Rechercher paire, setup, note, tag…" value={q} onChange={(e) => setQ(e.target.value)} className="pl-8" />
         </div>
-        <FilterPill
-          label="Trader"
-          single
-          options={[{ value: "all", label: "Tous" }, ...data.traders.map((t) => ({ value: t.id, label: t.name }))]}
-          selected={[trader]}
-          onChange={(v) => setTrader((v[0] as typeof trader) ?? "all")}
-          isDefault={trader === "all"}
-        />
         <FilterPill label="Paire" options={usedPairs.map((p) => ({ value: p, label: p }))} selected={pairs} onChange={setPairs} />
-        <FilterPill label="Setup" options={usedSetups.map((p) => ({ value: p, label: p }))} selected={setups} onChange={setSetups} />
+        <FilterPill label="Stratégie" options={usedSetups.map((p) => ({ value: p, label: p }))} selected={setups} onChange={setSetups} />
         <FilterPill
           label="Résultat"
           options={(Object.keys(RESULT_LABELS) as Result[]).map((r) => ({ value: r, label: RESULT_LABELS[r] }))}
@@ -150,5 +153,13 @@ export default function TradesPage() {
         )}
       </Card>
     </>
+  );
+}
+
+export default function TradesPage() {
+  return (
+    <Suspense>
+      <TradesInner />
+    </Suspense>
   );
 }

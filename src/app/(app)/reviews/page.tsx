@@ -17,7 +17,9 @@ export default function ReviewsPage() {
   const { data, trader: globalTrader } = useTrackRecord();
   const [period, setPeriod] = useState<ReviewPeriod>("week");
   const [date, setDate] = useState(() => new Date());
-  const [traderId, setTraderId] = useState<TraderId>(globalTrader === "all" ? "a" : globalTrader);
+  const [pickedTrader, setTraderId] = useState<TraderId>("a");
+  // Dans l'espace d'un trader, les bilans sont toujours les siens
+  const traderId: TraderId = globalTrader === "all" ? pickedTrader : globalTrader;
 
   const key = periodKey(period, date);
   const bounds = periodBounds(period, date);
@@ -31,7 +33,7 @@ export default function ReviewsPage() {
 
   return (
     <>
-      <PageHeader title="Bilans" subtitle="Prends du recul : jour, semaine ou mois" filters={{}} />
+      <PageHeader title="Bilans" subtitle="Prends du recul : jour, semaine ou mois" period={false} />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Segmented
@@ -58,6 +60,7 @@ export default function ReviewsPage() {
             Aujourd&apos;hui
           </Button>
         )}
+        {globalTrader === "all" && (
         <Segmented
           className="ml-auto"
           aria-label="Trader"
@@ -72,13 +75,14 @@ export default function ReviewsPage() {
             ),
           }))}
         />
+        )}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div className="space-y-4">
           <ReviewStats trades={trades} />
           <ReviewHistory
-            scope="all"
+            scope={globalTrader}
             activeId={existing?.id}
             onOpen={(r) => {
               setPeriod(r.period);
