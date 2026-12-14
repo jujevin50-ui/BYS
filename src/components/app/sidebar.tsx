@@ -40,7 +40,8 @@ const isActive = (pathname: string, href: string) => pathname === href || pathna
 export function Sidebar() {
   const pathname = usePathname();
   return (
-    <aside className="vibrancy hidden w-[216px] shrink-0 flex-col border-r md:flex">
+    <aside className="vibrancy relative hidden w-[216px] shrink-0 flex-col border-r transition-colors duration-300 md:flex">
+      <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-[hsl(var(--sidebar-edge,var(--border)))]" />
       <SidebarFileHeader />
       <nav className="flex-1 space-y-1 overflow-y-auto px-2.5 py-2 scrollbar-thin">
         <Section title="Membre">
