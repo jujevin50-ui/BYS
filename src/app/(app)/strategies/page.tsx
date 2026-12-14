@@ -1,66 +1,137 @@
 "use client";
 
-import { Plus } from "lucide-react";
-import { useState } from "react";
+import { Download, FileText, Paperclip, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { PageHeader } from "@/components/app/page-header";
-import { StrategyCard } from "@/components/strategies/strategy-card";
-import { StrategyDialog } from "@/components/strategies/strategy-dialog";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
+import { Card } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/input";
 import { useTrackRecord } from "@/lib/data/store";
-import { useFilteredTrades } from "@/lib/hooks";
-import { PERIOD_LABELS, type Strategy } from "@/lib/types";
+import { fdate } from "@/lib/format";
+import type { StrategyDoc } from "@/lib/types";
+import { uid } from "@/lib/utils";
+
+const MAX = 10 * 1024 * 1024;
+const ACCEPT = ".pdf,.doc,.docx,.odt,.txt,.md,.rtf,application/pdf";
+
+function readAsDataUrl(file: File) {
+  return new Promise<string>((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result as string);
+    r.onerror = () => rej(r.error);
+    r.readAsDataURL(file);
+  });
+}
+
+function size(n: number) {
+  return n > 1024 * 1024 ? `${(n / 1024 / 1024).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Mo` : `${Math.ceil(n / 1024)} Ko`;
+}
 
 export default function StrategiesPage() {
-  const { data, trader, period } = useTrackRecord();
-  const { trades } = useFilteredTrades();
-  const [dialog, setDialog] = useState<{ open: boolean; editing: Strategy | null }>({ open: false, editing: null });
-  const traders = data.traders.filter((t) => t.id === trader);
+  const { data, trader: id, updateTrader } = useTrackRecord();
+  const trader = data.traders.find((t) => t.id === id)!;
+  const docs = trader.strategyDocs ?? [];
+  const [text, setText] = useState(trader.strategyText ?? "");
+  const [drag, setDrag] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => setText(trader.strategyText ?? ""), [trader.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Enregistre le texte 600 ms après la dernière frappe
+  useEffect(() => {
+    if (text === (trader.strategyText ?? "")) return;
+    const t = setTimeout(() => updateTrader(trader.id, { strategyText: text }), 600);
+    return () => clearTimeout(t);
+  }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const add = async (files: FileList | File[]) => {
+    const list = [...files];
+    const added: StrategyDoc[] = [];
+    for (const f of list) {
+      if (f.size > MAX) {
+        toast.error(`${f.name} dépasse 10 Mo`);
+        continue;
+      }
+      added.push({ id: uid("doc"), name: f.name, type: f.type, size: f.size, dataUrl: await readAsDataUrl(f), addedAt: new Date().toISOString() });
+    }
+    if (added.length) updateTrader(trader.id, { strategyDocs: [...docs, ...added] });
+  };
 
   return (
     <>
-      <PageHeader
-        title="Stratégies"
-        subtitle={`Stats sur : ${PERIOD_LABELS[period].toLowerCase()}`}
-        actions={
-          <Button variant="secondary" onClick={() => setDialog({ open: true, editing: null })}>
-            <Plus /> Stratégie
-          </Button>
-        }
-      />
+      <PageHeader title="Stratégie" subtitle={trader.name} period={false} />
+      <div className="mx-auto max-w-3xl space-y-4">
+        <Card className="p-0">
+          <Textarea
+            aria-label="Ma stratégie"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Décris ta stratégie : setups, conditions d'entrée, gestion du risque, sorties…"
+            className="min-h-[360px] resize-y border-0 bg-transparent p-5 text-[14px] leading-relaxed shadow-none focus-visible:ring-0"
+          />
+        </Card>
 
-      <div className="space-y-8">
-        {traders.map((t) => {
-          const list = data.strategies
-            .filter((s) => s.traderId === t.id)
-            .sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name));
-          return (
-            <section key={t.id} className="space-y-3">
-              {list.length === 0 ? (
-                <EmptyState
-                  compact
-                  title={`${t.name} n'a pas encore de stratégie`}
-                  description="Décris tes setups pour comparer leurs résultats."
-                  action={<Button onClick={() => setDialog({ open: true, editing: null })}>Créer une stratégie</Button>}
-                />
-              ) : (
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                  {list.map((s) => (
-                    <StrategyCard
-                      key={s.id}
-                      strategy={s}
-                      trades={trades.filter((x) => x.traderId === t.id)}
-                      onEdit={() => setDialog({ open: true, editing: s })}
-                    />
-                  ))}
-                </div>
-              )}
-            </section>
-          );
-        })}
+        <Card
+          className={drag ? "border-primary bg-primary/5 p-4" : "p-4"}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDrag(true);
+          }}
+          onDragLeave={() => setDrag(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDrag(false);
+            void add(e.dataTransfer.files);
+          }}
+        >
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="text-[13px] font-semibold">Documents</h2>
+            <Button size="sm" variant="secondary" onClick={() => input.current?.click()}>
+              <Paperclip /> Importer
+            </Button>
+            <input
+              ref={input}
+              type="file"
+              multiple
+              accept={ACCEPT}
+              className="hidden"
+              onChange={(e) => {
+                if (e.target.files) void add(e.target.files);
+                e.target.value = "";
+              }}
+            />
+          </div>
+          {docs.length ? (
+            <ul className="divide-y">
+              {docs.map((d) => (
+                <li key={d.id} className="flex items-center gap-3 py-2">
+                  <FileText className="size-5 shrink-0 text-primary" strokeWidth={1.75} />
+                  <a href={d.dataUrl} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-[13px] font-medium hover:underline">
+                    {d.name}
+                  </a>
+                  <span className="shrink-0 text-[11px] text-muted-foreground tabular">
+                    {size(d.size)} · {fdate(d.addedAt, "d MMM yyyy")}
+                  </span>
+                  <a href={d.dataUrl} download={d.name} aria-label={`Télécharger ${d.name}`} className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground">
+                    <Download className="size-4" strokeWidth={1.75} />
+                  </a>
+                  <button
+                    aria-label={`Supprimer ${d.name}`}
+                    onClick={() => confirm(`Supprimer ${d.name} ?`) && updateTrader(trader.id, { strategyDocs: docs.filter((x) => x.id !== d.id) })}
+                    className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-loss"
+                  >
+                    <Trash2 className="size-4" strokeWidth={1.75} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="rounded-lg border border-dashed py-8 text-center text-[13px] text-muted-foreground">
+              Glisse tes PDF ou documents ici, ou clique sur « Importer ».
+            </p>
+          )}
+        </Card>
       </div>
-
-      <StrategyDialog open={dialog.open} editing={dialog.editing} onOpenChange={(open) => setDialog((d) => ({ ...d, open }))} />
     </>
   );
 }

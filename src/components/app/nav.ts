@@ -30,7 +30,7 @@ export const JOURNAL_NAV: NavItem[] = [
 ];
 
 export const MANAGE_NAV: NavItem[] = [
-  { href: "/strategies", label: "Stratégies", icon: Target },
+  { href: "/strategies", label: "Stratégie", icon: Target },
   { href: "/account", label: "Compte", icon: Landmark },
 ];
 

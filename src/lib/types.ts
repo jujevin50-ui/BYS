@@ -29,6 +29,20 @@ export interface Trader {
   rules: string[];
   /** Confluences du trader : cochées sur chaque trade, leurs points font le score du setup */
   confluences: Confluence[];
+  /** Page Stratégie : texte libre */
+  strategyText?: string;
+  /** Page Stratégie : documents joints (PDF, Word…) */
+  strategyDocs?: StrategyDoc[];
+}
+
+/** Document joint à la stratégie, stocké dans le fichier .json (data URL) */
+export interface StrategyDoc {
+  id: string;
+  name: string;
+  type: string;
+  size: number;
+  dataUrl: string;
+  addedAt: string;
 }
 
 /** Une confluence (raison d'entrer) et son poids dans le score du setup */
