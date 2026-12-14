@@ -36,7 +36,7 @@ export function TradeSheet() {
 
   return (
     <Sheet open={!!trade} onOpenChange={(o) => !o && closeTradeSheet()}>
-      <SheetContent aria-describedby={undefined} className="inset-2 w-auto max-w-none">
+      <SheetContent aria-describedby={undefined} className="max-w-6xl">
         {trade && trader && (
           <>
             <SheetHeader>
