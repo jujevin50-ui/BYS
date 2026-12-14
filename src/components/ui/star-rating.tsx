@@ -35,7 +35,7 @@ export function StarRating({
             <Star
               style={{ width: size, height: size }}
               strokeWidth={1.5}
-              className={on ? "fill-amber-400 text-amber-400" : "text-muted-foreground/40"}
+              className={on ? "fill-foreground/80 text-foreground/80" : "text-muted-foreground/40"}
             />
           </button>
         );

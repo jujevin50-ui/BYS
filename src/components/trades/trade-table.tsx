@@ -238,7 +238,7 @@ export function TradeTable({
                     onKeyDown={(e) => e.stopPropagation()}
                     className={cn(
                       "inline-flex size-[18px] items-center justify-center rounded-[5px] border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
-                      followed ? "border-gain bg-gain text-white" : "border-border bg-card hover:border-foreground/30",
+                      followed ? "border-foreground bg-foreground text-background" : "border-border bg-card hover:border-foreground/30",
                     )}
                   >
                     {followed && <Check className="size-3" strokeWidth={3} />}
@@ -251,7 +251,7 @@ export function TradeTable({
                     {t.screenshot && <ImageIcon className="size-3.5" strokeWidth={1.75} />}
                     {t.rating ? (
                       <span className="inline-flex items-center gap-0.5 text-[11px] tabular">
-                        <Star className="size-3 fill-amber-400 text-amber-400" />
+                        <Star className="size-3 fill-foreground/80 text-foreground/80" />
                         {t.rating}
                       </span>
                     ) : null}

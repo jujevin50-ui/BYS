@@ -82,15 +82,13 @@ export function StartScreen() {
     <main className="relative flex min-h-dvh items-center justify-center overflow-hidden p-6">
       {/* halo discret aux couleurs des 2 traders */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute -left-32 top-1/4 size-[420px] rounded-full bg-traderA/15 blur-[120px]" />
-        <div className="absolute -right-32 bottom-1/4 size-[420px] rounded-full bg-traderB/15 blur-[120px]" />
       </div>
 
       <div className="relative w-full max-w-[460px] overflow-hidden rounded-[14px] border bg-window/90 shadow-window backdrop-blur-xl">
         <div className="space-y-6 p-6 sm:p-8">
           <div className="text-center">
-            <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 via-orange-400 to-blue-500 shadow-pop">
-              <svg viewBox="0 0 24 24" className="size-7 text-white" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-foreground text-background shadow-pop">
+              <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                 <path d="M3 17l5-5 4 3 7-8" />
                 <path d="M15 7h4v4" />
               </svg>
@@ -160,13 +158,13 @@ export function StartScreen() {
             <div className="space-y-3">
               <div className="space-y-1.5">
                 <Label htmlFor="na" className="flex items-center gap-1.5">
-                  <span className="size-2 rounded-full bg-traderA" /> Trader 1 (ambre)
+                  <span className="size-2 rounded-full bg-traderA" /> Trader 1
                 </Label>
                 <Input id="na" autoFocus required placeholder="Moi" value={names.a} onChange={(e) => setNames({ ...names, a: e.target.value })} />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="nb" className="flex items-center gap-1.5">
-                  <span className="size-2 rounded-full bg-traderB" /> Trader 2 (bleu)
+                  <span className="size-2 rounded-full bg-traderB" /> Trader 2
                 </Label>
                 <Input id="nb" required placeholder="Mon ami" value={names.b} onChange={(e) => setNames({ ...names, b: e.target.value })} />
               </div>

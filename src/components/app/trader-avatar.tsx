@@ -7,10 +7,10 @@ export function TraderAvatar({ trader, size = 28, className }: { trader: Trader;
       aria-hidden
       style={{ width: size, height: size, fontSize: size * 0.42 }}
       className={cn(
-        "inline-flex shrink-0 select-none items-center justify-center rounded-full font-semibold text-white shadow-[inset_0_-1px_2px_rgb(0_0_0/0.15)]",
+        "inline-flex shrink-0 select-none items-center justify-center rounded-full font-semibold",
         trader.id === "a"
-          ? "bg-gradient-to-br from-amber-300 to-amber-500"
-          : "bg-gradient-to-br from-sky-400 to-blue-600",
+          ? "bg-traderA/15 text-traderA ring-1 ring-inset ring-traderA/25"
+          : "bg-traderB/15 text-traderB ring-1 ring-inset ring-traderB/25",
         className,
       )}
     >
