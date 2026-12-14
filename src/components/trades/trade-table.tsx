@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { useTrackRecord } from "@/lib/data/store";
 import { fdate, money, pct as fpct, pnlClass, rMultiple } from "@/lib/format";
 import { pnlPercentMap, setupScore } from "@/lib/score";
-import { EXIT_LABELS, type OpenPosition, type Trade, type TradeAnalysis } from "@/lib/types";
+import { exitLabel, type OpenPosition, type Trade, type TradeAnalysis } from "@/lib/types";
 
 /** Vignette de l'analyse (capture principale) + nombre de captures */
 function AnalysisThumb({ a }: { a?: TradeAnalysis }) {
@@ -226,7 +226,7 @@ export function TradeTable({
                 </td>
               )}
               {full && <td className={cn(td, "text-muted-foreground")}>{t.timeframe || "—"}</td>}
-              {full && <td className={cn(td, "text-muted-foreground")}>{t.exit ? EXIT_LABELS[t.exit] : "—"}</td>}
+              {full && <td className={cn(td, "text-muted-foreground")}>{exitLabel(t)}</td>}
               {full && <td className={cn(td, "text-right tabular text-muted-foreground")}>{t.commission ? money(-t.commission, c) : "—"}</td>}
               {full && <td className={cn(td, "text-right tabular text-muted-foreground")}>{t.swap ? money(t.swap, c, { sign: true }) : "—"}</td>}
               <td className={cn(td, "text-right tabular font-medium", pnlClass(t.r))}>{rMultiple(t.r)}</td>

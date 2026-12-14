@@ -79,16 +79,17 @@ export interface TradeAnalysis {
   close?: AnalysisBlock;
 }
 
+/** Une sortie (partielle) d'un trade */
+export interface TradeExit {
+  pnl: number;
+  exit?: ExitType;
+}
+
 /** Comment le trade s'est terminé */
-export type ExitType = "tp" | "tp1" | "tp2" | "tp3" | "tp4" | "tp5" | "sl" | "be" | "manual" | "partial";
+export type ExitType = "tp" | "sl" | "be" | "manual" | "partial";
 
 export const EXIT_LABELS: Record<ExitType, string> = {
   tp: "Take profit",
-  tp1: "TP1",
-  tp2: "TP2",
-  tp3: "TP3",
-  tp4: "TP4",
-  tp5: "TP5",
   sl: "Stop loss",
   be: "Break-even",
   manual: "Manuelle",
@@ -132,8 +133,10 @@ export interface Trade {
   r: number;
   /** Net P&L = résultat − commissions + swaps, en devise du compte */
   pnl: number;
-  /** Résultat brut (avant commissions et swaps) */
+  /** Résultat brut (avant commissions et swaps) = somme des sorties */
   gross?: number;
+  /** Sorties partielles (TP1, TP2…) quand il y en a plusieurs */
+  exits?: TradeExit[];
   /** Risque en % du capital du compte (sert au calcul du RR) */
   riskPercent?: number;
   /** Timeframe d'exécution (M5, M15, H1…) */
@@ -170,7 +173,7 @@ export type TradeInput = Omit<Trade, "id" | "createdAt" | "updatedAt">;
  * Position en cours : un trade pas encore clôturé.
  * Stockée à part pour ne jamais fausser les stats ; à la clôture elle devient un `Trade` (même id).
  */
-export type OpenPosition = Omit<Trade, "r" | "pnl" | "rating" | "gross"> & {
+export type OpenPosition = Omit<Trade, "r" | "pnl" | "rating" | "gross" | "exits"> & {
   /** Fiche d'analyse à l'origine de la position */
   analysisId?: string;
 };
@@ -293,3 +296,9 @@ export const PERIOD_LABELS: Record<PeriodFilter, string> = {
   ytd: "Depuis le 1er janvier",
   all: "Tout l'historique",
 };
+
+/** Libellé de sortie d'un trade : « Take profit » ou « Take profit + Trail stop » */
+export function exitLabel(t: Pick<Trade, "exit" | "exits">): string {
+  if (t.exits && t.exits.length > 1) return t.exits.map((e) => (e.exit ? EXIT_LABELS[e.exit] : "—")).join(" + ");
+  return t.exit ? EXIT_LABELS[t.exit] : "—";
+}

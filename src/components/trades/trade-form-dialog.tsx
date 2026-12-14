@@ -1,7 +1,8 @@
 "use client";
 
 import { format } from "date-fns";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
+import { Plus, X } from "lucide-react";
 import { useUI } from "@/components/app/ui-state";
 import { TraderDot } from "@/components/app/trader-avatar";
 import { Button } from "@/components/ui/button";
@@ -35,7 +36,7 @@ interface FormState {
   stopLoss: string;
   takeProfit: string;
   r: string;
-  pnl: string;
+  exits: { pnl: string; exit: ExitType | "" }[];
   risk: string;
   notes: string;
   tags: string;
@@ -44,7 +45,6 @@ interface FormState {
   screenshot?: string;
   timeframe: string;
   confluences: string[];
-  exit: ExitType | "";
   commission: string;
   followedStrategy: boolean;
 }
@@ -123,7 +123,7 @@ export function TradeFormDialog() {
       stopLoss: "",
       takeProfit: "",
       r: "",
-      pnl: "",
+      exits: [{ pnl: "", exit: "" }],
       risk: "",
       notes: "",
       tags: "",
@@ -131,7 +131,6 @@ export function TradeFormDialog() {
       rating: 0,
       timeframe: "",
       confluences: [],
-      exit: "",
       commission: "",
       followedStrategy: true,
       exitDate: "",
@@ -186,7 +185,10 @@ export function TradeFormDialog() {
         stopLoss: String(editing.stopLoss || ""),
         takeProfit: String(editing.takeProfit || ""),
         r: String(editing.r),
-        pnl: String(editing.gross ?? Math.round((editing.pnl + Math.abs(editing.commission ?? 0) - (editing.swap ?? 0)) * 100) / 100),
+        exits:
+          editing.exits && editing.exits.length > 1
+            ? editing.exits.map((x) => ({ pnl: String(x.pnl), exit: x.exit ?? "" }))
+            : [{ pnl: String(editing.gross ?? Math.round((editing.pnl + Math.abs(editing.commission ?? 0) - (editing.swap ?? 0)) * 100) / 100), exit: editing.exit ?? "" }],
         risk: editing.riskPercent ? String(editing.riskPercent) : "",
         notes: editing.notes,
         tags: editing.tags.join(", "),
@@ -195,7 +197,6 @@ export function TradeFormDialog() {
         screenshot: editing.screenshot,
         timeframe: editing.timeframe ?? "",
         confluences: editing.confluences ?? [],
-        exit: editing.exit ?? "",
         commission: editing.commission ? String(editing.commission) : "",
         followedStrategy: editing.followedStrategy ?? true,
         accountId: editing.accountId ?? MAIN,
@@ -244,7 +245,10 @@ export function TradeFormDialog() {
   const num = (v: string) => parseFloat(v.replace(",", ".")) || 0;
   const commission = Math.abs(num(f.commission));
   const swap = num(f.swap);
-  const gross = num(f.pnl);
+  const autoExit = (v: number): ExitType => (v > 0 ? "tp" : v < 0 ? "sl" : "be");
+  const exits = f.exits.map((x) => ({ pnl: num(x.pnl), exit: (x.exit || autoExit(num(x.pnl))) as ExitType }));
+  const gross = Math.round(exits.reduce((a, x) => a + x.pnl, 0) * 100) / 100;
+  const setExit = (i: number, patch: Partial<FormState["exits"][number]>) => setF((st) => ({ ...st, exits: st.exits.map((x, j) => (j === i ? { ...x, ...patch } : x)) }));
   const acc = viaAccount(formTrader, f.accountId);
   const defaultPct = acc.account.riskPercent;
   const riskPct = f.risk.trim() ? Math.abs(num(f.risk)) : defaultPct;
@@ -272,7 +276,8 @@ export function TradeFormDialog() {
       riskPercent: f.risk.trim() ? riskPct : undefined,
       commission: commission || undefined,
       swap: swap || undefined,
-      exit: f.exit || (net > 0 ? "tp" : net < 0 ? "sl" : "be"),
+      exit: exits.length > 1 ? exits[exits.length - 1].exit : f.exits[0].exit || autoExit(net),
+      exits: exits.length > 1 ? exits : undefined,
       timeframe: f.timeframe.trim() || undefined,
       confluences: f.confluences,
       followedStrategy: f.followedStrategy,
@@ -287,8 +292,8 @@ export function TradeFormDialog() {
     };
     if (isOpen) {
       // Position en cours : pas encore de R / P&L
-      const { r: _r, pnl: _p, gross: _g, rating: _rt, exit: _e, commission: _c, swap: _s, ...pos } = input;
-      void [_r, _p, _g, _rt, _e, _c, _s];
+      const { r: _r, pnl: _p, gross: _g, exits: _x, rating: _rt, exit: _e, commission: _c, swap: _s, ...pos } = input;
+      void [_r, _p, _g, _x, _rt, _e, _c, _s];
       if (editingPosition) updatePosition(editingPosition.id, pos);
       else openPosition({ ...pos, analysisId: tradeForm.analysisId });
     } else if (editing) updateTrade(editing.id, input);
@@ -363,28 +368,62 @@ export function TradeFormDialog() {
 
           {!isOpen && (
             <Section title="Résultat" muted>
-              <Field label={`Résultat (${data.currency})`} htmlFor="tf-pnl">
-                <Input
-                  id="tf-pnl"
-                  required
-                  inputMode="decimal"
-                  placeholder="0"
-                  value={f.pnl}
-                  onChange={(e) => set("pnl", e.target.value)}
-                  className={cn("tabular font-medium", gross > 0 && "text-gain", gross < 0 && "text-loss")}
-                />
-              </Field>
-              <Field label="Commissions" htmlFor="tf-com">
-                <MinusInput id="tf-com" value={f.commission} onChange={(v) => set("commission", v)} />
-              </Field>
-              <Field label="Swaps" htmlFor="tf-swap">
-                <Input id="tf-swap" inputMode="decimal" placeholder="0" value={f.swap} onChange={(e) => set("swap", e.target.value)} className="tabular" />
-              </Field>
-              <Computed label="Net P&L" value={money(net, data.currency, { sign: true })} tone={net} />
-              <Computed label="RR" value={risk > 0 ? `${rr > 0 ? "+" : ""}${rr.toFixed(2).replace(".", ",")} R` : "—"} tone={rr} />
-              <Field label="Type de sortie" htmlFor="tf-exit">
-                <Combobox id="tf-exit" creatable={false} value={f.exit} onChange={(v) => set("exit", v as ExitType | "")} placeholder="Auto" options={[{ value: "", label: "Auto" }, ...(Object.keys(EXIT_LABELS) as ExitType[]).map((x) => ({ value: x, label: EXIT_LABELS[x] }))]} />
-              </Field>
+              <div className="grid gap-x-4 gap-y-3.5 sm:col-span-2 sm:grid-cols-2">
+                {f.exits.map((x, i) => {
+                  const multi = f.exits.length > 1;
+                  const v = num(x.pnl);
+                  return (
+                    <Fragment key={i}>
+                      <Field
+                        label={multi ? `Sortie ${i + 1} (${data.currency})` : `Résultat (${data.currency})`}
+                        htmlFor={`tf-pnl-${i}`}
+                        hint={
+                          i === 0 ? (
+                            <button type="button" onClick={() => setF((st) => ({ ...st, exits: [...st.exits, { pnl: "", exit: "" }] }))} className="inline-flex items-center gap-0.5 rounded px-1 font-medium text-foreground/80 hover:bg-white/10 hover:text-foreground" aria-label="Ajouter une sortie">
+                              <Plus className="size-3" /> sortie
+                            </button>
+                          ) : (
+                            <button type="button" onClick={() => setF((st) => ({ ...st, exits: st.exits.filter((_, j) => j !== i) }))} className="rounded p-0.5 text-muted-foreground hover:bg-white/10 hover:text-foreground" aria-label={`Retirer la sortie ${i + 1}`}>
+                              <X className="size-3" />
+                            </button>
+                          )
+                        }
+                      >
+                        <Input
+                          id={`tf-pnl-${i}`}
+                          required
+                          inputMode="decimal"
+                          placeholder="0"
+                          value={x.pnl}
+                          onChange={(e) => setExit(i, { pnl: e.target.value })}
+                          className={cn("tabular font-medium", v > 0 && "text-gain", v < 0 && "text-loss")}
+                        />
+                      </Field>
+                      <Field label={multi ? `Type de sortie ${i + 1}` : "Type de sortie"} htmlFor={`tf-exit-${i}`}>
+                        <Combobox
+                          id={`tf-exit-${i}`}
+                          creatable={false}
+                          value={x.exit}
+                          onChange={(v) => setExit(i, { exit: v as ExitType | "" })}
+                          placeholder={`Auto · ${EXIT_LABELS[autoExit(v)]}`}
+                          options={[{ value: "", label: `Auto · ${EXIT_LABELS[autoExit(v)]}` }, ...(Object.keys(EXIT_LABELS) as ExitType[]).map((e) => ({ value: e, label: EXIT_LABELS[e] }))]}
+                        />
+                      </Field>
+                    </Fragment>
+                  );
+                })}
+                <Field label="Commissions" htmlFor="tf-com">
+                  <MinusInput id="tf-com" value={f.commission} onChange={(v) => set("commission", v)} />
+                </Field>
+                <Field label="Swaps" htmlFor="tf-swap">
+                  <Input id="tf-swap" inputMode="decimal" placeholder="0" value={f.swap} onChange={(e) => set("swap", e.target.value)} className="tabular" />
+                </Field>
+              </div>
+              <div className="flex flex-col justify-end gap-3.5 sm:border-l sm:border-white/10 sm:pl-4">
+                {f.exits.length > 1 && <Computed label="Résultat total" value={money(gross, data.currency, { sign: true })} tone={gross} />}
+                <Computed label="Net P&L" value={money(net, data.currency, { sign: true })} tone={net} />
+                <Computed label="RR" value={risk > 0 ? `${rr > 0 ? "+" : ""}${rr.toFixed(2).replace(".", ",")} R` : "—"} tone={rr} />
+              </div>
             </Section>
           )}
 

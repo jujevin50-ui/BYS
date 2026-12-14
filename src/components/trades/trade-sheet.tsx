@@ -12,7 +12,7 @@ import { StarRating } from "@/components/ui/star-rating";
 import { useTrackRecord } from "@/lib/data/store";
 import { fdate, money, pnlClass, rMultiple } from "@/lib/format";
 import { setupScore } from "@/lib/score";
-import { EXIT_LABELS } from "@/lib/types";
+import { EXIT_LABELS, exitLabel } from "@/lib/types";
 import { ScoreRing } from "./score-ring";
 import { AnalysisTemplate, emptyAnalysis } from "./trade-analysis-dialog";
 import { cn } from "@/lib/utils";
@@ -89,7 +89,7 @@ export function TradeSheet() {
                 <Detail label="Risque">{trade.riskPercent != null ? `${String(trade.riskPercent).replace(".", ",")} %` : "—"}</Detail>
                 <Detail label="Résultat">{trade.gross != null ? money(trade.gross, data.currency, { sign: true }) : "—"}</Detail>
                 <Detail label="Timeframe">{trade.timeframe || "—"}</Detail>
-                <Detail label="Type de sortie">{trade.exit ? EXIT_LABELS[trade.exit] : "—"}</Detail>
+                <Detail label="Type de sortie">{exitLabel(trade)}</Detail>
                 <Detail label="Stratégie">
                   {trade.followedStrategy === false ? <span className="text-loss">Hors plan</span> : <span className="text-gain">Respectée</span>}
                 </Detail>
@@ -99,6 +99,22 @@ export function TradeSheet() {
                   <span className={pnlClass(trade.pnl)}>{money(trade.pnl, data.currency, { sign: true })}</span>
                 </Detail>
               </dl>
+
+              {trade.exits && trade.exits.length > 1 && (
+                <section className="space-y-2">
+                  <h4 className="text-xs font-semibold text-muted-foreground">Sorties</h4>
+                  <ul className="divide-y rounded-lg border">
+                    {trade.exits.map((x, i) => (
+                      <li key={i} className="flex items-center justify-between px-3.5 py-2 text-[13px]">
+                        <span>
+                          <span className="text-muted-foreground">Sortie {i + 1}</span> · {x.exit ? EXIT_LABELS[x.exit] : "—"}
+                        </span>
+                        <span className={cn("tabular font-medium", pnlClass(x.pnl))}>{money(x.pnl, data.currency, { sign: true })}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
 
               {(() => {
                 const sc = setupScore(trade.confluences, data.traders.find((t) => t.id === trade.traderId)!);
