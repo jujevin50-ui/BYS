@@ -1,7 +1,6 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useUI } from "@/components/app/ui-state";
 import { TradeTable } from "@/components/trades/trade-table";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -20,7 +19,6 @@ import { DailyPnlCard, PairPnlCard, SessionPnlCard, WeekdayPnlCard, WinLossDonut
 /** Dashboard : vue binôme ou d'un membre (le seul écran avec un filtre de membre). */
 export function DashboardView({ scope }: { scope?: TraderFilter }) {
   const { trades, prevTrades, all, trader } = useFilteredTrades(scope);
-  const { openNewTrade } = useUI();
   const router = useRouter();
   const { data } = useTrackRecord();
   const showFace = trader === "all";
@@ -31,7 +29,7 @@ export function DashboardView({ scope }: { scope?: TraderFilter }) {
         <EmptyState
           title="Ajoute ton premier trade"
           description="Le dashboard, l'equity curve et les stats se rempliront automatiquement."
-          action={<Button onClick={() => openNewTrade()}>+ Nouveau trade</Button>}
+          action={<Button asChild><a href="/trades">Aller au Trade log</a></Button>}
         />
       </Panel>
     );

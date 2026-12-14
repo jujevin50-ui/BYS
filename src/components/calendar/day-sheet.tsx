@@ -1,11 +1,7 @@
 "use client";
 
-import { parseISO } from "date-fns";
-import { Plus } from "lucide-react";
 import { useMemo } from "react";
-import { useUI } from "@/components/app/ui-state";
 import { TradeTable } from "@/components/trades/trade-table";
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useTrackRecord } from "@/lib/data/store";
@@ -16,7 +12,6 @@ import { cn } from "@/lib/utils";
 
 export function DaySheet({ day, trades, onClose }: { day: string | null; trades: Trade[]; onClose: () => void }) {
   const { data, trader } = useTrackRecord();
-  const { openNewTrade } = useUI();
   const list = useMemo(() => (day ? trades.filter((t) => localDayKey(t.date) === day) : []), [day, trades]);
   const m = useMemo(() => computeMetrics(list), [list]);
 
@@ -48,11 +43,6 @@ export function DaySheet({ day, trades, onClose }: { day: string | null; trades:
               ) : (
                 <EmptyState compact title="Aucun trade ce jour-là" />
               )}
-              <div className="p-4">
-                <Button variant="secondary" className="w-full" onClick={() => openNewTrade(parseISO(day))}>
-                  <Plus /> Ajouter un trade ce jour
-                </Button>
-              </div>
             </SheetBody>
           </>
         )}

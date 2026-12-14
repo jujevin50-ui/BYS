@@ -94,6 +94,7 @@ export function PageHeader({
   subtitle,
   period = true,
   scopeMenu = false,
+  newTrade = false,
   actions,
 }: {
   title: React.ReactNode;
@@ -102,6 +103,8 @@ export function PageHeader({
   period?: boolean;
   /** Filtre binôme / membre : uniquement sur le Dashboard */
   scopeMenu?: boolean;
+  /** Bouton « + Trade » : uniquement dans le Trade log */
+  newTrade?: boolean;
   actions?: React.ReactNode;
 }) {
   return (
@@ -114,7 +117,7 @@ export function PageHeader({
         {actions}
         {period && <PeriodMenu />}
         {scopeMenu && <DashboardScopeMenu />}
-        <NewTradeButton />
+        {newTrade && <NewTradeButton />}
       </div>
     </div>
   );

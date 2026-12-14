@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, FilePlus2, FileSearch, FolderOpen, Plus, Save, Users, X } from "lucide-react";
+import { Activity, FilePlus2, FileSearch, FolderOpen, Save, Users, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, Kbd } from "@/components/ui/command";
@@ -41,9 +41,6 @@ export function CommandPalette() {
                 ))}
               </CommandGroup>
               <CommandGroup heading="Actions">
-                <CommandItem value="nouveau trade ajouter" onSelect={() => run(() => openNewTrade())}>
-                  <Plus /> Nouveau trade <Kbd>N</Kbd>
-                </CommandItem>
                 <CommandItem value="nouvelle analyse fiche setup" onSelect={() => run(() => openAnalysisForm())}>
                   <FileSearch /> Nouvelle analyse <Kbd>A</Kbd>
                 </CommandItem>

@@ -77,7 +77,7 @@ function TradesInner() {
 
   return (
     <>
-      <PageHeader title="Trade log" subtitle={`${data.trades.filter((t) => t.traderId === trader).length} trades au total · ${data.traders.find((t) => t.id === trader)!.name}`} period={false} />
+      <PageHeader title="Trade log" subtitle={`${data.trades.filter((t) => t.traderId === trader).length} trades au total · ${data.traders.find((t) => t.id === trader)!.name}`} period={false} newTrade />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="relative w-full sm:w-64">

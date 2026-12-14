@@ -32,7 +32,7 @@ export function KeyboardShortcuts() {
       if (!mod && !e.altKey && (key === "n" || key === "a") && !isTyping(e.target) && !tradeForm.open && !paletteOpen) {
         if (document.querySelector("[role=dialog]")) return;
         e.preventDefault();
-        if (key === "n") openNewTrade();
+        if (key === "n") { if (location.pathname.startsWith("/trades")) openNewTrade(); }
         else openAnalysisForm();
       }
     };
