@@ -61,18 +61,18 @@
 
   /* Espace d'un trader : le bandeau latéral prend sa teinte */
   [data-trader="a"] {
-    --sidebar: 234 52% 92.5%;
+    --sidebar: 234 75% 88%;
   }
   [data-trader="b"] {
-    --sidebar: 174 36% 90.5%;
+    --sidebar: 172 55% 84%;
   }
   .dark[data-trader="a"],
   [data-trader="a"] .dark {
-    --sidebar: 234 24% 15%;
+    --sidebar: 234 35% 19%;
   }
   .dark[data-trader="b"],
   [data-trader="b"] .dark {
-    --sidebar: 174 22% 12.5%;
+    --sidebar: 172 35% 15%;
   }
 
   * {
