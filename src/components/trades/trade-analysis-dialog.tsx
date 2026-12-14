@@ -99,37 +99,39 @@ function Points({ value, onChange, placeholder }: { value: string[]; onChange: (
   );
 }
 
-function Block({ label, value, onChange }: { label?: string; value: AnalysisBlock; onChange: (b: AnalysisBlock) => void }) {
+function Block({ label, value, onChange, noShots }: { label?: string; value: AnalysisBlock; onChange: (b: AnalysisBlock) => void; noShots?: boolean }) {
   return (
     <div className="space-y-2">
       {label && <Label>{label}</Label>}
       <Points value={value.points} onChange={(points) => onChange({ ...value, points })} />
-      <div className="rounded-lg bg-muted/60 p-3">
-        <p className="mb-2 text-[12px] font-medium italic underline">Screenshot :</p>
-        <ScreenshotDrop value={value.screenshot} onChange={(screenshot) => onChange({ ...value, screenshot })} />
-      </div>
+      {!noShots && (
+        <div className="rounded-lg bg-muted/60 p-3">
+          <p className="mb-2 text-[12px] font-medium italic underline">Screenshot :</p>
+          <ScreenshotDrop value={value.screenshot} onChange={(screenshot) => onChange({ ...value, screenshot })} />
+        </div>
+      )}
     </div>
   );
 }
 
 /** Le modèle à 4 blocs (fondamental, technique, entrée, management), réutilisé par les trades et les fiches du Desk. */
-export function AnalysisTemplate({ value: a, onChange: setA }: { value: TradeAnalysis; onChange: (a: TradeAnalysis) => void }) {
+export function AnalysisTemplate({ value: a, onChange: setA, noShots }: { value: TradeAnalysis; onChange: (a: TradeAnalysis) => void; noShots?: boolean }) {
   const close = a.close ?? { points: [] };
   return (
     <div className="space-y-8">
       {/* Capture principale */}
-      <ScreenshotDrop value={a.cover} onChange={(cover) => setA({ ...a, cover })} />
+      {!noShots && <ScreenshotDrop value={a.cover} onChange={(cover) => setA({ ...a, cover })} />}
 
       <Section title="Technical analysis" tone="violet">
-        <Block label="HTF" value={a.htf} onChange={(htf) => setA({ ...a, htf })} />
+        <Block noShots={noShots} label="HTF" value={a.htf} onChange={(htf) => setA({ ...a, htf })} />
         <div className="border-t pt-3">
-          <Block label="LTF" value={a.ltf} onChange={(ltf) => setA({ ...a, ltf })} />
+          <Block noShots={noShots} label="LTF" value={a.ltf} onChange={(ltf) => setA({ ...a, ltf })} />
         </div>
       </Section>
 
       <div className="grid gap-x-8 gap-y-8 md:grid-cols-2">
         <Section title="Entry" tone="blue">
-          <Block value={a.entry} onChange={(entry) => setA({ ...a, entry })} />
+          <Block noShots={noShots} value={a.entry} onChange={(entry) => setA({ ...a, entry })} />
         </Section>
 
         <Section title="Management" tone="violet">
@@ -152,12 +154,12 @@ export function AnalysisTemplate({ value: a, onChange: setA }: { value: TradeAna
         </Section>
       </div>
 
-      <Section title="Close" tone="blue">
+      {!noShots && <Section title="Close" tone="blue">
         <div className="rounded-lg bg-muted/60 p-3">
           <p className="mb-2 text-[12px] font-medium italic underline">Screenshot :</p>
           <ScreenshotDrop value={close.screenshot} onChange={(screenshot) => setA({ ...a, close: { ...close, screenshot } })} />
         </div>
-      </Section>
+      </Section>}
     </div>
   );
 }

@@ -29,14 +29,14 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
 export function TradeSheet() {
   const { sheetTradeId, closeTradeSheet, openEditTrade } = useUI();
   const { data, updateTrade, deleteTrade } = useTrackRecord();
-  const [zoom, setZoom] = useState(false);
+  const [zoom, setZoom] = useState<{ src: string; label: string } | null>(null);
   const trade = data.trades.find((t) => t.id === sheetTradeId);
   const trader = trade ? data.traders.find((t) => t.id === trade.traderId)! : null;
 
 
   return (
     <Sheet open={!!trade} onOpenChange={(o) => !o && closeTradeSheet()}>
-      <SheetContent aria-describedby={undefined} className="max-w-3xl">
+      <SheetContent aria-describedby={undefined} className="inset-2 w-auto max-w-none">
         {trade && trader && (
           <>
             <SheetHeader>
@@ -81,31 +81,15 @@ export function TradeSheet() {
               </div>
             </SheetHeader>
 
-            <SheetBody>
-              {trade.screenshot ? (
-                <button
-                  onClick={() => setZoom(true)}
-                  className="group relative block w-full overflow-hidden rounded-lg border bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={trade.screenshot} alt={`Capture ${trade.pair}`} className="w-full object-cover" />
-                  <span className="absolute right-2 top-2 rounded-md bg-black/50 p-1.5 text-white opacity-0 backdrop-blur transition-opacity group-hover:opacity-100">
-                    <Maximize2 className="size-3.5" />
-                  </span>
-                </button>
-              ) : (
-                <button
-                  onClick={() => openEditTrade(trade)}
-                  className="flex w-full items-center justify-center rounded-lg border border-dashed py-8 text-[13px] text-muted-foreground transition-colors hover:bg-accent/50"
-                >
-                  Aucune capture · ajouter
-                </button>
-              )}
-
+            <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+              <SheetBody className="lg:border-r">
               <dl className="grid grid-cols-3 gap-x-4 gap-y-3 rounded-lg border bg-card p-3.5">
-                <Detail label="Heure">{fdate(trade.date, "HH:mm")}</Detail>
+                <Detail label="Entrée">{fdate(trade.date, "d MMM · HH:mm")}</Detail>
+                <Detail label="Sortie le">{trade.exitDate ? fdate(trade.exitDate, "d MMM · HH:mm") : "—"}</Detail>
+                <Detail label="Risque">{trade.riskPercent != null ? `${String(trade.riskPercent).replace(".", ",")} %` : "—"}</Detail>
+                <Detail label="Résultat">{trade.gross != null ? money(trade.gross, data.currency, { sign: true }) : "—"}</Detail>
                 <Detail label="Timeframe">{trade.timeframe || "—"}</Detail>
-                <Detail label="Sortie">{trade.exit ? EXIT_LABELS[trade.exit] : "—"}</Detail>
+                <Detail label="Type de sortie">{trade.exit ? EXIT_LABELS[trade.exit] : "—"}</Detail>
                 <Detail label="Stratégie">
                   {trade.followedStrategy === false ? <span className="text-loss">Hors plan</span> : <span className="text-gain">Respectée</span>}
                 </Detail>
@@ -144,6 +128,7 @@ export function TradeSheet() {
                   <NotebookText className="size-4 text-primary" strokeWidth={1.75} /> Analyse du trade
                 </h4>
                 <AnalysisTemplate
+                  noShots
                   value={trade.analysis ?? emptyAnalysis(trade.pair)}
                   onChange={(analysis) => updateTrade(trade.id, { analysis })}
                 />
@@ -161,23 +146,63 @@ export function TradeSheet() {
                   {trade.notes || <span className="text-muted-foreground">Pas de notes.</span>}
                 </p>
               </section>
-            </SheetBody>
+              </SheetBody>
+
+              <SheetBody className="bg-muted/30">
+                {(() => {
+                  const an = trade.analysis;
+                  const shots = [
+                    { label: "Capture du trade", src: trade.screenshot },
+                    { label: "Capture principale", src: an?.cover },
+                    { label: "HTF · contexte", src: an?.htf.screenshot },
+                    { label: "LTF · structure", src: an?.ltf.screenshot },
+                    { label: "Entrée", src: an?.entry.screenshot },
+                    { label: "Clôture", src: an?.close?.screenshot },
+                  ].filter((x): x is { label: string; src: string } => !!x.src);
+                  if (!shots.length)
+                    return (
+                      <button
+                        onClick={() => openEditTrade(trade)}
+                        className="flex h-full min-h-60 w-full items-center justify-center rounded-lg border border-dashed text-[13px] text-muted-foreground transition-colors hover:bg-accent/50"
+                      >
+                        Aucune capture · ajouter
+                      </button>
+                    );
+                  return shots.map((s) => (
+                    <figure key={s.label} className="space-y-2">
+                      <figcaption className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{s.label}</figcaption>
+                      <button
+                        onClick={() => setZoom(s)}
+                        className="group relative block w-full overflow-hidden rounded-lg border bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={s.src} alt={s.label} className="w-full object-contain" />
+                        <span className="absolute right-2 top-2 rounded-md bg-black/50 p-1.5 text-white opacity-0 backdrop-blur transition-opacity group-hover:opacity-100">
+                          <Maximize2 className="size-3.5" />
+                        </span>
+                      </button>
+                    </figure>
+                  ));
+                })()}
+              </SheetBody>
+            </div>
           </>
         )}
       </SheetContent>
 
       {/* Lightbox */}
-      <DialogPrimitive.Root open={zoom} onOpenChange={setZoom}>
+      <DialogPrimitive.Root open={!!zoom} onOpenChange={(o) => !o && setZoom(null)}>
         <DialogPrimitive.Portal>
           <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm data-[state=open]:animate-in data-[state=open]:fade-in-0" />
           <DialogPrimitive.Content
             aria-describedby={undefined}
-            onClick={() => setZoom(false)}
-            className="fixed inset-0 z-[60] flex items-center justify-center p-6 data-[state=open]:animate-in data-[state=open]:zoom-in-95"
+            onClick={() => setZoom(null)}
+            className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-3 p-6 data-[state=open]:animate-in data-[state=open]:zoom-in-95"
           >
             <DialogPrimitive.Title className="sr-only">Capture d'écran</DialogPrimitive.Title>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {trade?.screenshot && <img src={trade.screenshot} alt="" className="max-h-full max-w-full rounded-lg shadow-2xl" />}
+            {zoom && <img src={zoom.src} alt="" className="max-h-[calc(100%-2.5rem)] max-w-full rounded-lg shadow-2xl" />}
+            {zoom && <p className="text-[13px] font-medium text-white">{zoom.label}</p>}
           </DialogPrimitive.Content>
         </DialogPrimitive.Portal>
       </DialogPrimitive.Root>
