@@ -30,7 +30,7 @@ export function emptyAnalysis(pair: string): TradeAnalysis {
 /** Nombre de points remplis (pour afficher l'avancement) */
 export function analysisFilled(a?: TradeAnalysis) {
   if (!a) return 0;
-  const all = [...Object.values(a.fundamental).flat(), ...a.htf.points, ...a.ltf.points, ...a.entry.points, ...a.management];
+  const all = [...a.htf.points, ...a.ltf.points, ...a.entry.points, ...a.management];
   return all.filter((x) => x.trim()).length + [a.htf, a.ltf, a.entry].filter((b) => b.screenshot).length;
 }
 
@@ -116,14 +116,6 @@ function Block({ label, value, onChange }: { label?: string; value: AnalysisBloc
 export function AnalysisTemplate({ value: a, onChange: setA }: { value: TradeAnalysis; onChange: (a: TradeAnalysis) => void }) {
   return (
     <div className="grid gap-x-8 gap-y-8 md:grid-cols-2">
-          <Section title="Fondamentale bias" tone="blue">
-            {Object.entries(a.fundamental).map(([cur, pts], i) => (
-              <div key={cur} className={cn("space-y-1", i > 0 && "border-t pt-3")}>
-                <Label>{cur}</Label>
-                <Points value={pts} onChange={(v) => setA({ ...a, fundamental: { ...a.fundamental, [cur]: v } })} />
-              </div>
-            ))}
-          </Section>
 
           <Section title="Technical analysis" tone="violet">
             <Block label="HTF" value={a.htf} onChange={(htf) => setA({ ...a, htf })} />
@@ -181,7 +173,7 @@ export function TradeAnalysisDialog({ trade, open, onOpenChange }: { trade: Trad
       <DialogContent className="max-w-5xl">
         <DialogHeader>
           <DialogTitle>Analyse · {trade.pair}</DialogTitle>
-          <DialogDescription>Biais fondamental, analyse technique, entrée et gestion du trade.</DialogDescription>
+          <DialogDescription>Analyse technique, entrée et gestion du trade.</DialogDescription>
         </DialogHeader>
 
         <AnalysisTemplate value={a} onChange={setA} />

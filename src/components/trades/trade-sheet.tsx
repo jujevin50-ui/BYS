@@ -156,7 +156,7 @@ export function TradeSheet() {
                 <span className="min-w-0 flex-1">
                   <span className="block text-[13px] font-semibold">Analyse du trade</span>
                   <span className="block text-[12px] text-muted-foreground">
-                    {analysisFilled(trade.analysis) ? `${analysisFilled(trade.analysis)} éléments renseignés` : "Biais fondamental, HTF / LTF, entrée, management"}
+                    {analysisFilled(trade.analysis) ? `${analysisFilled(trade.analysis)} éléments renseignés` : "HTF / LTF, entrée, management"}
                   </span>
                 </span>
                 <span className="text-[12px] font-medium text-primary">{trade.analysis ? "Ouvrir" : "Remplir"}</span>
