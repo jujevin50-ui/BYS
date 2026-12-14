@@ -76,7 +76,7 @@ export function ClosePositionDialog() {
                 autoFocus
                 required
                 inputMode="decimal"
-                placeholder="ex : 420 ou -200"
+                placeholder="0"
                 value={f.pnl}
                 onChange={(e) => setF({ ...f, pnl: e.target.value })}
                 className={cn("tabular text-base font-semibold", gross !== null && gross > 0 && "text-gain", gross !== null && gross < 0 && "text-loss")}
@@ -89,17 +89,17 @@ export function ClosePositionDialog() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="cp-swap">Swaps</Label>
-                <Input id="cp-swap" inputMode="decimal" placeholder="ex : -2" value={f.swap} onChange={(e) => setF({ ...f, swap: e.target.value })} className="tabular" />
+                <Input id="cp-swap" inputMode="decimal" placeholder="0" value={f.swap} onChange={(e) => setF({ ...f, swap: e.target.value })} className="tabular" />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 rounded-md border border-dashed bg-muted/40 p-3 text-[13px]">
+            <div className="grid grid-cols-2 gap-2 rounded-md border bg-muted p-3 text-[13px]">
               <div>
                 <p className="text-[11px] text-muted-foreground">Net P&L</p>
                 <p className={cn("font-semibold tabular", pnl !== null && pnl > 0 && "text-gain", pnl !== null && pnl < 0 && "text-loss")}>{pnl === null ? "—" : money(pnl, data.currency, { sign: true })}</p>
               </div>
               <div>
-                <p className="text-[11px] text-muted-foreground">RR (net ÷ {money(risk, data.currency)})</p>
+                <p className="text-[11px] text-muted-foreground">RR</p>
                 <p className={cn("font-semibold tabular", rr > 0 && "text-gain", rr < 0 && "text-loss")}>{pnl === null || risk <= 0 ? "—" : `${rr > 0 ? "+" : ""}${rr.toFixed(2).replace(".", ",")} R`}</p>
               </div>
             </div>
