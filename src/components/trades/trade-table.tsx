@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { useTrackRecord } from "@/lib/data/store";
 import { fdate, money, pct as fpct, pnlClass, rMultiple } from "@/lib/format";
 import { pnlPercentMap, setupScore } from "@/lib/score";
-import { EXIT_LABELS, type Trade } from "@/lib/types";
+import { EXIT_LABELS, type OpenPosition, type Trade } from "@/lib/types";
 import { ScoreRing } from "./score-ring";
 import { cn } from "@/lib/utils";
 
@@ -50,8 +50,11 @@ export function TradeTable({
   showTrader = false,
   sort,
   onSort,
+  open = [],
 }: {
   trades: Trade[];
+  /** Positions en cours affichées en tête (Trade log) */
+  open?: OpenPosition[];
   compact?: boolean;
   /** Colonne membre : uniquement sur le Dashboard en vue binôme */
   showTrader?: boolean;
@@ -74,7 +77,7 @@ export function TradeTable({
     }
     return { commission, r, net, p, followed };
   }, [trades, pct]);
-  const { openTradeSheet } = useUI();
+  const { openTradeSheet, openEditPosition, setClosingPositionId } = useUI();
   const names = Object.fromEntries(data.traders.map((t) => [t.id, t.name]));
   const td = "whitespace-nowrap px-3";
 
@@ -101,6 +104,42 @@ export function TradeTable({
           </tr>
         </thead>
         <tbody>
+          {full && open.map((t) => {
+            const sc = setupScore(t.confluences, traders[t.traderId]);
+            return (
+              <tr
+                key={t.id}
+                onClick={() => openEditPosition(t)}
+                className="cursor-default border-b border-border/60 bg-gain/[0.04] transition-colors hover:bg-accent/40"
+              >
+                <td className={cn(td, "py-3 pl-4 tabular text-muted-foreground")}>{fdate(t.date, "d MMM yy · HH:mm")}</td>
+                {showTrader && <td className={td}>{names[t.traderId]}</td>}
+                <td className="px-3 font-medium">{t.pair}</td>
+                <td className="px-3"><Badge variant={t.direction}>{t.direction === "long" ? "Long" : "Short"}</Badge></td>
+                <td className={cn(td, "hidden text-muted-foreground lg:table-cell")}>{t.setup}</td>
+                <td className="px-3 text-muted-foreground">{sc.picked.length ? `${sc.picked.length} conf.` : "—"}</td>
+                <td className={cn(td, "text-right")}><ScoreRing score={sc.score} ratio={sc.ratio} className="justify-end" /></td>
+                <td className={cn(td, "text-muted-foreground")}>{t.timeframe || "—"}</td>
+                <td className={td}>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-gain/10 px-2 py-0.5 text-[11px] font-medium text-gain">
+                    <span className="size-1.5 animate-pulse rounded-full bg-gain" />En cours
+                  </span>
+                </td>
+                <td className={td} />
+                <td className={td} />
+                <td className={cn(td, "text-right")} colSpan={3}>
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); setClosingPositionId(t.id); }}
+                    className="rounded-md bg-foreground px-2.5 py-1 text-[12px] font-medium text-background hover:opacity-90"
+                  >
+                    Clôturer
+                  </button>
+                </td>
+                <td className="hidden sm:table-cell" />
+              </tr>
+            );
+          })}
           {trades.map((t) => {
             const trader = traders[t.traderId];
             const sc = setupScore(t.confluences, trader);

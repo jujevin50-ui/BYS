@@ -65,6 +65,10 @@ function TradesInner() {
     return list.sort((a, b) => mul * (sort.key === "date" ? a.date.localeCompare(b.date) : a[sort.key] - b[sort.key]));
   }, [trades, q, pairs, setups, results, sort]);
 
+  const openPos = useMemo(
+    () => data.openPositions.filter((p) => p.traderId === trader).sort((a, b) => b.date.localeCompare(a.date)),
+    [data.openPositions, trader],
+  );
   const m = useMemo(() => computeMetrics(filtered), [filtered]);
   const activeFilters = pairs.length + setups.length + results.length + (q ? 1 : 0);
 
@@ -129,7 +133,7 @@ function TradesInner() {
             </span>
           </div>
         )}
-        {filtered.length === 0 ? (
+        {filtered.length === 0 && openPos.length === 0 ? (
           data.trades.length === 0 ? (
             <EmptyState
               title="Aucun trade pour l'instant"
@@ -141,7 +145,7 @@ function TradesInner() {
           )
         ) : (
           <>
-            <TradeTable trades={filtered.slice(0, limit)} sort={sort} onSort={onSort} />
+            <TradeTable trades={filtered.slice(0, limit)} open={openPos} sort={sort} onSort={onSort} />
             {filtered.length > limit && (
               <div className="flex justify-center border-t p-3">
                 <Button variant="ghost" size="sm" onClick={() => setLimit((l) => l + PAGE)}>
