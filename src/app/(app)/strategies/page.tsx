@@ -1,10 +1,10 @@
 "use client";
 
-import { Download, FileText, Paperclip, Trash2 } from "lucide-react";
+import { Download, FileText, Maximize2, Paperclip, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/app/page-header";
-import { DocViewer } from "@/components/strategy/doc-viewer";
+import { DocPreview, DocViewer } from "@/components/strategy/doc-viewer";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/input";
@@ -62,7 +62,7 @@ export default function StrategiesPage() {
   return (
     <>
       <PageHeader title="Stratégie" subtitle={trader.name} period={false} />
-      <div className="mx-auto max-w-3xl space-y-4">
+      <div className="mx-auto max-w-5xl space-y-4">
         <Card className="p-0">
           <Textarea
             aria-label="Ma stratégie"
@@ -104,29 +104,35 @@ export default function StrategiesPage() {
             />
           </div>
           {docs.length ? (
-            <ul className="divide-y">
+            <div className="space-y-4">
               {docs.map((d) => (
-                <li key={d.id} className="flex items-center gap-3 py-2">
-                  <FileText className="size-5 shrink-0 text-primary" strokeWidth={1.75} />
-                  <button onClick={() => setViewing(d)} className="min-w-0 flex-1 truncate text-left text-[13px] font-medium hover:underline">
-                    {d.name}
-                  </button>
-                  <span className="shrink-0 text-[11px] text-muted-foreground tabular">
-                    {size(d.size)} · {fdate(d.addedAt, "d MMM yyyy")}
-                  </span>
-                  <a href={d.dataUrl} download={d.name} aria-label={`Télécharger ${d.name}`} className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground">
-                    <Download className="size-4" strokeWidth={1.75} />
-                  </a>
-                  <button
-                    aria-label={`Supprimer ${d.name}`}
-                    onClick={() => confirm(`Supprimer ${d.name} ?`) && updateTrader(trader.id, { strategyDocs: docs.filter((x) => x.id !== d.id) })}
-                    className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-loss"
-                  >
-                    <Trash2 className="size-4" strokeWidth={1.75} />
-                  </button>
-                </li>
+                <div key={d.id} className="overflow-hidden rounded-lg border">
+                  <div className="flex items-center gap-3 border-b bg-card px-3 py-2">
+                    <FileText className="size-4 shrink-0 text-primary" strokeWidth={1.75} />
+                    <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{d.name}</span>
+                    <span className="hidden shrink-0 text-[11px] text-muted-foreground tabular sm:inline">
+                      {size(d.size)} · {fdate(d.addedAt, "d MMM yyyy")}
+                    </span>
+                    <button aria-label={`Agrandir ${d.name}`} onClick={() => setViewing(d)} className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground">
+                      <Maximize2 className="size-4" strokeWidth={1.75} />
+                    </button>
+                    <a href={d.dataUrl} download={d.name} aria-label={`Télécharger ${d.name}`} className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground">
+                      <Download className="size-4" strokeWidth={1.75} />
+                    </a>
+                    <button
+                      aria-label={`Supprimer ${d.name}`}
+                      onClick={() => confirm(`Supprimer ${d.name} ?`) && updateTrader(trader.id, { strategyDocs: docs.filter((x) => x.id !== d.id) })}
+                      className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-loss"
+                    >
+                      <Trash2 className="size-4" strokeWidth={1.75} />
+                    </button>
+                  </div>
+                  <div className="h-[75vh]">
+                    <DocPreview doc={d} />
+                  </div>
+                </div>
               ))}
-            </ul>
+            </div>
           ) : (
             <p className="rounded-lg border border-dashed py-8 text-center text-[13px] text-muted-foreground">
               Glisse tes PDF ou documents ici, ou clique sur « Importer ».
