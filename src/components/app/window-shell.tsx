@@ -21,8 +21,8 @@ export function WindowShell({ children }: { children: React.ReactNode }) {
   }, [pathname]);
   return (
     <UIStateProvider>
-      <div className="h-dvh p-0 lg:p-3">
-        <div className="flex h-full flex-col overflow-hidden bg-window lg:rounded-[14px] lg:border lg:shadow-window">
+      <div className="h-dvh">
+        <div className="flex h-full flex-col overflow-hidden bg-window">
           <MobileTopBar />
           <MobileNav />
           <div className="flex min-h-0 flex-1">
