@@ -84,16 +84,16 @@ export function AnalysisCard({ analysis: a }: { analysis: Analysis }) {
             {a.timeframe && <Badge variant="outline">{a.timeframe}</Badge>}
           </div>
           <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-            <TraderAvatar trader={author} size={16} />
-            {author.name}
-            {a.strategy && <> · {a.strategy}</>}
-            <span className="text-muted-foreground/60">· {formatDistanceToNowStrict(parseISO(a.createdAt), { locale: fr, addSuffix: true })}</span>
+            {a.strategy && <>{a.strategy} · </>}
+            <span className="text-muted-foreground/60">{formatDistanceToNowStrict(parseISO(a.createdAt), { locale: fr, addSuffix: true })}</span>
           </p>
         </div>
         <div className="flex items-center gap-1">
+          {(expired || a.status !== "watching") && (
           <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", expired ? "bg-amber-500/15 text-amber-600 dark:text-amber-400" : STATUS_STYLE[a.status])}>
             {expired ? "Expirée" : ANALYSIS_STATUS_LABELS[a.status]}
           </span>
+          )}
           {mine && (
           <DropdownMenu>
             <DropdownMenuTrigger aria-label="Options" className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground">
