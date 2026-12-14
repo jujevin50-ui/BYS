@@ -11,11 +11,13 @@ import { KeyboardShortcuts } from "./shortcuts";
 import { MobileNav, Sidebar } from "./sidebar";
 import { MobileTopBar } from "./file-bar";
 import { UIStateProvider } from "./ui-state";
+import { useTrackRecord } from "@/lib/data/store";
 
 /** Coquille de l'app : sidebar translucide + contenu. */
 export function WindowShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const mainRef = useRef<HTMLElement>(null);
+  const { trader } = useTrackRecord();
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 });
   }, [pathname]);
@@ -28,7 +30,7 @@ export function WindowShell({ children }: { children: React.ReactNode }) {
           <div className="flex min-h-0 flex-1">
             <Sidebar />
             <main ref={mainRef} className="min-w-0 flex-1 overflow-y-auto bg-background scrollbar-thin">
-              <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">{children}</div>
+              <div key={`${pathname}:${trader}`} className="page-enter mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">{children}</div>
             </main>
           </div>
         </div>

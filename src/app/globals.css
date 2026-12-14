@@ -95,7 +95,12 @@
 @layer utilities {
   /* Bandeau latéral : noir, dégradé à la couleur du trader actif */
   .sidebar-shell {
-    --sidebar-tint: var(--trader-a);
+    /* Teinte animée (propriétés enregistrées → transition fluide au changement de trader) */
+    --st-h: 258;
+    --st-s: 85%;
+    --st-l: 74%;
+    --sidebar-tint: var(--st-h) var(--st-s) var(--st-l);
+    transition: --st-h 0.7s cubic-bezier(0.22, 1, 0.36, 1), --st-s 0.7s ease, --st-l 0.7s ease;
     background:
       radial-gradient(120% 55% at 0% 0%, hsl(var(--sidebar-tint) / 0.55) 0%, transparent 70%),
       linear-gradient(180deg, hsl(var(--sidebar-tint) / 0.22) 0%, hsl(228 18% 6%) 55%),
@@ -103,7 +108,23 @@
     border-color: hsl(0 0% 100% / 0.06);
   }
   [data-trader="b"] .sidebar-shell {
-    --sidebar-tint: var(--trader-b);
+    --st-h: 186;
+    --st-s: 65%;
+    --st-l: 52%;
+  }
+
+  /* Apparition des pages (changement de menu ou de trader) */
+  .page-enter {
+    animation: page-enter 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .nav-pop {
+    animation: nav-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .page-enter,
+    .nav-pop {
+      animation: none;
+    }
   }
 
   .tabular {
@@ -161,5 +182,41 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@property --st-h {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 258;
+}
+@property --st-s {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 85%;
+}
+@property --st-l {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 74%;
+}
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes nav-pop {
+  0% {
+    transform: scale(0.7) rotate(-8deg);
+  }
+  100% {
+    transform: none;
   }
 }

@@ -14,13 +14,14 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
       href={item.href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex h-8 items-center gap-2.5 rounded-md px-2 text-[13.5px] font-medium transition-colors duration-150",
+        "group relative flex h-8 items-center gap-2.5 rounded-md px-2 text-[13.5px] font-medium transition-all duration-200 ease-out active:scale-[0.97]",
+        "before:absolute before:left-0 before:top-1/2 before:h-4 before:w-[3px] before:-translate-x-[2px] before:-translate-y-1/2 before:rounded-full before:bg-[hsl(var(--sidebar-tint))] before:transition-transform before:duration-300 before:ease-out",
         active
-          ? "bg-white/[0.14] text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]"
-          : "text-white hover:bg-white/[0.07]",
+          ? "bg-white/[0.14] text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] before:scale-y-100"
+          : "text-white before:scale-y-0 hover:translate-x-0.5 hover:bg-white/[0.07]",
       )}
     >
-      <Icon className={cn("size-4", active ? "text-[hsl(var(--sidebar-tint))]" : "text-white")} strokeWidth={2} />
+      <Icon key={active ? "on" : "off"} className={cn("size-4 transition-colors duration-300", active ? "nav-pop text-[hsl(var(--sidebar-tint))]" : "text-white")} strokeWidth={2} />
       <span className="truncate">{item.label}</span>
     </Link>
   );
