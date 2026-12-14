@@ -51,6 +51,9 @@ export function AnalysisCard({ analysis: a }: { analysis: Analysis }) {
         takeProfit: a.takeProfit ?? 0,
         notes: a.context,
         screenshot: a.screenshot,
+        timeframe: a.timeframe || undefined,
+        // les confluences de la fiche qui existent dans les paramètres du trader sont pré-cochées
+        confluences: author.confluences.filter((c) => a.confluences.includes(c.label)).map((c) => c.id),
       },
     });
 

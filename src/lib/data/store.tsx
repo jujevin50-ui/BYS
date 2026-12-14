@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import type { AnalysisInput, AnalysisStatus, OpenPositionInput, PeriodFilter, ReviewInput, StrategyInput, TradeInput, Trader, TraderFilter, TraderId, TrackRecord } from "@/lib/types";
+import type { AnalysisInput, ExitType, AnalysisStatus, OpenPositionInput, PeriodFilter, ReviewInput, StrategyInput, TradeInput, Trader, TraderFilter, TraderId, TrackRecord } from "@/lib/types";
 import type { TrackRecordRepository } from "./repository";
 import { FileRepository, MemoryRepository, downloadJson, supportsFileSystemAccess } from "./file-repository";
 import { createEmptyTrackRecord } from "./schema";
@@ -47,7 +47,7 @@ interface StoreValue {
   /* Desk : positions en cours et analyses */
   openPosition: (p: OpenPositionInput) => void;
   updatePosition: (id: string, patch: Partial<OpenPositionInput>) => void;
-  closePosition: (id: string, result: { r: number; pnl: number; notes?: string; rating?: number }) => void;
+  closePosition: (id: string, result: { r: number; pnl: number; notes?: string; rating?: number; exitType?: ExitType; commission?: number }) => void;
   deletePosition: (id: string) => void;
   upsertAnalysis: (a: AnalysisInput, id?: string) => void;
   setAnalysisStatus: (id: string, status: AnalysisStatus) => void;

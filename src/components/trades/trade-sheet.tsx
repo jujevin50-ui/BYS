@@ -10,8 +10,10 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { StarRating } from "@/components/ui/star-rating";
 import { useTrackRecord } from "@/lib/data/store";
-import { fdate, money, pnlClass, price, rMultiple } from "@/lib/format";
-import { SESSION_LABELS } from "@/lib/types";
+import { fdate, money, pnlClass, rMultiple } from "@/lib/format";
+import { setupScore } from "@/lib/score";
+import { EXIT_LABELS, SESSION_LABELS } from "@/lib/types";
+import { ScoreRing } from "./score-ring";
 import { cn } from "@/lib/utils";
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
@@ -107,13 +109,42 @@ export function TradeSheet() {
               )}
 
               <dl className="grid grid-cols-3 gap-x-4 gap-y-3 rounded-lg border bg-card p-3.5">
-                <Detail label="Entrée">{trade.entry ? price(trade.entry) : "—"}</Detail>
-                <Detail label="Stop loss">{trade.stopLoss ? price(trade.stopLoss) : "—"}</Detail>
-                <Detail label="Take profit">{trade.takeProfit ? price(trade.takeProfit) : "—"}</Detail>
                 <Detail label="Setup">{trade.setup || "—"}</Detail>
                 <Detail label="Session">{SESSION_LABELS[trade.session]}</Detail>
                 <Detail label="Heure">{fdate(trade.date, "HH:mm")}</Detail>
+                <Detail label="Timeframe">{trade.timeframe || "—"}</Detail>
+                <Detail label="Sortie">{trade.exit ? EXIT_LABELS[trade.exit] : "—"}</Detail>
+                <Detail label="Stratégie">
+                  {trade.followedStrategy === false ? <span className="text-loss">Hors plan</span> : <span className="text-gain">Respectée</span>}
+                </Detail>
+                <Detail label="Commission">{trade.commission ? money(-trade.commission, data.currency) : "—"}</Detail>
+                <Detail label="Net P&L">
+                  <span className={pnlClass(trade.pnl)}>{money(trade.pnl, data.currency, { sign: true })}</span>
+                </Detail>
               </dl>
+
+              {(() => {
+                const sc = setupScore(trade.confluences, data.traders.find((t) => t.id === trade.traderId)!);
+                return (
+                  <section className="space-y-2">
+                    <h4 className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+                      Confluences <ScoreRing score={sc.score} ratio={sc.ratio} className="text-foreground" />
+                      <span className="font-normal tabular">/ {sc.max}</span>
+                    </h4>
+                    {sc.picked.length ? (
+                      <div className="flex flex-wrap gap-1">
+                        {sc.picked.map((c) => (
+                          <span key={c.id} className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] text-primary">
+                            ✓ {c.label} <span className="tabular opacity-70">{c.points > 0 ? `+${c.points}` : c.points}</span>
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-[12px] text-muted-foreground">Aucune confluence cochée.</p>
+                    )}
+                  </section>
+                );
+              })()}
 
               <section className="space-y-2">
                 <h4 className="text-xs font-semibold text-muted-foreground">Note d'exécution</h4>

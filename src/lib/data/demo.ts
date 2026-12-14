@@ -90,6 +90,13 @@ export function createDemoTrackRecord(): TrackRecord {
 
   data.traders[0].account = { broker: "IC Markets", type: "live", initialBalance: 15_000, riskPercent: 1, startDate: format(subDays(new Date(), 170), "yyyy-MM-dd") };
   data.traders[1].account = { broker: "FTMO", type: "prop", initialBalance: 25_000, riskPercent: 0.75, startDate: format(subDays(new Date(), 170), "yyyy-MM-dd") };
+  data.traders[1].confluences = [
+    { id: "c_b1", label: "Order block HTF", points: 2 },
+    { id: "c_b2", label: "Fair value gap", points: 1 },
+    { id: "c_b3", label: "Sweep de liquidité", points: 2 },
+    { id: "c_b4", label: "Killzone", points: 1 },
+    { id: "c_b5", label: "Contre-tendance", points: -1 },
+  ];
   data.traders[1].rules = ["Risque ≤ 0,75 % par trade", "Daily loss < 4 %", "Pas de trade pendant les news rouges", "Journal rempli le soir même"];
   data.strategies = (["a", "b"] as TraderId[]).flatMap((id) =>
     profiles[id].setups.map((name) => makeStrategy(id, name, { ...STRATEGY_INFO[name], pairs: profiles[id].pairs.slice(0, 3) })),
@@ -118,6 +125,12 @@ export function createDemoTrackRecord(): TrackRecord {
         const r = be ? 0 : win ? +(p.avgWinR * (0.5 + rnd())).toFixed(2) : -+(0.7 + rnd() * 0.3).toFixed(2);
         const risk = p.riskUsd * (0.8 + rnd() * 0.4);
         const pnl = Math.round(r * risk * 100) / 100;
+        const commission = Math.round((3 + rnd() * 9) * 100) / 100;
+        // Plus de confluences sur les gagnants : le score du setup a du sens
+        const conf = data.traders.find((t) => t.id === traderId)!.confluences.filter((c) =>
+          c.points < 0 ? rnd() < (win ? 0.1 : 0.35) : rnd() < (win ? 0.7 : 0.4),
+        );
+        const followedStrategy = rnd() < (win ? 0.92 : 0.7);
 
         const base = BASE_PRICE[pair] ?? 1;
         const entry = base * (1 + (rnd() - 0.5) * 0.04);
@@ -139,6 +152,11 @@ export function createDemoTrackRecord(): TrackRecord {
           takeProfit: +(entry + sign * tpDist).toFixed(digits),
           r,
           pnl,
+          commission,
+          timeframe: pick(["M5", "M15", "M15", "H1"]),
+          confluences: conf.map((c) => c.id),
+          exit: be ? "be" : win ? (rnd() < 0.75 ? "tp" : pick(["manual", "partial"] as const)) : rnd() < 0.85 ? "sl" : "manual",
+          followedStrategy,
           notes: r > 0 ? pick(NOTES_WIN) : r < 0 ? pick(NOTES_LOSS) : "Sortie au break-even.",
           rating: Math.max(1, Math.min(5, Math.round(r > 0 ? 3.5 + rnd() * 1.5 : 1.5 + rnd() * 2.5))),
           tags: rnd() > 0.6 ? [pick(["A+", "FOMO", "patience", "trend", "contre-tendance", "news"])] : [],

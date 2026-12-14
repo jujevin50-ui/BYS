@@ -1,16 +1,10 @@
 "use client";
 
-import { endOfMonth, startOfMonth } from "date-fns";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useMemo } from "react";
-import { useTrackRecord } from "@/lib/data/store";
-import { money, pnlClass } from "@/lib/format";
-import { inRange } from "@/lib/periods";
 import { cn } from "@/lib/utils";
 import { SidebarFileHeader } from "./file-bar";
 import { ALL_NAV, JOURNAL_NAV, MAIN_NAV, MANAGE_NAV, SETTINGS_NAV, type NavItem } from "./nav";
-import { TraderAvatar } from "./trader-avatar";
 import { TraderSwitcher, TraderSwitcherCompact } from "./trader-switcher";
 
 function NavLink({ item, active }: { item: NavItem; active: boolean }) {
@@ -45,18 +39,6 @@ const isActive = (pathname: string, href: string) => pathname === href || pathna
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { data, trader } = useTrackRecord();
-
-  const monthPnl = useMemo(() => {
-    const now = new Date();
-    const range = { from: startOfMonth(now), to: endOfMonth(now) };
-    const res = { a: 0, b: 0 };
-    for (const t of data.trades) if (inRange(t.date, range)) res[t.traderId] += t.pnl;
-    return res;
-  }, [data.trades]);
-
-  const shown = data.traders.filter((t) => t.id === trader);
-
   return (
     <aside className="vibrancy hidden w-[216px] shrink-0 flex-col border-r md:flex">
       <SidebarFileHeader />
@@ -81,25 +63,6 @@ export function Sidebar() {
           <NavLink item={SETTINGS_NAV} active={isActive(pathname, SETTINGS_NAV.href)} />
         </Section>
       </nav>
-
-      <div className="space-y-1 border-t p-2.5">
-        <p className="px-2 pb-1 text-[11px] font-semibold text-muted-foreground/80">Ce mois-ci</p>
-        {shown.map((t) => (
-          <Link
-            key={t.id}
-            href="/account"
-            className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 transition-colors hover:bg-black/[0.04] dark:hover:bg-white/5"
-          >
-            <TraderAvatar trader={t} size={26} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[12px] font-medium">{t.name}</p>
-              <p className={cn("tabular text-[12px] font-semibold", pnlClass(monthPnl[t.id]))}>
-                {money(monthPnl[t.id], data.currency, { sign: true })}
-              </p>
-            </div>
-          </Link>
-        ))}
-      </div>
     </aside>
   );
 }

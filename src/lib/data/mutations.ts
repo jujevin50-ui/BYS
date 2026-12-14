@@ -13,8 +13,7 @@ import type {
   TradeInput,
   TrackRecord,
   Trader,
-  TraderId,
-} from "@/lib/types";
+  TraderId, ExitType } from "@/lib/types";
 import { uid } from "@/lib/utils";
 import { makeStrategy } from "./schema";
 
@@ -126,7 +125,7 @@ export function updatePosition(d: TrackRecord, id: string, patch: Partial<OpenPo
 export function closePosition(
   d: TrackRecord,
   id: string,
-  result: { r: number; pnl: number; notes?: string; rating?: number; exit?: number },
+  result: { r: number; pnl: number; notes?: string; rating?: number; exitType?: ExitType; commission?: number },
 ): TrackRecord {
   const pos = d.openPositions.find((p) => p.id === id);
   if (!pos) return d;
@@ -138,6 +137,8 @@ export function closePosition(
     r: result.r,
     pnl: result.pnl,
     rating: result.rating,
+    exit: result.exitType,
+    commission: result.commission,
     notes: result.notes ?? pos.notes,
     updatedAt: now,
   };

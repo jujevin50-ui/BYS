@@ -200,7 +200,7 @@ export function AnalysisFormDialog() {
               <ListEditor
                 value={f.confluences}
                 onChange={(confluences) => setF({ ...f, confluences })}
-                suggestions={strategy?.checklist}
+                suggestions={[...owner.confluences.map((c) => c.label), ...(strategy?.checklist ?? [])]}
                 placeholder="+ confluence"
               />
             </Field>

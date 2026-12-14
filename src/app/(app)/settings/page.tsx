@@ -11,6 +11,7 @@ import { Kbd } from "@/components/ui/command";
 import { Input } from "@/components/ui/input";
 import { ListEditor } from "@/components/ui/list-editor";
 import { Segmented } from "@/components/ui/segmented";
+import { ConfluenceEditor } from "@/components/settings/confluence-editor";
 import { SettingsGroup, SettingsRow } from "@/components/ui/settings-group";
 import { downloadJson } from "@/lib/data/file-repository";
 import { useTrackRecord } from "@/lib/data/store";
@@ -55,6 +56,9 @@ function TraderSettings({ trader }: { trader: Trader }) {
       </SettingsRow>
       <SettingsRow label="Règles personnelles" hint="Cochées une à une dans chaque bilan" stacked>
         <ListEditor variant="rows" value={trader.rules} onChange={(rules) => updateTrader(trader.id, { rules })} placeholder="Ajouter une règle…" />
+      </SettingsRow>
+      <SettingsRow label="Confluences" hint="Cochées sur chaque trade ; leurs points font le score du setup" stacked>
+        <ConfluenceEditor value={trader.confluences} onChange={(confluences) => updateTrader(trader.id, { confluences })} />
       </SettingsRow>
     </SettingsGroup>
   );

@@ -1,5 +1,5 @@
 import { format } from "date-fns";
-import type { Analysis, OpenPosition, Review, Strategy, Trade, TrackRecord, Trader, TraderAccount, TraderId } from "@/lib/types";
+import type { Analysis, Confluence, OpenPosition, Review, Strategy, Trade, TrackRecord, Trader, TraderAccount, TraderId } from "@/lib/types";
 import { uid } from "@/lib/utils";
 
 export const DEFAULT_PAIRS = [
@@ -26,6 +26,19 @@ export const DEFAULT_RULES = [
   "Max 3 trades / jour",
 ];
 
+export const DEFAULT_CONFLUENCES: Omit<Confluence, "id">[] = [
+  { label: "Tendance HTF alignée", points: 2 },
+  { label: "Zone clé (S/R, OB)", points: 2 },
+  { label: "Prise de liquidité", points: 1 },
+  { label: "Structure LTF cassée", points: 1 },
+  { label: "Session favorable", points: 1 },
+  { label: "R:R ≥ 2", points: 1 },
+];
+
+export function defaultConfluences(): Confluence[] {
+  return DEFAULT_CONFLUENCES.map((c) => ({ ...c, id: uid("c") }));
+}
+
 export function defaultAccount(): TraderAccount {
   return { broker: "", type: "live", initialBalance: 10_000, riskPercent: 1, startDate: format(new Date(), "yyyy-MM-dd") };
 }
@@ -50,11 +63,11 @@ export function makeStrategy(traderId: TraderId, name: string, extra?: Partial<S
 export function createEmptyTrackRecord(nameA: string, nameB: string, name = "Track Record"): TrackRecord {
   const now = new Date().toISOString();
   const traders: [Trader, Trader] = [
-    { id: "a", name: nameA.trim() || "Trader 1", color: "amber", account: defaultAccount(), rules: [...DEFAULT_RULES] },
-    { id: "b", name: nameB.trim() || "Trader 2", color: "blue", account: defaultAccount(), rules: [...DEFAULT_RULES] },
+    { id: "a", name: nameA.trim() || "Trader 1", color: "amber", account: defaultAccount(), rules: [...DEFAULT_RULES], confluences: defaultConfluences() },
+    { id: "b", name: nameB.trim() || "Trader 2", color: "blue", account: defaultAccount(), rules: [...DEFAULT_RULES], confluences: defaultConfluences() },
   ];
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     name,
     currency: "USD",
     createdAt: now,
@@ -113,6 +126,8 @@ export function parseTrackRecord(raw: unknown): TrackRecord {
       color: id === "a" ? "amber" : "blue",
       account: { ...defaultAccount(), ...(t.account ?? {}) },
       rules: Array.isArray(t.rules) ? t.rules : [...legacyRules],
+      // v3 → v4 : confluences notées par trader
+      confluences: Array.isArray(t.confluences) ? t.confluences : defaultConfluences(),
     } satisfies Trader;
   }) as [Trader, Trader];
 
@@ -142,7 +157,7 @@ export function parseTrackRecord(raw: unknown): TrackRecord {
     : [];
 
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     name: r.name ?? "Track Record",
     currency: r.currency ?? "USD",
     createdAt: r.createdAt ?? now,

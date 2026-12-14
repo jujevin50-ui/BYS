@@ -6,12 +6,13 @@ import { useUI } from "@/components/app/ui-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input, Textarea } from "@/components/ui/input";
+import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { StarRating } from "@/components/ui/star-rating";
 import { riskAmount } from "@/lib/account";
 import { useTrackRecord } from "@/lib/data/store";
 import { money, num, pnlClass, price } from "@/lib/format";
+import { EXIT_LABELS, type ExitType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const parse = (v: string) => {
@@ -24,10 +25,10 @@ export function ClosePositionDialog() {
   const { closingPositionId, setClosingPositionId } = useUI();
   const { data, closePosition } = useTrackRecord();
   const pos = data.openPositions.find((p) => p.id === closingPositionId);
-  const [f, setF] = useState({ exit: "", r: "", pnl: "", notes: "", rating: 0 });
+  const [f, setF] = useState({ exit: "", r: "", pnl: "", commission: "", exitType: "" as ExitType | "", notes: "", rating: 0 });
 
   useEffect(() => {
-    if (pos) setF({ exit: "", r: "", pnl: "", notes: pos.notes, rating: 0 });
+    if (pos) setF({ exit: "", r: "", pnl: "", commission: "", exitType: "", notes: pos.notes, rating: 0 });
   }, [pos?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const trader = pos ? data.traders.find((t) => t.id === pos.traderId)! : null;
@@ -42,11 +43,23 @@ export function ClosePositionDialog() {
 
   const r = parse(f.r) ?? autoR ?? 0;
   const pnl = parse(f.pnl) ?? Math.round(r * oneR * 100) / 100;
+  const commission = Math.abs(parse(f.commission) ?? 0);
+  // Type de sortie deviné depuis le prix (modifiable)
+  const autoExit: ExitType | "" = useMemo(() => {
+    const exit = parse(f.exit);
+    if (!pos || exit === null) return "";
+    const near = (a: number, b: number) => b > 0 && Math.abs(a - b) <= Math.abs(pos.entry - pos.stopLoss) * 0.05;
+    if (pos.takeProfit && near(exit, pos.takeProfit)) return "tp";
+    if (pos.stopLoss && near(exit, pos.stopLoss)) return "sl";
+    if (pos.entry && near(exit, pos.entry)) return "be";
+    return "manual";
+  }, [f.exit, pos]);
+  const exitType = f.exitType || autoExit;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!pos) return;
-    closePosition(pos.id, { r, pnl, notes: f.notes.trim(), rating: f.rating || undefined });
+    closePosition(pos.id, { r, pnl, notes: f.notes.trim(), rating: f.rating || undefined, exitType: exitType || undefined, commission: commission || undefined });
     setClosingPositionId(null);
   };
 
@@ -90,7 +103,7 @@ export function ClosePositionDialog() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="cp-pnl">P&L</Label>
+                <Label htmlFor="cp-pnl">Net P&L</Label>
                 <Input
                   id="cp-pnl"
                   inputMode="decimal"
@@ -101,8 +114,25 @@ export function ClosePositionDialog() {
                 />
               </div>
             </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="cp-type">Sortie</Label>
+                <NativeSelect id="cp-type" value={exitType} onChange={(e) => setF({ ...f, exitType: e.target.value as ExitType | "" })}>
+                  <option value="">—</option>
+                  {(Object.keys(EXIT_LABELS) as ExitType[]).map((x) => (
+                    <option key={x} value={x}>
+                      {EXIT_LABELS[x]}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="cp-com">Commission</Label>
+                <Input id="cp-com" inputMode="decimal" placeholder="ex : 7" value={f.commission} onChange={(e) => setF({ ...f, commission: e.target.value })} className="tabular" />
+              </div>
+            </div>
             <p className="-mt-2 text-[11px] text-muted-foreground">
-              1R ≈ {money(oneR, data.currency)} selon le compte de {trader.name}. Résultat retenu :{" "}
+              1R ≈ {money(oneR, data.currency)} selon le compte de {trader.name}. Net retenu :{" "}
               <span className={cn("tabular font-semibold", pnlClass(pnl))}>
                 {r >= 0 ? "+" : ""}
                 {r}R · {money(pnl, data.currency, { sign: true })}

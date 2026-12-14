@@ -27,7 +27,27 @@ export interface Trader {
   account: TraderAccount;
   /** Règles personnelles, cochées dans les bilans */
   rules: string[];
+  /** Confluences du trader : cochées sur chaque trade, leurs points font le score du setup */
+  confluences: Confluence[];
 }
+
+/** Une confluence (raison d'entrer) et son poids dans le score du setup */
+export interface Confluence {
+  id: string;
+  label: string;
+  points: number;
+}
+
+/** Comment le trade s'est terminé */
+export type ExitType = "tp" | "sl" | "be" | "manual" | "partial";
+
+export const EXIT_LABELS: Record<ExitType, string> = {
+  tp: "Take profit",
+  sl: "Stop loss",
+  be: "Break-even",
+  manual: "Manuelle",
+  partial: "Partielle",
+};
 
 /** Stratégie (setup) propre à un trader. Les trades y sont rattachés par leur nom (`trade.setup`). */
 export interface Strategy {
@@ -64,8 +84,18 @@ export interface Trade {
   takeProfit: number;
   /** Résultat en multiple de R (ex : 2.1, -1) */
   r: number;
-  /** P&L en devise du compte */
+  /** Net P&L, saisi à la main, en devise du compte */
   pnl: number;
+  /** Timeframe d'exécution (M5, M15, H1…) */
+  timeframe?: string;
+  /** Identifiants des confluences du trader cochées pour ce trade */
+  confluences?: string[];
+  /** Type de sortie */
+  exit?: ExitType;
+  /** Commission et frais (positif), à titre indicatif : non déduite du P&L */
+  commission?: number;
+  /** Stratégie respectée ? */
+  followedStrategy?: boolean;
   notes: string;
   /** Capture d'écran encodée en data URL (base64) */
   screenshot?: string;
@@ -159,7 +189,7 @@ export interface Review {
 export type ReviewInput = Omit<Review, "id" | "createdAt" | "updatedAt">;
 
 export interface TrackRecord {
-  schemaVersion: 3;
+  schemaVersion: 4;
   name: string;
   currency: string;
   createdAt: string;

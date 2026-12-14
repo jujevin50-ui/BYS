@@ -1,7 +1,7 @@
 "use client";
 
 import { format } from "date-fns";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useUI } from "@/components/app/ui-state";
 import { TraderDot } from "@/components/app/trader-avatar";
 import { Button } from "@/components/ui/button";
@@ -11,11 +11,13 @@ import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/segmented";
 import { StarRating } from "@/components/ui/star-rating";
 import { useTrackRecord } from "@/lib/data/store";
-import { SESSION_LABELS, type Direction, type TradeInput, type TradingSession, type TraderId } from "@/lib/types";
+import { EXIT_LABELS, SESSION_LABELS, type Direction, type ExitType, type TradeInput, type TradingSession, type TraderId } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { riskAmount } from "@/lib/account";
 import { money } from "@/lib/format";
 import { TraderAvatar } from "@/components/app/trader-avatar";
+import { Switch } from "@/components/ui/switch";
+import { ConfluencePicker } from "./confluence-picker";
 import { ScreenshotDrop } from "./screenshot-drop";
 
 interface FormState {
@@ -34,7 +36,14 @@ interface FormState {
   tags: string;
   rating: number;
   screenshot?: string;
+  timeframe: string;
+  confluences: string[];
+  exit: ExitType | "";
+  commission: string;
+  followedStrategy: boolean;
 }
+
+const TIMEFRAMES = ["M1", "M5", "M15", "M30", "H1", "H4", "D1"];
 
 function guessSession(d: Date): TradingSession {
   const h = d.getHours();
@@ -85,6 +94,11 @@ export function TradeFormDialog() {
       notes: "",
       tags: "",
       rating: 0,
+      timeframe: "",
+      confluences: [],
+      exit: "",
+      commission: "",
+      followedStrategy: true,
     };
   };
 
@@ -109,6 +123,9 @@ export function TradeFormDialog() {
         notes: p.notes,
         tags: p.tags.join(", "),
         screenshot: p.screenshot,
+        timeframe: p.timeframe ?? "",
+        confluences: p.confluences ?? [],
+        followedStrategy: p.followedStrategy ?? true,
       });
     } else if (editing) {
       setF({
@@ -127,6 +144,11 @@ export function TradeFormDialog() {
         tags: editing.tags.join(", "),
         rating: editing.rating ?? 0,
         screenshot: editing.screenshot,
+        timeframe: editing.timeframe ?? "",
+        confluences: editing.confluences ?? [],
+        exit: editing.exit ?? "",
+        commission: editing.commission ? String(editing.commission) : "",
+        followedStrategy: editing.followedStrategy ?? true,
       });
     } else {
       const b = blank();
@@ -144,6 +166,8 @@ export function TradeFormDialog() {
               takeProfit: pf.takeProfit ? String(pf.takeProfit) : "",
               notes: pf.notes ?? "",
               screenshot: pf.screenshot,
+              timeframe: pf.timeframe ?? "",
+              confluences: pf.confluences ?? [],
             }
           : b,
       );
@@ -164,13 +188,11 @@ export function TradeFormDialog() {
       setup: strategiesOf(id).some((x) => x.name === s.setup) ? s.setup : (strategiesOf(id)[0]?.name ?? ""),
     }));
 
-  const plannedRR = useMemo(() => {
-    const e = parseFloat(f.entry),
-      sl = parseFloat(f.stopLoss),
-      tp = parseFloat(f.takeProfit);
-    if (!e || !sl || !tp || e === sl) return null;
-    return Math.abs(tp - e) / Math.abs(e - sl);
-  }, [f.entry, f.stopLoss, f.takeProfit]);
+
+  const num = (v: string) => parseFloat(v.replace(",", ".")) || 0;
+  const commission = Math.abs(num(f.commission));
+  // Net P&L saisi à la main ; vide : R × montant risqué du compte
+  const net = f.pnl.trim() ? num(f.pnl) : Math.round(num(f.r) * oneR * 100) / 100;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -184,9 +206,13 @@ export function TradeFormDialog() {
       entry: parseFloat(f.entry) || 0,
       stopLoss: parseFloat(f.stopLoss) || 0,
       takeProfit: parseFloat(f.takeProfit) || 0,
-      r: parseFloat(f.r.replace(",", ".")) || 0,
-      // P&L vide : calculé depuis R × montant risqué du compte
-      pnl: f.pnl.trim() ? parseFloat(f.pnl.replace(",", ".")) || 0 : Math.round((parseFloat(f.r.replace(",", ".")) || 0) * oneR * 100) / 100,
+      r: num(f.r),
+      pnl: net,
+      commission: commission || undefined,
+      exit: f.exit || undefined,
+      timeframe: f.timeframe.trim() || undefined,
+      confluences: f.confluences,
+      followedStrategy: f.followedStrategy,
       notes: f.notes.trim(),
       tags: f.tags.split(",").map((t) => t.trim()).filter(Boolean),
       rating: f.rating || undefined,
@@ -194,10 +220,8 @@ export function TradeFormDialog() {
     };
     if (isOpen) {
       // Position en cours : pas encore de R / P&L
-      const { r: _r, pnl: _p, rating: _rt, ...pos } = input;
-      void _r;
-      void _p;
-      void _rt;
+      const { r: _r, pnl: _p, rating: _rt, exit: _e, commission: _c, ...pos } = input;
+      void [_r, _p, _rt, _e, _c];
       if (editingPosition) updatePosition(editingPosition.id, pos);
       else openPosition({ ...pos, analysisId: tradeForm.analysisId });
     } else if (editing) updateTrade(editing.id, input);
@@ -301,30 +325,48 @@ export function TradeFormDialog() {
               </NativeSelect>
             </Field>
 
-            <div className="grid grid-cols-3 gap-2 sm:col-span-2">
-              <Field label="Entrée" htmlFor="tf-entry">
-                <Input id="tf-entry" type="number" step="any" inputMode="decimal" value={f.entry} onChange={(e) => set("entry", e.target.value)} />
-              </Field>
-              <Field label="Stop loss" htmlFor="tf-sl">
-                <Input id="tf-sl" type="number" step="any" inputMode="decimal" value={f.stopLoss} onChange={(e) => set("stopLoss", e.target.value)} />
-              </Field>
-              <Field label="Take profit" htmlFor="tf-tp" hint={plannedRR ? `R:R 1:${plannedRR.toFixed(2)}` : undefined}>
-                <Input id="tf-tp" type="number" step="any" inputMode="decimal" value={f.takeProfit} onChange={(e) => set("takeProfit", e.target.value)} />
-              </Field>
-            </div>
+            <Field label="Timeframe" htmlFor="tf-tf">
+              <Input id="tf-tf" list="tf-tfs" placeholder="ex : M15" value={f.timeframe} onChange={(e) => set("timeframe", e.target.value.toUpperCase())} />
+              <datalist id="tf-tfs">
+                {TIMEFRAMES.map((t) => (
+                  <option key={t} value={t} />
+                ))}
+              </datalist>
+            </Field>
+            <Field label="Stratégie respectée">
+              <label className="flex h-8 cursor-pointer items-center gap-2.5 rounded-md border bg-card px-2.5 text-[13px]">
+                <Switch checked={f.followedStrategy} onCheckedChange={(v) => set("followedStrategy", v)} aria-label="Stratégie respectée" />
+                {f.followedStrategy ? "Oui, plan suivi" : <span className="text-loss">Non, hors plan</span>}
+              </label>
+            </Field>
+
+            <Field label="Confluences" className="sm:col-span-2">
+              <ConfluencePicker trader={formTrader} value={f.confluences} onChange={(v) => set("confluences", v)} />
+            </Field>
+
 
             {!isOpen && (
             <>
-            <Field label="Résultat (R)" htmlFor="tf-r">
+            <Field label="RR (résultat en R)" htmlFor="tf-r">
               <Input id="tf-r" required inputMode="decimal" placeholder="ex : 2.1 ou -1" value={f.r} onChange={(e) => set("r", e.target.value)} className="tabular" />
             </Field>
-            <Field label={`P&L (${data.currency})`} htmlFor="tf-pnl" hint={oneR > 0 ? `1R ≈ ${money(oneR, data.currency)}` : undefined}>
+            <Field label="Sortie" htmlFor="tf-exit">
+              <NativeSelect id="tf-exit" value={f.exit} onChange={(e) => set("exit", e.target.value as ExitType | "")}>
+                <option value="">—</option>
+                {(Object.keys(EXIT_LABELS) as ExitType[]).map((x) => (
+                  <option key={x} value={x}>
+                    {EXIT_LABELS[x]}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Field>
+            <Field label={`Net P&L (${data.currency})`} htmlFor="tf-pnl" hint={oneR > 0 ? `1R ≈ ${money(oneR, data.currency)}` : undefined}>
               <Input
                 id="tf-pnl"
                 inputMode="decimal"
                 placeholder={
                   f.r && oneR > 0
-                    ? `auto : ${money((parseFloat(f.r.replace(",", ".")) || 0) * oneR, data.currency, { sign: true })}`
+                    ? `auto : ${money(num(f.r) * oneR, data.currency, { sign: true })}`
                     : "ex : 420 ou -200"
                 }
                 value={f.pnl}
@@ -332,7 +374,13 @@ export function TradeFormDialog() {
                 className={cn("tabular font-medium", pnlNum > 0 && "text-gain", pnlNum < 0 && "text-loss")}
               />
             </Field>
-
+            <Field
+              label="Commission"
+              htmlFor="tf-com"
+              hint="info, non déduite"
+            >
+              <Input id="tf-com" inputMode="decimal" placeholder="ex : 7" value={f.commission} onChange={(e) => set("commission", e.target.value)} className="tabular" />
+            </Field>
             </>
             )}
 
