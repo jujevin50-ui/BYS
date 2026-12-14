@@ -10,11 +10,10 @@ import type { TraderFilter } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useTrackRecord } from "@/lib/data/store";
 import { OpenPositions } from "@/components/desk/open-positions";
-import { SetupBreakdown } from "@/components/stats/setup-breakdown";
 import { EquityCurve } from "./equity-curve";
 import { KpiRow } from "./kpi-row";
 import { MiniCalendar } from "./mini-calendar";
-import { DailyPnlCard, PairPnlCard, SessionPnlCard, WeekdayPnlCard, WinLossDonut } from "./small-charts";
+import { PairPnlCard, WeekdayPnlCard, WinLossDonut } from "./small-charts";
 
 /** Dashboard : vue binôme ou d'un membre (le seul écran avec un filtre de membre). */
 export function DashboardView({ scope }: { scope?: TraderFilter }) {
@@ -46,10 +45,8 @@ export function DashboardView({ scope }: { scope?: TraderFilter }) {
       {data.openPositions.some((p) => trader === "all" || p.traderId === trader) && <OpenPositions compact scope={trader} />}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <DailyPnlCard trades={trades} />
         <PairPnlCard trades={trades} />
         <WinLossDonut trades={trades} />
-        <SessionPnlCard trades={trades} />
         <WeekdayPnlCard trades={trades} />
         <MiniCalendar scope={trader} />
       </div>
@@ -71,7 +68,6 @@ export function DashboardView({ scope }: { scope?: TraderFilter }) {
         )}
       </Panel>
 
-      {!showFace && <SetupBreakdown scope={trader} />}
     </div>
   );
 }
