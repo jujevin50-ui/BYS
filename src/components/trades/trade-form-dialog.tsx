@@ -72,7 +72,7 @@ function Field({ label, htmlFor, children, className, hint }: { label: string; h
 
 function Section({ title, children, muted, first }: { title: string; children: React.ReactNode; muted?: boolean; first?: boolean }) {
   return (
-    <section className={cn(!first && "border-t", muted ? "-mx-5 bg-muted/70 px-5 py-5" : first ? "pb-5" : "py-5")}>
+    <section className={cn(!first && "border-t", muted ? "dark -mx-5 bg-[hsl(225_10%_18%)] px-5 py-5 text-foreground" : first ? "pb-5" : "py-5")}>
       <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{title}</h3>
       <div className="grid gap-x-4 gap-y-3.5 sm:grid-cols-3">{children}</div>
     </section>

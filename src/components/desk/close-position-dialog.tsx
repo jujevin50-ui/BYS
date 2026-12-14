@@ -94,7 +94,7 @@ export function ClosePositionDialog() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 rounded-md border bg-muted p-3 text-[13px]">
+            <div className="grid grid-cols-2 gap-2 dark rounded-md bg-[hsl(225_10%_18%)] p-3 text-[13px] text-foreground">
               <div>
                 <p className="text-[11px] text-muted-foreground">Net P&L</p>
                 <p className={cn("font-semibold tabular", pnl !== null && pnl > 0 && "text-gain", pnl !== null && pnl < 0 && "text-loss")}>{pnl === null ? "—" : money(pnl, data.currency, { sign: true })}</p>
