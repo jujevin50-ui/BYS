@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { AnalysisTemplate, emptyAnalysis } from "@/components/trades/trade-analysis-dialog";
 import { ListEditor } from "@/components/ui/list-editor";
 import { Segmented } from "@/components/ui/segmented";
-import { byUsage, Combobox, COMMON_PAIRS, TIMEFRAMES } from "@/components/ui/combobox";
+import { byUsage, Combobox, TIMEFRAMES } from "@/components/ui/combobox";
 import { useTrackRecord } from "@/lib/data/store";
 import type { AnalysisInput, Direction, TraderId } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -148,7 +148,8 @@ export function AnalysisFormDialog() {
                   required
                   value={f.pair}
                   placeholder="Choisir une paire"
-                  options={byUsage([...data.analyses.map((a) => a.pair), ...data.trades.map((t) => t.pair)], [...data.pairs, ...COMMON_PAIRS])}
+                  creatable={false}
+                  options={data.pairs}
                   onChange={(pair) => {
                     const empty = Object.values(f.detail.fundamental).flat().every((x) => !x.trim());
                     setF({ ...f, pair, detail: empty ? { ...f.detail, fundamental: emptyAnalysis(pair).fundamental } : f.detail });

@@ -4,16 +4,18 @@ import { useEffect, useMemo, useState } from "react";
 import { useTrackRecord } from "@/lib/data/store";
 import { inRange, previousRange, rangeFor } from "@/lib/periods";
 import { filterTrader } from "@/lib/stats";
+import { filterAccount } from "@/lib/accounts";
 import type { TraderFilter, TraderId } from "@/lib/types";
 
 /** Trades filtrés par la période + le trader de la barre du haut (ou un trader forcé). */
-export function useFilteredTrades(forceTrader?: TraderFilter) {
-  const { data, period, trader } = useTrackRecord();
+export function useFilteredTrades(forceTrader?: TraderFilter, opts?: { byAccount?: boolean }) {
+  const { data, period, trader, accountFilter } = useTrackRecord();
+  const acc = opts?.byAccount ? accountFilter : "all";
   const who = forceTrader ?? trader;
   return useMemo(() => {
     const range = rangeFor(period);
     const prev = previousRange(range);
-    const scoped = filterTrader(data.trades, who);
+    const scoped = filterAccount(filterTrader(data.trades, who), acc);
     return {
       range,
       trader: who,
@@ -21,7 +23,7 @@ export function useFilteredTrades(forceTrader?: TraderFilter) {
       trades: scoped.filter((t) => inRange(t.date, range)),
       prevTrades: prev ? scoped.filter((t) => inRange(t.date, prev)) : null,
     };
-  }, [data.trades, period, who]);
+  }, [data.trades, period, who, acc]);
 }
 
 export function useTraders() {

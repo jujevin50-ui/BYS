@@ -14,16 +14,19 @@ import { useTrackRecord } from "@/lib/data/store";
 import { EXIT_LABELS, SESSION_LABELS, type Direction, type ExitType, type TradeAnalysis, type TradeInput, type TradingSession, type TraderId } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { riskAmount } from "@/lib/account";
+import { accountsOf, MAIN, tradesOfAccount, viaAccount } from "@/lib/accounts";
 import { money } from "@/lib/format";
 import { TraderAvatar } from "@/components/app/trader-avatar";
 import { Switch } from "@/components/ui/switch";
 import { ConfluencePicker } from "./confluence-picker";
 import { ScreenshotDrop } from "./screenshot-drop";
 import { AnalysisTemplate, emptyAnalysis } from "./trade-analysis-dialog";
-import { byUsage, Combobox, COMMON_PAIRS, TIMEFRAMES } from "@/components/ui/combobox";
+import { byUsage, Combobox, TIMEFRAMES } from "@/components/ui/combobox";
 
 interface FormState {
   date: string;
+  exitDate: string;
+  accountId: string;
   traderId: TraderId;
   pair: string;
   direction: Direction;
@@ -69,7 +72,7 @@ function Field({ label, htmlFor, children, className, hint }: { label: string; h
 
 export function TradeFormDialog() {
   const { tradeForm, closeTradeForm } = useUI();
-  const { data, trader: traderFilter, addTrade, updateTrade, openPosition, updatePosition } = useTrackRecord();
+  const { data, trader: traderFilter, accountFilter, addTrade, updateTrade, openPosition, updatePosition } = useTrackRecord();
   const editing = tradeForm.editing;
   const editingPosition = tradeForm.editingPosition;
   const [mode, setMode] = useState(tradeForm.mode);
@@ -102,6 +105,8 @@ export function TradeFormDialog() {
       exit: "",
       commission: "",
       followedStrategy: true,
+      exitDate: "",
+      accountId: accountFilter !== "all" ? accountFilter : MAIN,
     };
   };
 
@@ -132,6 +137,7 @@ export function TradeFormDialog() {
         timeframe: p.timeframe ?? "",
         confluences: p.confluences ?? [],
         followedStrategy: p.followedStrategy ?? true,
+        accountId: p.accountId ?? MAIN,
       });
     } else if (editing) {
       setF({
@@ -156,6 +162,8 @@ export function TradeFormDialog() {
         exit: editing.exit ?? "",
         commission: editing.commission ? String(editing.commission) : "",
         followedStrategy: editing.followedStrategy ?? true,
+        accountId: editing.accountId ?? MAIN,
+        exitDate: editing.exitDate ? format(new Date(editing.exitDate), "yyyy-MM-dd'T'HH:mm") : "",
       });
     } else {
       const b = blank();
@@ -187,7 +195,8 @@ export function TradeFormDialog() {
   const formTrader = data.traders.find((t) => t.id === f.traderId)!;
   const strategies = strategiesOf(f.traderId);
   const strategy = strategies.find((s) => s.name === f.setup);
-  const oneR = riskAmount(formTrader, data.trades);
+  const accounts = accountsOf(formTrader);
+  const oneR = riskAmount(viaAccount(formTrader, f.accountId), tradesOfAccount(data.trades, formTrader.id, f.accountId));
   const switchTrader = (id: TraderId) =>
     setF((s) => ({
       ...s,
@@ -221,6 +230,8 @@ export function TradeFormDialog() {
       timeframe: f.timeframe.trim() || undefined,
       confluences: f.confluences,
       followedStrategy: f.followedStrategy,
+      accountId: f.accountId === MAIN ? undefined : f.accountId,
+      exitDate: f.exitDate ? new Date(f.exitDate).toISOString() : undefined,
       // l'analyse détaillée suit le trade (édition, position, ou fiche du Desk déclenchée)
       analysis,
       notes: f.notes.trim(),
@@ -279,12 +290,22 @@ export function TradeFormDialog() {
                 </div>
               </>
             </Field>
-            <Field label="Date et heure" htmlFor="tf-date">
+            <Field label={isOpen ? "Date et heure" : "Date d'entrée"} htmlFor="tf-date">
               <Input id="tf-date" type="datetime-local" required value={f.date} onChange={(e) => set("date", e.target.value)} />
             </Field>
+            {!isOpen && (
+              <Field label="Date de sortie" htmlFor="tf-exitdate">
+                <Input id="tf-exitdate" type="datetime-local" value={f.exitDate} onChange={(e) => set("exitDate", e.target.value)} />
+              </Field>
+            )}
+            {accounts.length > 1 && (
+              <Field label="Compte" htmlFor="tf-acc">
+                <Combobox id="tf-acc" creatable={false} value={f.accountId} onChange={(v) => set("accountId", v)} options={accounts.map((a) => ({ value: a.id, label: a.name }))} />
+              </Field>
+            )}
 
             <Field label="Paire" htmlFor="tf-pair">
-              <Combobox id="tf-pair" upper required value={f.pair} onChange={(v) => set("pair", v)} placeholder="Choisir une paire" options={byUsage(data.trades.map((t) => t.pair), [...data.pairs, ...COMMON_PAIRS])} />
+              <Combobox id="tf-pair" upper required creatable={false} value={f.pair} onChange={(v) => set("pair", v)} placeholder="Choisir une paire" options={data.pairs} />
             </Field>
             <Field label="Sens">
               <Segmented

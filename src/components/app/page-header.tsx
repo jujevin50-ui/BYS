@@ -1,6 +1,7 @@
 "use client";
 
-import { CalendarRange, ChevronDown, Plus, Users } from "lucide-react";
+import { CalendarRange, ChevronDown, Plus, Users, Wallet } from "lucide-react";
+import { accountsOf } from "@/lib/accounts";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -40,6 +41,37 @@ export function PeriodMenu() {
         {(Object.keys(PERIOD_LABELS) as PeriodFilter[]).map((p) => (
           <DropdownMenuCheckItem key={p} checked={p === period} onSelect={() => setPeriod(p)}>
             {PERIOD_LABELS[p]}
+          </DropdownMenuCheckItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** Filtre de compte du membre actif (Stats, Calendrier, Trade log) */
+export function AccountMenu() {
+  const { data, trader, accountFilter, setAccountFilter } = useTrackRecord();
+  const me = data.traders.find((t) => t.id === trader)!;
+  const accounts = accountsOf(me);
+  const current = accountFilter === "all" ? "Tous les comptes" : accounts.find((a) => a.id === accountFilter)?.name ?? "Tous les comptes";
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="secondary">
+          <Wallet className="text-muted-foreground" />
+          {current}
+          <ChevronDown className="!size-3.5 text-muted-foreground" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuLabel>Compte</DropdownMenuLabel>
+        <DropdownMenuCheckItem checked={accountFilter === "all"} onSelect={() => setAccountFilter("all")}>
+          Tous les comptes
+        </DropdownMenuCheckItem>
+        <DropdownMenuSeparator />
+        {accounts.map((a) => (
+          <DropdownMenuCheckItem key={a.id} checked={accountFilter === a.id} onSelect={() => setAccountFilter(a.id)}>
+            {a.name}
           </DropdownMenuCheckItem>
         ))}
       </DropdownMenuContent>
@@ -95,6 +127,7 @@ export function PageHeader({
   period = true,
   scopeMenu = false,
   newTrade = false,
+  accountMenu = false,
   actions,
 }: {
   title: React.ReactNode;
@@ -105,6 +138,8 @@ export function PageHeader({
   scopeMenu?: boolean;
   /** Bouton « + Trade » : uniquement dans le Trade log */
   newTrade?: boolean;
+  /** Filtre de compte */
+  accountMenu?: boolean;
   actions?: React.ReactNode;
 }) {
   return (
@@ -115,6 +150,7 @@ export function PageHeader({
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {actions}
+        {accountMenu && <AccountMenu />}
         {period && <PeriodMenu />}
         {scopeMenu && <DashboardScopeMenu />}
         {newTrade && <NewTradeButton />}

@@ -9,6 +9,10 @@ export type AccountType = "live" | "demo" | "prop";
 
 /** Compte de trading d'un trader */
 export interface TraderAccount {
+  /** Comptes supplémentaires uniquement (le principal = "main") */
+  id?: string;
+  /** Nom affiché (ex : FTMO 100k) */
+  name?: string;
   broker: string;
   type: AccountType;
   /** Capital de départ, dans la devise du track record */
@@ -25,6 +29,8 @@ export interface Trader {
   /** a = ambre, b = bleu */
   color: "amber" | "blue";
   account: TraderAccount;
+  /** Autres comptes du trader */
+  otherAccounts?: TraderAccount[];
   /** Règles personnelles, cochées dans les bilans */
   rules: string[];
   /** Confluences du trader : cochées sur chaque trade, leurs points font le score du setup */
@@ -129,6 +135,10 @@ export interface Trade {
   exit?: ExitType;
   /** Commission et frais (positif), à titre indicatif : non déduite du P&L */
   commission?: number;
+  /** Date de sortie (clôture) */
+  exitDate?: string;
+  /** Compte du trade (absent = compte principal) */
+  accountId?: string;
   /** Swaps (info, non déduits) */
   swap?: number;
   /** Stratégie respectée ? */

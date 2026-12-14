@@ -8,36 +8,41 @@ import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/segmented";
 import { Combobox } from "@/components/ui/combobox";
 import { useTrackRecord } from "@/lib/data/store";
+import { accountsOf, MAIN } from "@/lib/accounts";
 import { ACCOUNT_TYPE_LABELS, type AccountType, type Trader } from "@/lib/types";
 
-export function AccountDialog({ trader, open, onOpenChange }: { trader: Trader; open: boolean; onOpenChange: (o: boolean) => void }) {
+/** accountId : "main", un id de compte supplémentaire, ou "new" pour en créer un */
+export function AccountDialog({ trader, accountId = MAIN, open, onOpenChange }: { trader: Trader; accountId?: string; open: boolean; onOpenChange: (o: boolean) => void }) {
   const { data, updateTrader } = useTrackRecord();
   const [f, setF] = useState({ name: "", broker: "", type: "live" as AccountType, initialBalance: "", riskPercent: "", startDate: "" });
 
   useEffect(() => {
     if (!open) return;
+    const acc = accountId === "new" ? null : accountsOf(trader).find((a) => a.id === accountId);
     setF({
-      name: trader.name,
-      broker: trader.account.broker,
-      type: trader.account.type,
-      initialBalance: String(trader.account.initialBalance),
-      riskPercent: String(trader.account.riskPercent),
-      startDate: trader.account.startDate,
+      name: acc?.name && acc.name !== acc.broker ? acc.name : accountId === MAIN ? (trader.account.name ?? "") : "",
+      broker: acc?.broker ?? "",
+      type: acc?.type ?? "prop",
+      initialBalance: acc ? String(acc.initialBalance) : "",
+      riskPercent: acc ? String(acc.riskPercent) : "1",
+      startDate: acc?.startDate ?? new Date().toISOString().slice(0, 10),
     });
-  }, [open, trader]);
+  }, [open, trader, accountId]);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    updateTrader(trader.id, {
-      name: f.name.trim() || trader.name,
-      account: {
-        broker: f.broker.trim(),
-        type: f.type,
-        initialBalance: parseFloat(f.initialBalance.replace(",", ".")) || 0,
-        riskPercent: parseFloat(f.riskPercent.replace(",", ".")) || 0,
-        startDate: f.startDate,
-      },
-    });
+    const acc = {
+      name: f.name.trim() || undefined,
+      broker: f.broker.trim(),
+      type: f.type,
+      initialBalance: parseFloat(f.initialBalance.replace(",", ".")) || 0,
+      riskPercent: parseFloat(f.riskPercent.replace(",", ".")) || 0,
+      startDate: f.startDate,
+    };
+    const others = trader.otherAccounts ?? [];
+    if (accountId === MAIN) updateTrader(trader.id, { account: acc });
+    else if (accountId === "new") updateTrader(trader.id, { otherAccounts: [...others, { ...acc, id: crypto.randomUUID() }] });
+    else updateTrader(trader.id, { otherAccounts: others.map((o) => (o.id === accountId ? { ...acc, id: o.id } : o)) });
     onOpenChange(false);
   };
 
@@ -46,13 +51,13 @@ export function AccountDialog({ trader, open, onOpenChange }: { trader: Trader; 
       <DialogContent className="max-w-md">
         <form onSubmit={submit} className="space-y-5">
           <DialogHeader>
-            <DialogTitle>Compte de {trader.name}</DialogTitle>
+            <DialogTitle>{accountId === "new" ? "Nouveau compte" : "Modifier le compte"} · {trader.name}</DialogTitle>
             <DialogDescription>Sert à calculer le solde, le rendement et le montant d&apos;un R.</DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2 space-y-1.5">
-              <Label htmlFor="ac-name">Prénom</Label>
-              <Input id="ac-name" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+              <Label htmlFor="ac-name">Nom du compte</Label>
+              <Input id="ac-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="ex : FTMO 100k, Perso IC Markets…" />
             </div>
             <div className="col-span-2 space-y-1.5">
               <Label>Type de compte</Label>
@@ -81,6 +86,20 @@ export function AccountDialog({ trader, open, onOpenChange }: { trader: Trader; 
             </div>
           </div>
           <DialogFooter>
+            {accountId !== MAIN && accountId !== "new" && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="mr-auto text-loss hover:bg-loss/10 hover:text-loss"
+                onClick={() => {
+                  if (!confirm("Supprimer ce compte ? Ses trades passeront sur le compte principal.")) return;
+                  updateTrader(trader.id, { otherAccounts: (trader.otherAccounts ?? []).filter((o) => o.id !== accountId) });
+                  onOpenChange(false);
+                }}
+              >
+                Supprimer
+              </Button>
+            )}
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
               Annuler
             </Button>

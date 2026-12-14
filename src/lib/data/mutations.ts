@@ -140,6 +140,7 @@ export function closePosition(
     exit: result.exitType,
     commission: result.commission,
     swap: result.swap,
+    exitDate: now,
     notes: result.notes ?? pos.notes,
     updatedAt: now,
   };

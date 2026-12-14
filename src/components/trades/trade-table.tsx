@@ -105,7 +105,8 @@ export function TradeTable({
       <table className="w-full border-collapse text-[13px]">
         <thead className="border-b">
           <tr>
-            <Th sortKey="date" sort={sort} onSort={onSort}>Date</Th>
+            <Th sortKey="date" sort={sort} onSort={onSort}>{full ? "Entrée" : "Date"}</Th>
+            {full && <Th>Sortie le</Th>}
             {full && showTrader && <Th>Trader</Th>}
             <Th>Paire</Th>
             <Th>Position</Th>
@@ -133,6 +134,7 @@ export function TradeTable({
                 className="cursor-default border-b border-border/60 bg-gain/[0.04] transition-colors hover:bg-accent/40"
               >
                 <td className={cn(td, "py-3 pl-4 tabular text-muted-foreground")}>{fdate(t.date, "d MMM yy · HH:mm")}</td>
+                <td className={cn(td, "text-muted-foreground")}>—</td>
                 {showTrader && <td className={td}>{names[t.traderId]}</td>}
                 <td className="px-3 font-medium">{t.pair}</td>
                 <td className="px-3"><Badge variant={t.direction}>{t.direction === "long" ? "Long" : "Short"}</Badge></td>
@@ -180,6 +182,7 @@ export function TradeTable({
                   {fdate(t.date, compact ? "d MMM" : "d MMM yy · HH:mm")}
                 </span>
               </td>
+              {full && <td className={cn(td, "tabular text-muted-foreground")}>{t.exitDate ? fdate(t.exitDate, "d MMM yy · HH:mm") : "—"}</td>}
               {full && showTrader && (
                 <td className={td}>
                   <span className="flex items-center gap-2">
@@ -262,7 +265,7 @@ export function TradeTable({
         {full && trades.length > 1 && (
           <tfoot>
             <tr className="border-t bg-muted/30 text-[12px] font-medium">
-              <td className={cn(td, "py-2.5 pl-4 text-muted-foreground")} colSpan={showTrader ? 4 : 3}>
+              <td className={cn(td, "py-2.5 pl-4 text-muted-foreground")} colSpan={showTrader ? 5 : 4}>
                 Σ {trades.length} trades
               </td>
               <td />

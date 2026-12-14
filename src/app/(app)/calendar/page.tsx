@@ -10,13 +10,14 @@ import { DaySheet } from "@/components/calendar/day-sheet";
 import { MonthGrid } from "@/components/calendar/month-grid";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { filterAccount } from "@/lib/accounts";
 import { useTrackRecord } from "@/lib/data/store";
 import { money, pct, pnlClass } from "@/lib/format";
 import { byDay, computeMetrics, filterTrader } from "@/lib/stats";
 import { cn } from "@/lib/utils";
 
 function CalendarInner() {
-  const { data, trader } = useTrackRecord();
+  const { data, trader, accountFilter } = useTrackRecord();
   const params = useSearchParams();
   const [month, setMonth] = useState(() => new Date());
   const [day, setDay] = useState<string | null>(null);
@@ -29,7 +30,7 @@ function CalendarInner() {
     }
   }, [params]);
 
-  const trades = useMemo(() => filterTrader(data.trades, trader), [data.trades, trader]);
+  const trades = useMemo(() => filterAccount(filterTrader(data.trades, trader), accountFilter), [data.trades, trader, accountFilter]);
   const days = useMemo(() => byDay(trades), [trades]);
   const monthKey = format(month, "yyyy-MM");
   const m = useMemo(() => computeMetrics(trades.filter((t) => format(parseISO(t.date), "yyyy-MM") === monthKey)), [trades, monthKey]);
@@ -38,7 +39,7 @@ function CalendarInner() {
 
   return (
     <>
-      <PageHeader title="Calendrier" subtitle="P&L quotidien — l'intensité de la couleur suit le montant" period={false} />
+      <PageHeader title="Calendrier" subtitle="P&L quotidien — l'intensité de la couleur suit le montant" period={false} accountMenu />
 
       <Card className="p-4 sm:p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { useTrackRecord } from "@/lib/data/store";
 import { money, num, pct, pnlClass } from "@/lib/format";
 import { useFilteredTrades } from "@/lib/hooks";
+import { filterAccount } from "@/lib/accounts";
 import { computeMetrics } from "@/lib/stats";
 import { PERIOD_LABELS, SESSION_LABELS, type PeriodFilter } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -23,10 +24,10 @@ const RESULT_LABELS: Record<Result, string> = { win: "Gagnants", loss: "Perdants
 const PAGE = 50;
 
 function TradesInner() {
-  const { data, trader, period, setPeriod } = useTrackRecord();
+  const { data, trader, period, setPeriod, accountFilter } = useTrackRecord();
   const params = useSearchParams();
   const { openNewTrade } = useUI();
-  const { trades } = useFilteredTrades();
+  const { trades } = useFilteredTrades(undefined, { byAccount: true });
   const [q, setQ] = useState("");
   const [pairs, setPairs] = useState<string[]>([]);
   const [setups, setSetups] = useState<string[]>([]);
@@ -43,7 +44,8 @@ function TradesInner() {
     }
   }, [params, setPeriod]);
 
-  const usedPairs = useMemo(() => [...new Set(trades.map((t) => t.pair))].sort(), [trades]);
+  // Paires suivies (Paramètres), puis celles d'anciens trades hors liste
+  const usedPairs = useMemo(() => [...new Set([...data.pairs, ...trades.map((t) => t.pair)])], [data.pairs, trades]);
   const usedSetups = useMemo(() => [...new Set(trades.map((t) => t.setup).filter(Boolean))].sort(), [trades]);
 
   const filtered = useMemo(() => {
@@ -66,8 +68,8 @@ function TradesInner() {
   }, [trades, q, pairs, setups, results, sort]);
 
   const openPos = useMemo(
-    () => data.openPositions.filter((p) => p.traderId === trader).sort((a, b) => b.date.localeCompare(a.date)),
-    [data.openPositions, trader],
+    () => filterAccount(data.openPositions.filter((p) => p.traderId === trader), accountFilter).sort((a, b) => b.date.localeCompare(a.date)),
+    [data.openPositions, trader, accountFilter],
   );
   const m = useMemo(() => computeMetrics(filtered), [filtered]);
   const activeFilters = pairs.length + setups.length + results.length + (q ? 1 : 0);
@@ -77,7 +79,7 @@ function TradesInner() {
 
   return (
     <>
-      <PageHeader title="Trade log" subtitle={`${data.trades.filter((t) => t.traderId === trader).length} trades au total · ${data.traders.find((t) => t.id === trader)!.name}`} period={false} newTrade />
+      <PageHeader title="Trade log" subtitle={`${data.trades.filter((t) => t.traderId === trader).length} trades au total · ${data.traders.find((t) => t.id === trader)!.name}`} period={false} newTrade accountMenu />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="relative w-full sm:w-64">

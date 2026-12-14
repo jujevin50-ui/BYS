@@ -15,6 +15,7 @@ import { TRADER_VAR, usePrefersReducedMotion } from "@/lib/hooks";
 import { ACCOUNT_TYPE_LABELS, type Trader } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { AccountDialog } from "./account-dialog";
+import { accountsOf, MAIN, tradesOfAccount, viaAccount } from "@/lib/accounts";
 
 function Stat({ label, value, className, sub }: { label: string; value: React.ReactNode; className?: string; sub?: React.ReactNode }) {
   return (
@@ -26,8 +27,10 @@ function Stat({ label, value, className, sub }: { label: string; value: React.Re
   );
 }
 
-export function AccountCard({ trader }: { trader: Trader }) {
+export function AccountCard({ trader: base, accountId = MAIN }: { trader: Trader; accountId?: string }) {
   const { data } = useTrackRecord();
+  const trader = useMemo(() => viaAccount(base, accountId), [base, accountId]);
+  const trades = useMemo(() => tradesOfAccount(data.trades, base.id, accountId), [data.trades, base.id, accountId]);
   const [edit, setEdit] = useState(false);
   const reduced = usePrefersReducedMotion();
   const gid = useId().replace(/:/g, "");
@@ -35,18 +38,18 @@ export function AccountCard({ trader }: { trader: Trader }) {
   const acc = trader.account;
 
   const { balance, pnl, ret, oneR, series, dd, months } = useMemo(() => {
-    const balance = currentBalance(trader, data.trades);
-    const series = balanceSeries(trader, data.trades);
+    const balance = currentBalance(trader, trades);
+    const series = balanceSeries(trader, trades);
     return {
       balance,
       pnl: balance - acc.initialBalance,
       ret: acc.initialBalance ? (balance - acc.initialBalance) / acc.initialBalance : 0,
-      oneR: riskAmount(trader, data.trades),
+      oneR: riskAmount(trader, trades),
       series,
       dd: maxDrawdownPct(series),
-      months: monthlyReturns(trader, data.trades).slice(0, 6),
+      months: monthlyReturns(trader, trades).slice(0, 6),
     };
-  }, [trader, data.trades, acc.initialBalance]);
+  }, [trader, trades, acc.initialBalance]);
 
   return (
     <Card className="flex flex-col">
@@ -54,7 +57,7 @@ export function AccountCard({ trader }: { trader: Trader }) {
         <div className="flex items-center gap-3">
           <TraderAvatar trader={trader} size={40} />
           <div>
-            <p className="text-[15px] font-semibold">{trader.name}</p>
+            <p className="text-[15px] font-semibold">{accountsOf(base).find((a) => a.id === accountId)?.name}</p>
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               {acc.broker || "Broker non renseigné"}
               <Badge variant={trader.id}>{ACCOUNT_TYPE_LABELS[acc.type]}</Badge>
@@ -142,7 +145,7 @@ export function AccountCard({ trader }: { trader: Trader }) {
         )}
       </div>
 
-      <AccountDialog trader={trader} open={edit} onOpenChange={setEdit} />
+      <AccountDialog trader={base} accountId={accountId} open={edit} onOpenChange={setEdit} />
     </Card>
   );
 }

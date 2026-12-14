@@ -60,6 +60,9 @@ interface StoreValue {
   trader: TraderId;
   setTrader: (t: TraderId) => void;
   /** Seul filtre de membre dans une page : celui du Dashboard (binôme, ou un membre) */
+  /** Filtre de compte (Stats, Calendrier, Trade log) */
+  accountFilter: string;
+  setAccountFilter: (a: string) => void;
   dashboardScope: TraderFilter;
   setDashboardScope: (t: TraderFilter) => void;
 }
@@ -75,7 +78,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
   const [period, setPeriod] = useState<PeriodFilter>("90d");
   const [trader, setTraderState] = useState<TraderId>("a");
+  useEffect(() => setAccountFilter("all"), [trader]);
   const [dashboardScope, setDashboardScopeState] = useState<TraderFilter>("all");
+  const [accountFilter, setAccountFilter] = useState("all");
 
   /* Membre actif et vue du dashboard mémorisés entre deux visites + couleur d'accent du membre */
   useEffect(() => {
@@ -339,8 +344,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setTrader,
       dashboardScope,
       setDashboardScope,
+      accountFilter,
+      setAccountFilter,
     }),
-    [data, booting, repo, saveState, lastSavedAt, createNew, openFile, reopenLast, loadDemo, close, save, saveAs, mutate, period, trader, setTrader, dashboardScope, setDashboardScope],
+    [data, booting, repo, saveState, lastSavedAt, createNew, openFile, reopenLast, loadDemo, close, save, saveAs, mutate, period, trader, setTrader, dashboardScope, setDashboardScope, accountFilter],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

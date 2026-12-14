@@ -21,7 +21,7 @@ type Row = { label: string; get: (m: Metrics) => React.ReactNode; tone?: (m: Met
 
 export default function StatsPage() {
   const { data, period, trader } = useTrackRecord();
-  const { trades: scoped } = useFilteredTrades();
+  const { trades: scoped } = useFilteredTrades(undefined, { byAccount: true });
   const reduced = usePrefersReducedMotion();
   const c = data.currency;
 
@@ -70,7 +70,7 @@ export default function StatsPage() {
   if (!scoped.length && !data.trades.length) {
     return (
       <>
-        <PageHeader title="Stats" />
+        <PageHeader title="Stats" accountMenu />
         <EmptyState title="Pas encore de statistiques" description="Ajoute ton premier trade pour voir apparaître les stats détaillées." />
       </>
     );
@@ -78,7 +78,7 @@ export default function StatsPage() {
 
   return (
     <>
-      <PageHeader title="Stats" subtitle={PERIOD_LABELS[period]} />
+      <PageHeader title="Stats" subtitle={PERIOD_LABELS[period]} accountMenu />
       <div className="space-y-4">
         <Panel
           title="Indicateurs détaillés"
