@@ -73,6 +73,8 @@ export interface TradeAnalysis {
   entry: AnalysisBlock;
   /** Management : M1, M2, M3… */
   management: string[];
+  /** Capture de chaque management (même index que `management`) */
+  managementShots?: (string | undefined)[];
   /** Capture principale, en tête de la fiche */
   cover?: string;
   /** Capture de clôture */

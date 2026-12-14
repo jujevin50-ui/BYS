@@ -142,9 +142,12 @@ export function TradeSheet() {
                   const an = analysis;
                   const shots = [
                     { label: "Capture principale", tone: "yellow", src: an?.cover ?? trade.screenshot ?? linked?.screenshot },
-                    { label: "Technical analysis · HTF", tone: "violet", src: an?.htf.screenshot },
-                    { label: "Technical analysis · LTF", tone: "violet", src: an?.ltf.screenshot },
                     { label: "Entry", tone: "blue", src: an?.entry.screenshot },
+                    ...(an?.management ?? []).map((m, i) => ({
+                      label: `Management · M${i + 1}${m.trim() ? ` — ${m.trim()}` : ""}`,
+                      tone: "violet",
+                      src: an?.managementShots?.[i],
+                    })),
                     { label: "Close", tone: "blue", src: an?.close?.screenshot },
                   ].filter((x): x is { label: string; tone: string; src: string } => !!x.src);
                   if (!shots.length)

@@ -23,7 +23,7 @@ export function emptyAnalysis(pair: string): TradeAnalysis {
     htf: block(),
     ltf: block(),
     entry: block(),
-    management: ["", "", ""],
+    management: [""],
   };
 }
 
@@ -114,6 +114,93 @@ function Block({ label, value, onChange, noShots }: { label?: string; value: Ana
   );
 }
 
+/** Actions de gestion fréquentes, insérées en un clic */
+const MGMT_ACTIONS = ["SL au BE", "Partiel", "Trail stop", "SL remonté", "Ajout de position", "TP déplacé", "Sortie manuelle"];
+
+/**
+ * Management en timeline : chaque étape (M1, M2…) a son action, sa note et sa capture.
+ * Les étapes vides se suppriment, les actions rapides pré-remplissent le texte.
+ */
+function ManagementEditor({ value: a, onChange: setA, noShots }: { value: TradeAnalysis; onChange: (a: TradeAnalysis) => void; noShots?: boolean }) {
+  const steps = a.management;
+  const shots = a.managementShots ?? [];
+  const setStep = (i: number, text: string) => setA({ ...a, management: steps.map((x, j) => (j === i ? text : x)) });
+  const setShot = (i: number, shot?: string) => {
+    const next = [...shots];
+    next[i] = shot;
+    setA({ ...a, managementShots: next });
+  };
+  const add = () => setA({ ...a, management: [...steps, ""] });
+  const remove = (i: number) =>
+    setA({ ...a, management: steps.filter((_, j) => j !== i), managementShots: shots.filter((_, j) => j !== i) });
+  const pick = (i: number, action: string) => {
+    const cur = steps[i].trim();
+    if (!cur) return setStep(i, action);
+    if (cur.toLowerCase().startsWith(action.toLowerCase())) return;
+    setStep(i, `${action} · ${cur}`);
+  };
+
+  return (
+    <div className="space-y-0">
+      <ol className="relative">
+        {steps.map((m, i) => (
+          <li key={i} className="relative pb-5 pl-9 last:pb-3">
+            {/* Ligne de la timeline */}
+            {i < steps.length - 1 && <span aria-hidden className="absolute bottom-0 left-[11px] top-7 w-px bg-violet-500/25" />}
+            <span className="absolute left-0 top-0.5 flex size-6 items-center justify-center rounded-full bg-violet-500/15 text-[11px] font-bold text-violet-700 ring-4 ring-background dark:text-violet-200">
+              M{i + 1}
+            </span>
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <input
+                  value={m}
+                  placeholder="Ce que tu as fait (ex : SL au BE après cassure)"
+                  onChange={(e) => setStep(i, e.target.value)}
+                  className="h-8 min-w-0 flex-1 rounded-md border bg-card px-2.5 text-[13px] outline-none placeholder:text-muted-foreground/60 focus:ring-2 focus:ring-ring/30"
+                />
+                <button
+                  type="button"
+                  aria-label={`Supprimer M${i + 1}`}
+                  onClick={() => remove(i)}
+                  className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-loss/10 hover:text-loss"
+                >
+                  <X className="size-3.5" />
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {MGMT_ACTIONS.map((act) => {
+                  const on = m.toLowerCase().startsWith(act.toLowerCase());
+                  return (
+                    <button
+                      key={act}
+                      type="button"
+                      onClick={() => pick(i, act)}
+                      className={cn(
+                        "rounded-full border px-2 py-0.5 text-[11px] transition-colors",
+                        on ? "border-violet-500/40 bg-violet-500/15 text-violet-800 dark:text-violet-200" : "text-muted-foreground hover:border-foreground/20 hover:text-foreground",
+                      )}
+                    >
+                      {act}
+                    </button>
+                  );
+                })}
+              </div>
+              {!noShots && <ScreenshotDrop value={shots[i]} onChange={(shot) => setShot(i, shot)} />}
+            </div>
+          </li>
+        ))}
+      </ol>
+      <button
+        type="button"
+        onClick={add}
+        className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed py-2 text-[12px] font-medium text-muted-foreground transition-colors hover:border-violet-500/40 hover:bg-violet-500/5 hover:text-violet-700 dark:hover:text-violet-200"
+      >
+        <Plus className="size-3.5" /> Ajouter un management (M{steps.length + 1})
+      </button>
+    </div>
+  );
+}
+
 /** Le modèle à 4 blocs (fondamental, technique, entrée, management), réutilisé par les trades et les fiches du Desk. */
 export function AnalysisTemplate({ value: a, onChange: setA, noShots }: { value: TradeAnalysis; onChange: (a: TradeAnalysis) => void; noShots?: boolean }) {
   const close = a.close ?? { points: [] };
@@ -123,36 +210,19 @@ export function AnalysisTemplate({ value: a, onChange: setA, noShots }: { value:
       {!noShots && <ScreenshotDrop value={a.cover} onChange={(cover) => setA({ ...a, cover })} />}
 
       <Section title="Technical analysis" tone="violet">
-        <Block noShots={noShots} label="HTF" value={a.htf} onChange={(htf) => setA({ ...a, htf })} />
+        <Block noShots label="HTF" value={a.htf} onChange={(htf) => setA({ ...a, htf })} />
         <div className="border-t pt-3">
-          <Block noShots={noShots} label="LTF" value={a.ltf} onChange={(ltf) => setA({ ...a, ltf })} />
+          <Block noShots label="LTF" value={a.ltf} onChange={(ltf) => setA({ ...a, ltf })} />
         </div>
       </Section>
 
-      <div className="grid gap-x-8 gap-y-8 md:grid-cols-2">
-        <Section title="Entry" tone="blue">
-          <Block noShots={noShots} value={a.entry} onChange={(entry) => setA({ ...a, entry })} />
-        </Section>
+      <Section title="Entry" tone="blue">
+        <Block noShots={noShots} value={a.entry} onChange={(entry) => setA({ ...a, entry })} />
+      </Section>
 
-        <Section title="Management" tone="violet">
-          {a.management.map((m, i) => (
-            <div key={i} className="space-y-1">
-              <Label>M{i + 1}</Label>
-              <div className="flex items-center gap-2">
-                <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" strokeWidth={2} />
-                <input
-                  value={m}
-                  onChange={(e) => setA({ ...a, management: a.management.map((x, j) => (j === i ? e.target.value : x)) })}
-                  className="h-7 min-w-0 flex-1 rounded-md bg-transparent px-1.5 text-[13px] outline-none hover:bg-accent/50 focus:bg-card focus:ring-1 focus:ring-ring/40"
-                />
-              </div>
-            </div>
-          ))}
-          <button type="button" onClick={() => setA({ ...a, management: [...a.management, ""] })} className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground">
-            <Plus className="size-3" /> M{a.management.length + 1}
-          </button>
-        </Section>
-      </div>
+      <Section title="Management" tone="violet">
+        <ManagementEditor value={a} onChange={setA} noShots={noShots} />
+      </Section>
 
       {!noShots && <Section title="Close" tone="blue">
         <div className="rounded-lg bg-muted/60 p-3">
@@ -201,12 +271,17 @@ export function AnalysisView({ value }: { value?: TradeAnalysis }) {
         </Section>
         <Section title="Management" tone="violet">
           {mgmt.length ? (
-            mgmt.map(({ m, i }) => (
-              <div key={i} className="flex items-start gap-2 text-[13px]">
-                <span className="font-semibold italic">M{i + 1} :</span>
-                <span className="whitespace-pre-wrap">{m}</span>
-              </div>
-            ))
+            <ol>
+              {mgmt.map(({ m, i }, k) => (
+                <li key={i} className="relative pb-3 pl-9 last:pb-0">
+                  {k < mgmt.length - 1 && <span aria-hidden className="absolute bottom-0 left-[11px] top-7 w-px bg-violet-500/25" />}
+                  <span className="absolute left-0 top-0 flex size-6 items-center justify-center rounded-full bg-violet-500/15 text-[11px] font-bold text-violet-700 dark:text-violet-200">
+                    M{i + 1}
+                  </span>
+                  <p className="pt-0.5 text-[13px] leading-relaxed">{m}</p>
+                </li>
+              ))}
+            </ol>
           ) : (
             <p className="text-[12.5px] text-muted-foreground/70">—</p>
           )}
