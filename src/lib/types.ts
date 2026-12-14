@@ -87,7 +87,7 @@ export const EXIT_LABELS: Record<ExitType, string> = {
   sl: "Stop loss",
   be: "Break-even",
   manual: "Manuelle",
-  partial: "Partielle",
+  partial: "Trail stop",
 };
 
 /** Stratégie (setup) propre à un trader. Les trades y sont rattachés par leur nom (`trade.setup`). */
