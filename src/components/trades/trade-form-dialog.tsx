@@ -37,6 +37,7 @@ interface FormState {
   takeProfit: string;
   r: string;
   pnl: string;
+  risk: string;
   notes: string;
   tags: string;
   swap: string;
@@ -70,6 +71,35 @@ function Field({ label, htmlFor, children, className, hint }: { label: string; h
   );
 }
 
+function Section({ title, children, cols = 2 }: { title: string; children: React.ReactNode; cols?: 1 | 2 | 3 }) {
+  return (
+    <section className="rounded-lg border bg-card/50 p-4">
+      <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{title}</h3>
+      <div className={cn("grid gap-x-4 gap-y-3.5", cols === 2 && "sm:grid-cols-2", cols === 3 && "sm:grid-cols-3")}>{children}</div>
+    </section>
+  );
+}
+
+/** Champ toujours négatif : le « − » est fixe, on saisit le montant. */
+export function MinusInput({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="relative">
+      <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[13px] font-medium text-loss">−</span>
+      <Input id={id} inputMode="decimal" placeholder="ex : 7" value={value} onChange={(e) => onChange(e.target.value.replace(/^[-−]/, ""))} className="tabular pl-6 text-loss" />
+    </div>
+  );
+}
+
+function Computed({ label, value, tone, hint }: { label: string; value: string; tone: number; hint: string }) {
+  return (
+    <div className="space-y-1.5">
+      <Label>{label}</Label>
+      <div className={cn("flex h-8 items-center rounded-md border border-dashed bg-muted/40 px-2.5 text-[13px] font-semibold tabular", tone > 0 && "text-gain", tone < 0 && "text-loss")}>{value}</div>
+      <p className="text-[11px] text-muted-foreground">{hint}</p>
+    </div>
+  );
+}
+
 export function TradeFormDialog() {
   const { tradeForm, closeTradeForm } = useUI();
   const { data, trader: traderFilter, accountFilter, addTrade, updateTrade, openPosition, updatePosition } = useTrackRecord();
@@ -96,6 +126,7 @@ export function TradeFormDialog() {
       takeProfit: "",
       r: "",
       pnl: "",
+      risk: "",
       notes: "",
       tags: "",
       swap: "",
@@ -138,6 +169,7 @@ export function TradeFormDialog() {
         confluences: p.confluences ?? [],
         followedStrategy: p.followedStrategy ?? true,
         accountId: p.accountId ?? MAIN,
+        risk: p.risk ? String(p.risk) : "",
       });
     } else if (editing) {
       setF({
@@ -151,7 +183,8 @@ export function TradeFormDialog() {
         stopLoss: String(editing.stopLoss || ""),
         takeProfit: String(editing.takeProfit || ""),
         r: String(editing.r),
-        pnl: String(editing.pnl),
+        pnl: String(editing.gross ?? Math.round((editing.pnl + Math.abs(editing.commission ?? 0) - (editing.swap ?? 0)) * 100) / 100),
+        risk: editing.risk ? String(editing.risk) : "",
         notes: editing.notes,
         tags: editing.tags.join(", "),
         swap: editing.swap != null ? String(editing.swap) : "",
@@ -207,8 +240,12 @@ export function TradeFormDialog() {
 
   const num = (v: string) => parseFloat(v.replace(",", ".")) || 0;
   const commission = Math.abs(num(f.commission));
-  // Net P&L saisi à la main ; vide : R × montant risqué du compte
-  const net = f.pnl.trim() ? num(f.pnl) : Math.round(num(f.r) * oneR * 100) / 100;
+  const swap = num(f.swap);
+  const gross = num(f.pnl);
+  const risk = f.risk.trim() ? Math.abs(num(f.risk)) : oneR;
+  // Net P&L = résultat − commissions + swaps ; RR = net / risque
+  const net = Math.round((gross - commission + swap) * 100) / 100;
+  const rr = risk > 0 ? Math.round((net / risk) * 100) / 100 : 0;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -222,11 +259,13 @@ export function TradeFormDialog() {
       entry: parseFloat(f.entry) || 0,
       stopLoss: parseFloat(f.stopLoss) || 0,
       takeProfit: parseFloat(f.takeProfit) || 0,
-      r: num(f.r),
+      r: rr,
       pnl: net,
+      gross,
+      risk: f.risk.trim() ? risk : undefined,
       commission: commission || undefined,
-      swap: parseFloat(f.swap) || undefined,
-      exit: f.exit || undefined,
+      swap: swap || undefined,
+      exit: f.exit || (net > 0 ? "tp" : net < 0 ? "sl" : "be"),
       timeframe: f.timeframe.trim() || undefined,
       confluences: f.confluences,
       followedStrategy: f.followedStrategy,
@@ -241,8 +280,8 @@ export function TradeFormDialog() {
     };
     if (isOpen) {
       // Position en cours : pas encore de R / P&L
-      const { r: _r, pnl: _p, rating: _rt, exit: _e, commission: _c, swap: _s, ...pos } = input;
-      void [_r, _p, _rt, _e, _c];
+      const { r: _r, pnl: _p, gross: _g, rating: _rt, exit: _e, commission: _c, swap: _s, ...pos } = input;
+      void [_r, _p, _g, _rt, _e, _c, _s];
       if (editingPosition) updatePosition(editingPosition.id, pos);
       else openPosition({ ...pos, analysisId: tradeForm.analysisId });
     } else if (editing) updateTrade(editing.id, input);
@@ -250,7 +289,6 @@ export function TradeFormDialog() {
     closeTradeForm();
   };
 
-  const pnlNum = parseFloat(f.pnl.replace(",", "."));
 
   return (
     <Dialog open={tradeForm.open} onOpenChange={(o) => !o && closeTradeForm()}>
@@ -263,7 +301,7 @@ export function TradeFormDialog() {
             <DialogDescription>
               {isOpen
                 ? "La position apparaît dans « Trades en cours ». Tu saisiras le résultat à la clôture."
-                : "Les champs prix sont optionnels ; R et P&L alimentent les statistiques."}
+                : "Saisis le résultat, les commissions et les swaps : le net P&L et le RR sont calculés."}
             </DialogDescription>
           </DialogHeader>
 
@@ -280,30 +318,19 @@ export function TradeFormDialog() {
             />
           )}
 
-          <div className="grid gap-x-4 gap-y-3.5 sm:grid-cols-2">
+          <Section title="Trade">
             <Field label="Trader">
-              <>
-                <div className="flex h-8 items-center gap-2 rounded-md border bg-muted/40 px-2.5 text-[13px] font-medium">
-                  <TraderAvatar trader={formTrader} size={18} />
-                  {formTrader.name}
-                  <span className="ml-auto text-[11px] font-normal text-muted-foreground">membre actif</span>
-                </div>
-              </>
+              <div className="flex h-8 items-center gap-2 rounded-md border bg-muted/40 px-2.5 text-[13px] font-medium">
+                <TraderAvatar trader={formTrader} size={18} />
+                {formTrader.name}
+                <span className="ml-auto text-[11px] font-normal text-muted-foreground">membre actif</span>
+              </div>
             </Field>
-            <Field label={isOpen ? "Date et heure" : "Date d'entrée"} htmlFor="tf-date">
-              <Input id="tf-date" type="datetime-local" required value={f.date} onChange={(e) => set("date", e.target.value)} />
-            </Field>
-            {!isOpen && (
-              <Field label="Date de sortie" htmlFor="tf-exitdate">
-                <Input id="tf-exitdate" type="datetime-local" value={f.exitDate} onChange={(e) => set("exitDate", e.target.value)} />
-              </Field>
-            )}
-            {accounts.length > 1 && (
+            {accounts.length > 1 ? (
               <Field label="Compte" htmlFor="tf-acc">
                 <Combobox id="tf-acc" creatable={false} value={f.accountId} onChange={(v) => set("accountId", v)} options={accounts.map((a) => ({ value: a.id, label: a.label }))} />
               </Field>
-            )}
-
+            ) : <div className="hidden sm:block" />}
             <Field label="Paire" htmlFor="tf-pair">
               <Combobox id="tf-pair" upper required creatable={false} value={f.pair} onChange={(v) => set("pair", v)} placeholder="Choisir une paire" options={data.pairs} />
             </Field>
@@ -319,77 +346,83 @@ export function TradeFormDialog() {
                 ]}
               />
             </Field>
-
-
             <Field label="Timeframe" htmlFor="tf-tf">
               <Combobox id="tf-tf" upper value={f.timeframe} onChange={(v) => set("timeframe", v)} placeholder="Choisir" options={TIMEFRAMES} />
             </Field>
+            <Field label="Risque" htmlFor="tf-risk" hint={oneR > 0 ? `1R compte ≈ ${money(oneR, data.currency)}` : undefined}>
+              <Input id="tf-risk" inputMode="decimal" placeholder={oneR > 0 ? String(Math.round(oneR * 100) / 100) : "ex : 100"} value={f.risk} onChange={(e) => set("risk", e.target.value)} className="tabular" />
+            </Field>
+          </Section>
+
+          <Section title="Dates">
+            <Field label={isOpen ? "Date et heure d'entrée" : "Date d'entrée"} htmlFor="tf-date">
+              <Input id="tf-date" type="datetime-local" required value={f.date} onChange={(e) => set("date", e.target.value)} />
+            </Field>
+            {!isOpen && (
+              <Field label="Date de sortie" htmlFor="tf-exitdate">
+                <Input id="tf-exitdate" type="datetime-local" value={f.exitDate} onChange={(e) => set("exitDate", e.target.value)} />
+              </Field>
+            )}
+          </Section>
+
+          {!isOpen && (
+            <Section title="Résultat" cols={3}>
+              <Field label={`Résultat (${data.currency})`} htmlFor="tf-pnl">
+                <Input
+                  id="tf-pnl"
+                  required
+                  inputMode="decimal"
+                  placeholder="ex : 420 ou -200"
+                  value={f.pnl}
+                  onChange={(e) => set("pnl", e.target.value)}
+                  className={cn("tabular font-medium", gross > 0 && "text-gain", gross < 0 && "text-loss")}
+                />
+              </Field>
+              <Field label="Commissions" htmlFor="tf-com">
+                <MinusInput id="tf-com" value={f.commission} onChange={(v) => set("commission", v)} />
+              </Field>
+              <Field label="Swaps" htmlFor="tf-swap">
+                <Input id="tf-swap" inputMode="decimal" placeholder="ex : -2" value={f.swap} onChange={(e) => set("swap", e.target.value)} className="tabular" />
+              </Field>
+              <Computed label="Net P&L" value={money(net, data.currency, { sign: true })} tone={net} hint="résultat − commissions + swaps" />
+              <Computed label="RR" value={risk > 0 ? `${rr > 0 ? "+" : ""}${rr.toFixed(2).replace(".", ",")} R` : "—"} tone={rr} hint={risk > 0 ? `net ÷ risque (${money(risk, data.currency)})` : "renseigne le risque"} />
+              <Field label="Type de sortie" htmlFor="tf-exit">
+                <Combobox id="tf-exit" creatable={false} value={f.exit} onChange={(v) => set("exit", v as ExitType | "")} placeholder="Auto" options={[{ value: "", label: "Auto" }, ...(Object.keys(EXIT_LABELS) as ExitType[]).map((x) => ({ value: x, label: EXIT_LABELS[x] }))]} />
+              </Field>
+            </Section>
+          )}
+
+          <Section title="Exécution">
             <Field label="Stratégie respectée">
               <label className="flex h-8 cursor-pointer items-center gap-2.5 rounded-md border bg-card px-2.5 text-[13px]">
                 <Switch checked={f.followedStrategy} onCheckedChange={(v) => set("followedStrategy", v)} aria-label="Stratégie respectée" />
                 {f.followedStrategy ? "Oui, plan suivi" : <span className="text-loss">Non, hors plan</span>}
               </label>
             </Field>
-
+            {!isOpen ? (
+              <Field label="Note d'exécution">
+                <div className="flex h-8 items-center">
+                  <StarRating value={f.rating} onChange={(v) => set("rating", v)} />
+                </div>
+              </Field>
+            ) : <div className="hidden sm:block" />}
             <Field label="Confluences" className="sm:col-span-2">
               <ConfluencePicker trader={formTrader} value={f.confluences} onChange={(v) => set("confluences", v)} />
             </Field>
+          </Section>
 
-
-            {!isOpen && (
-            <>
-            <Field label="RR (résultat en R)" htmlFor="tf-r">
-              <Combobox id="tf-r" required value={f.r} onChange={(v) => set("r", v.replace(",", "."))} placeholder="Choisir le R" options={["-1", "-0.5", "0", "0.5", "1", "1.5", "2", "2.5", "3", "4", "5"].map((x) => ({ value: x, label: `${Number(x) > 0 ? "+" : ""}${x.replace(".", ",")} R` }))} />
-            </Field>
-            <Field label="Sortie" htmlFor="tf-exit">
-              <Combobox id="tf-exit" creatable={false} value={f.exit} onChange={(v) => set("exit", v as ExitType | "")} placeholder="—" options={[{ value: "", label: "—" }, ...(Object.keys(EXIT_LABELS) as ExitType[]).map((x) => ({ value: x, label: EXIT_LABELS[x] }))]} />
-            </Field>
-            <Field label={`Net P&L (${data.currency})`} htmlFor="tf-pnl" hint={oneR > 0 ? `1R ≈ ${money(oneR, data.currency)}` : undefined}>
-              <Input
-                id="tf-pnl"
-                inputMode="decimal"
-                placeholder={
-                  f.r && oneR > 0
-                    ? `auto : ${money(num(f.r) * oneR, data.currency, { sign: true })}`
-                    : "ex : 420 ou -200"
-                }
-                value={f.pnl}
-                onChange={(e) => set("pnl", e.target.value)}
-                className={cn("tabular font-medium", pnlNum > 0 && "text-gain", pnlNum < 0 && "text-loss")}
-              />
-            </Field>
-            <Field
-              label="Commission"
-              htmlFor="tf-com"
-              hint="info, non déduite"
-            >
-              <Input id="tf-com" inputMode="decimal" placeholder="ex : 7" value={f.commission} onChange={(e) => set("commission", e.target.value)} className="tabular" />
-            </Field>
-            <Field label="Swaps" htmlFor="tf-swap" hint="info, non déduits">
-              <Input id="tf-swap" inputMode="decimal" placeholder="ex : -2" value={f.swap} onChange={(e) => set("swap", e.target.value)} className="tabular" />
-            </Field>
-            </>
-            )}
-
-            <Field label="Note d'exécution" className={isOpen ? "hidden" : undefined}>
-              <div className="flex h-8 items-center">
-                <StarRating value={f.rating} onChange={(v) => set("rating", v)} />
-              </div>
-            </Field>
-
+          <Section title="Notes & capture">
             <Field label="Notes" htmlFor="tf-notes" className="sm:col-span-2">
               <Textarea id="tf-notes" rows={3} placeholder="Contexte, raison de l'entrée, gestion…" value={f.notes} onChange={(e) => set("notes", e.target.value)} />
             </Field>
-
             <Field label="Capture d'écran" className="sm:col-span-2">
               <ScreenshotDrop value={f.screenshot} onChange={(v) => set("screenshot", v)} />
             </Field>
+          </Section>
 
-            <div className="space-y-3 rounded-lg border p-4 sm:col-span-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Analyse du trade</p>
-              <AnalysisTemplate value={analysis ?? emptyAnalysis(f.pair)} onChange={setAnalysis} />
-            </div>
-          </div>
+          <Section title="Analyse du trade" cols={1}>
+            <AnalysisTemplate value={analysis ?? emptyAnalysis(f.pair)} onChange={setAnalysis} />
+          </Section>
 
           <DialogFooter>
             <Button type="button" variant="secondary" onClick={closeTradeForm}>

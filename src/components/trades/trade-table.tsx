@@ -105,8 +105,7 @@ export function TradeTable({
       <table className="w-full border-collapse text-[13px]">
         <thead className="border-b">
           <tr>
-            <Th sortKey="date" sort={sort} onSort={onSort}>{full ? "Entrée" : "Date"}</Th>
-            {full && <Th>Sortie le</Th>}
+            <Th sortKey="date" sort={sort} onSort={onSort}>{full ? "Entrée / Sortie" : "Date"}</Th>
             {full && showTrader && <Th>Trader</Th>}
             <Th>Paire</Th>
             <Th>Position</Th>
@@ -133,8 +132,12 @@ export function TradeTable({
                 onClick={() => openEditPosition(t)}
                 className="cursor-default border-b border-border/60 bg-gain/[0.04] transition-colors hover:bg-accent/40"
               >
-                <td className={cn(td, "py-3 pl-4 tabular text-muted-foreground")}>{fdate(t.date, "d MMM yy · HH:mm")}</td>
-                <td className={cn(td, "text-muted-foreground")}>—</td>
+                <td className={cn(td, "py-3 pl-4 tabular text-muted-foreground")}>
+                  <span className="flex flex-col leading-tight">
+                    <span className="text-foreground">{fdate(t.date, "d MMM yy · HH:mm")}</span>
+                    <span className="text-[11.5px]">→ en cours</span>
+                  </span>
+                </td>
                 {showTrader && <td className={td}>{names[t.traderId]}</td>}
                 <td className="px-3 font-medium">{t.pair}</td>
                 <td className="px-3"><Badge variant={t.direction}>{t.direction === "long" ? "Long" : "Short"}</Badge></td>
@@ -147,6 +150,7 @@ export function TradeTable({
                     <span className="size-1.5 animate-pulse rounded-full bg-gain" />En cours
                   </span>
                 </td>
+                <td className={td} />
                 <td className={td} />
                 <td className={td} />
                 <td className={td} />
@@ -179,10 +183,16 @@ export function TradeTable({
               <td className={cn(td, "pl-4 tabular text-muted-foreground", compact ? "py-2" : "py-3")}>
                 <span className="flex items-center gap-2">
                   {compact && showTrader && <TraderDot id={t.traderId} />}
-                  {fdate(t.date, compact ? "d MMM" : "d MMM yy · HH:mm")}
+                  {full ? (
+                    <span className="flex flex-col leading-tight">
+                      <span className="text-foreground">{fdate(t.date, "d MMM yy · HH:mm")}</span>
+                      <span className="text-[11.5px]">{t.exitDate ? `→ ${fdate(t.exitDate, "d MMM yy · HH:mm")}` : "→ —"}</span>
+                    </span>
+                  ) : (
+                    fdate(t.date, compact ? "d MMM" : "d MMM yy · HH:mm")
+                  )}
                 </span>
               </td>
-              {full && <td className={cn(td, "tabular text-muted-foreground")}>{t.exitDate ? fdate(t.exitDate, "d MMM yy · HH:mm") : "—"}</td>}
               {full && showTrader && (
                 <td className={td}>
                   <span className="flex items-center gap-2">

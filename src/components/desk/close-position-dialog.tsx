@@ -11,6 +11,8 @@ import { Label } from "@/components/ui/label";
 import { riskAmount } from "@/lib/account";
 import { useTrackRecord } from "@/lib/data/store";
 import { cn } from "@/lib/utils";
+import { money } from "@/lib/format";
+import { MinusInput } from "@/components/trades/trade-form-dialog";
 
 const parse = (v: string) => {
   const n = parseFloat(v.replace(",", "."));
@@ -30,19 +32,26 @@ export function ClosePositionDialog() {
 
   const trader = pos ? data.traders.find((t) => t.id === pos.traderId)! : null;
   const oneR = trader ? riskAmount(trader, data.trades) : 0;
-  const pnl = parse(f.pnl);
+  const risk = pos?.risk ?? oneR;
+  const gross = parse(f.pnl);
+  const commission = Math.abs(parse(f.commission) ?? 0);
+  const swap = parse(f.swap) ?? 0;
+  const pnl = gross === null ? null : Math.round((gross - commission + swap) * 100) / 100;
+  const rr = pnl !== null && risk > 0 ? Math.round((pnl / risk) * 100) / 100 : 0;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!pos || pnl === null) return;
-    const r = oneR > 0 ? Math.round((pnl / oneR) * 100) / 100 : 0;
+    const r = rr;
     const exitType = pnl > 0 ? "tp" : pnl < 0 ? "sl" : "be";
     closePosition(pos.id, {
       r,
       pnl,
+      gross: gross ?? undefined,
+      risk,
       exitType,
-      commission: Math.abs(parse(f.commission) ?? 0) || undefined,
-      swap: parse(f.swap) ?? undefined,
+      commission: commission || undefined,
+      swap: swap || undefined,
     });
     setClosingPositionId(null);
   };
@@ -61,7 +70,7 @@ export function ClosePositionDialog() {
             </DialogHeader>
 
             <div className="space-y-1.5">
-              <Label htmlFor="cp-pnl">Net P&L ({data.currency})</Label>
+              <Label htmlFor="cp-pnl">Résultat ({data.currency})</Label>
               <Input
                 id="cp-pnl"
                 autoFocus
@@ -70,17 +79,28 @@ export function ClosePositionDialog() {
                 placeholder="ex : 420 ou -200"
                 value={f.pnl}
                 onChange={(e) => setF({ ...f, pnl: e.target.value })}
-                className={cn("tabular text-base font-semibold", pnl !== null && pnl > 0 && "text-gain", pnl !== null && pnl < 0 && "text-loss")}
+                className={cn("tabular text-base font-semibold", gross !== null && gross > 0 && "text-gain", gross !== null && gross < 0 && "text-loss")}
               />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1.5">
                 <Label htmlFor="cp-com">Commissions</Label>
-                <Input id="cp-com" inputMode="decimal" placeholder="ex : 7" value={f.commission} onChange={(e) => setF({ ...f, commission: e.target.value })} className="tabular" />
+                <MinusInput id="cp-com" value={f.commission} onChange={(v) => setF({ ...f, commission: v })} />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="cp-swap">Swaps</Label>
                 <Input id="cp-swap" inputMode="decimal" placeholder="ex : -2" value={f.swap} onChange={(e) => setF({ ...f, swap: e.target.value })} className="tabular" />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 rounded-md border border-dashed bg-muted/40 p-3 text-[13px]">
+              <div>
+                <p className="text-[11px] text-muted-foreground">Net P&L</p>
+                <p className={cn("font-semibold tabular", pnl !== null && pnl > 0 && "text-gain", pnl !== null && pnl < 0 && "text-loss")}>{pnl === null ? "—" : money(pnl, data.currency, { sign: true })}</p>
+              </div>
+              <div>
+                <p className="text-[11px] text-muted-foreground">RR (net ÷ {money(risk, data.currency)})</p>
+                <p className={cn("font-semibold tabular", rr > 0 && "text-gain", rr < 0 && "text-loss")}>{pnl === null || risk <= 0 ? "—" : `${rr > 0 ? "+" : ""}${rr.toFixed(2).replace(".", ",")} R`}</p>
               </div>
             </div>
 

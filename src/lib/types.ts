@@ -125,21 +125,25 @@ export interface Trade {
   takeProfit: number;
   /** Résultat en multiple de R (ex : 2.1, -1) */
   r: number;
-  /** Net P&L, saisi à la main, en devise du compte */
+  /** Net P&L = résultat − commissions + swaps, en devise du compte */
   pnl: number;
+  /** Résultat brut (avant commissions et swaps) */
+  gross?: number;
+  /** Montant risqué sur le trade (sert au calcul du RR) */
+  risk?: number;
   /** Timeframe d'exécution (M5, M15, H1…) */
   timeframe?: string;
   /** Identifiants des confluences du trader cochées pour ce trade */
   confluences?: string[];
   /** Type de sortie */
   exit?: ExitType;
-  /** Commission et frais (positif), à titre indicatif : non déduite du P&L */
+  /** Commissions (positif), déduites du résultat */
   commission?: number;
   /** Date de sortie (clôture) */
   exitDate?: string;
   /** Compte du trade (absent = compte principal) */
   accountId?: string;
-  /** Swaps (info, non déduits) */
+  /** Swaps (signés), ajoutés au résultat */
   swap?: number;
   /** Stratégie respectée ? */
   followedStrategy?: boolean;
@@ -161,7 +165,7 @@ export type TradeInput = Omit<Trade, "id" | "createdAt" | "updatedAt">;
  * Position en cours : un trade pas encore clôturé.
  * Stockée à part pour ne jamais fausser les stats ; à la clôture elle devient un `Trade` (même id).
  */
-export type OpenPosition = Omit<Trade, "r" | "pnl" | "rating"> & {
+export type OpenPosition = Omit<Trade, "r" | "pnl" | "rating" | "gross"> & {
   /** Fiche d'analyse à l'origine de la position */
   analysisId?: string;
 };

@@ -125,7 +125,7 @@ export function updatePosition(d: TrackRecord, id: string, patch: Partial<OpenPo
 export function closePosition(
   d: TrackRecord,
   id: string,
-  result: { r: number; pnl: number; notes?: string; rating?: number; exitType?: ExitType; commission?: number; swap?: number },
+  result: { r: number; pnl: number; gross?: number; risk?: number; notes?: string; rating?: number; exitType?: ExitType; commission?: number; swap?: number },
 ): TrackRecord {
   const pos = d.openPositions.find((p) => p.id === id);
   if (!pos) return d;
@@ -136,6 +136,8 @@ export function closePosition(
     ...rest,
     r: result.r,
     pnl: result.pnl,
+    gross: result.gross,
+    risk: result.risk ?? pos.risk,
     rating: result.rating,
     exit: result.exitType,
     commission: result.commission,
