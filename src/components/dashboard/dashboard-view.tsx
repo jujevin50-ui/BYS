@@ -12,7 +12,6 @@ import { useTrackRecord } from "@/lib/data/store";
 import { OpenPositions } from "@/components/desk/open-positions";
 import { EquityCurve } from "./equity-curve";
 import { KpiRow } from "./kpi-row";
-import { MiniCalendar } from "./mini-calendar";
 import { PairPnlCard, WeekdayPnlCard, WinLossDonut } from "./small-charts";
 
 /** Dashboard : vue binôme ou d'un membre (le seul écran avec un filtre de membre). */
@@ -48,7 +47,6 @@ export function DashboardView({ scope }: { scope?: TraderFilter }) {
         <PairPnlCard trades={trades} />
         <WinLossDonut trades={trades} />
         <WeekdayPnlCard trades={trades} />
-        <MiniCalendar scope={trader} />
       </div>
 
       <Panel
