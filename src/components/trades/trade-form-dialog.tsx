@@ -6,7 +6,7 @@ import { useUI } from "@/components/app/ui-state";
 import { TraderDot } from "@/components/app/trader-avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/segmented";
 import { StarRating } from "@/components/ui/star-rating";
@@ -19,6 +19,7 @@ import { TraderAvatar } from "@/components/app/trader-avatar";
 import { Switch } from "@/components/ui/switch";
 import { ConfluencePicker } from "./confluence-picker";
 import { ScreenshotDrop } from "./screenshot-drop";
+import { byUsage, Combobox, COMMON_PAIRS, TIMEFRAMES } from "@/components/ui/combobox";
 
 interface FormState {
   date: string;
@@ -43,7 +44,6 @@ interface FormState {
   followedStrategy: boolean;
 }
 
-const TIMEFRAMES = ["M1", "M5", "M15", "M30", "H1", "H4", "D1"];
 
 function guessSession(d: Date): TradingSession {
   const h = d.getHours();
@@ -276,12 +276,7 @@ export function TradeFormDialog() {
             </Field>
 
             <Field label="Paire" htmlFor="tf-pair">
-              <Input id="tf-pair" list="tf-pairs" required value={f.pair} onChange={(e) => set("pair", e.target.value)} className="uppercase" />
-              <datalist id="tf-pairs">
-                {data.pairs.map((p) => (
-                  <option key={p} value={p} />
-                ))}
-              </datalist>
+              <Combobox id="tf-pair" upper required value={f.pair} onChange={(v) => set("pair", v)} placeholder="Choisir une paire" options={byUsage(data.trades.map((t) => t.pair), [...data.pairs, ...COMMON_PAIRS])} />
             </Field>
             <Field label="Sens">
               <Segmented
@@ -301,12 +296,7 @@ export function TradeFormDialog() {
               htmlFor="tf-setup"
               hint={f.setup && !strategy ? "nouvelle stratégie" : strategy?.timeframe || undefined}
             >
-              <Input id="tf-setup" list="tf-setups" value={f.setup} onChange={(e) => set("setup", e.target.value)} placeholder="Choisis ou crée…" />
-              <datalist id="tf-setups">
-                {strategies.map((p) => (
-                  <option key={p.id} value={p.name} />
-                ))}
-              </datalist>
+              <Combobox id="tf-setup" value={f.setup} onChange={(v) => set("setup", v)} placeholder="Choisir une stratégie" options={byUsage(data.trades.filter((t) => t.traderId === f.traderId).map((t) => t.setup), strategies.map((x) => x.name))} />
               {strategy && strategy.checklist.length > 0 && (
                 <ul className="flex flex-wrap gap-1 pt-0.5">
                   {strategy.checklist.map((c) => (
@@ -318,22 +308,11 @@ export function TradeFormDialog() {
               )}
             </Field>
             <Field label="Session" htmlFor="tf-session">
-              <NativeSelect id="tf-session" value={f.session} onChange={(e) => set("session", e.target.value as TradingSession)}>
-                {(Object.keys(SESSION_LABELS) as TradingSession[]).map((s) => (
-                  <option key={s} value={s}>
-                    {SESSION_LABELS[s]}
-                  </option>
-                ))}
-              </NativeSelect>
+              <Combobox id="tf-session" creatable={false} value={f.session} onChange={(v) => set("session", v as TradingSession)} options={(Object.keys(SESSION_LABELS) as TradingSession[]).map((x) => ({ value: x, label: SESSION_LABELS[x] }))} />
             </Field>
 
             <Field label="Timeframe" htmlFor="tf-tf">
-              <Input id="tf-tf" list="tf-tfs" placeholder="ex : M15" value={f.timeframe} onChange={(e) => set("timeframe", e.target.value.toUpperCase())} />
-              <datalist id="tf-tfs">
-                {TIMEFRAMES.map((t) => (
-                  <option key={t} value={t} />
-                ))}
-              </datalist>
+              <Combobox id="tf-tf" upper value={f.timeframe} onChange={(v) => set("timeframe", v)} placeholder="Choisir" options={TIMEFRAMES} />
             </Field>
             <Field label="Stratégie respectée">
               <label className="flex h-8 cursor-pointer items-center gap-2.5 rounded-md border bg-card px-2.5 text-[13px]">
@@ -350,17 +329,10 @@ export function TradeFormDialog() {
             {!isOpen && (
             <>
             <Field label="RR (résultat en R)" htmlFor="tf-r">
-              <Input id="tf-r" required inputMode="decimal" placeholder="ex : 2.1 ou -1" value={f.r} onChange={(e) => set("r", e.target.value)} className="tabular" />
+              <Combobox id="tf-r" required value={f.r} onChange={(v) => set("r", v.replace(",", "."))} placeholder="Choisir le R" options={["-1", "-0.5", "0", "0.5", "1", "1.5", "2", "2.5", "3", "4", "5"].map((x) => ({ value: x, label: `${Number(x) > 0 ? "+" : ""}${x.replace(".", ",")} R` }))} />
             </Field>
             <Field label="Sortie" htmlFor="tf-exit">
-              <NativeSelect id="tf-exit" value={f.exit} onChange={(e) => set("exit", e.target.value as ExitType | "")}>
-                <option value="">—</option>
-                {(Object.keys(EXIT_LABELS) as ExitType[]).map((x) => (
-                  <option key={x} value={x}>
-                    {EXIT_LABELS[x]}
-                  </option>
-                ))}
-              </NativeSelect>
+              <Combobox id="tf-exit" creatable={false} value={f.exit} onChange={(v) => set("exit", v as ExitType | "")} placeholder="—" options={[{ value: "", label: "—" }, ...(Object.keys(EXIT_LABELS) as ExitType[]).map((x) => ({ value: x, label: EXIT_LABELS[x] }))]} />
             </Field>
             <Field label={`Net P&L (${data.currency})`} htmlFor="tf-pnl" hint={oneR > 0 ? `1R ≈ ${money(oneR, data.currency)}` : undefined}>
               <Input
@@ -381,7 +353,7 @@ export function TradeFormDialog() {
               htmlFor="tf-com"
               hint="info, non déduite"
             >
-              <Input id="tf-com" inputMode="decimal" placeholder="ex : 7" value={f.commission} onChange={(e) => set("commission", e.target.value)} className="tabular" />
+              <Combobox id="tf-com" value={f.commission} onChange={(v) => set("commission", v.replace(",", "."))} placeholder="Choisir" options={byUsage(data.trades.map((t) => (t.commission ? String(t.commission) : undefined)), ["0", "3", "5", "7", "10"])} />
             </Field>
             </>
             )}

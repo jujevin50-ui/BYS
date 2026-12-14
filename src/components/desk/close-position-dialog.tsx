@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import { TraderAvatar } from "@/components/app/trader-avatar";
 import { useUI } from "@/components/app/ui-state";
 import { Badge } from "@/components/ui/badge";
+import { byUsage, Combobox } from "@/components/ui/combobox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { StarRating } from "@/components/ui/star-rating";
 import { riskAmount } from "@/lib/account";
@@ -93,14 +94,7 @@ export function ClosePositionDialog() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="cp-r">Résultat (R)</Label>
-                <Input
-                  id="cp-r"
-                  inputMode="decimal"
-                  value={f.r}
-                  placeholder={autoR !== null ? `auto : ${num(autoR)}` : "ex : 2"}
-                  onChange={(e) => setF({ ...f, r: e.target.value })}
-                  className="tabular"
-                />
+                <Combobox id="cp-r" value={f.r} onChange={(v) => setF({ ...f, r: v.replace(",", ".") })} placeholder={autoR !== null ? `auto : ${num(autoR)}` : "Choisir le R"} options={["-1", "-0.5", "0", "0.5", "1", "1.5", "2", "2.5", "3", "4", "5"].map((x) => ({ value: x, label: `${Number(x) > 0 ? "+" : ""}${x.replace(".", ",")} R` }))} />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="cp-pnl">Net P&L</Label>
@@ -117,18 +111,11 @@ export function ClosePositionDialog() {
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1.5">
                 <Label htmlFor="cp-type">Sortie</Label>
-                <NativeSelect id="cp-type" value={exitType} onChange={(e) => setF({ ...f, exitType: e.target.value as ExitType | "" })}>
-                  <option value="">—</option>
-                  {(Object.keys(EXIT_LABELS) as ExitType[]).map((x) => (
-                    <option key={x} value={x}>
-                      {EXIT_LABELS[x]}
-                    </option>
-                  ))}
-                </NativeSelect>
+                <Combobox id="cp-type" creatable={false} value={exitType} onChange={(v) => setF({ ...f, exitType: v as ExitType | "" })} placeholder="—" options={[{ value: "", label: "—" }, ...(Object.keys(EXIT_LABELS) as ExitType[]).map((x) => ({ value: x, label: EXIT_LABELS[x] }))]} />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="cp-com">Commission</Label>
-                <Input id="cp-com" inputMode="decimal" placeholder="ex : 7" value={f.commission} onChange={(e) => setF({ ...f, commission: e.target.value })} className="tabular" />
+                <Combobox id="cp-com" value={f.commission} onChange={(v) => setF({ ...f, commission: v.replace(",", ".") })} placeholder="Choisir" options={byUsage(data.trades.map((t) => (t.commission ? String(t.commission) : undefined)), ["0", "3", "5", "7", "10"])} />
               </div>
             </div>
             <p className="-mt-2 text-[11px] text-muted-foreground">

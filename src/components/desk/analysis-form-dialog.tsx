@@ -11,11 +11,11 @@ import { Label } from "@/components/ui/label";
 import { AnalysisTemplate, emptyAnalysis } from "@/components/trades/trade-analysis-dialog";
 import { ListEditor } from "@/components/ui/list-editor";
 import { Segmented } from "@/components/ui/segmented";
+import { byUsage, Combobox, COMMON_PAIRS, TIMEFRAMES } from "@/components/ui/combobox";
 import { useTrackRecord } from "@/lib/data/store";
 import type { AnalysisInput, Direction, TraderId } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const TIMEFRAMES = ["M1", "M5", "M15", "M30", "H1", "H4", "D1"];
 
 function Field({ label, htmlFor, hint, className, children }: { label: string; htmlFor?: string; hint?: React.ReactNode; className?: string; children: React.ReactNode }) {
   return (
@@ -142,41 +142,25 @@ export function AnalysisFormDialog() {
 
             <div className="grid grid-cols-[1fr_96px] gap-2">
               <Field label="Paire" htmlFor="an-pair">
-                <Input
+                <Combobox
                   id="an-pair"
-                  list="an-pairs"
+                  upper
                   required
                   value={f.pair}
-                  onChange={(e) => {
-                    const pair = e.target.value;
-                    // les devises du bloc fondamental suivent la paire (si encore vides)
+                  placeholder="Choisir une paire"
+                  options={byUsage([...data.analyses.map((a) => a.pair), ...data.trades.map((t) => t.pair)], [...data.pairs, ...COMMON_PAIRS])}
+                  onChange={(pair) => {
                     const empty = Object.values(f.detail.fundamental).flat().every((x) => !x.trim());
                     setF({ ...f, pair, detail: empty ? { ...f.detail, fundamental: emptyAnalysis(pair).fundamental } : f.detail });
                   }}
-                  className="uppercase"
                 />
-                <datalist id="an-pairs">
-                  {data.pairs.map((p) => (
-                    <option key={p} value={p} />
-                  ))}
-                </datalist>
               </Field>
               <Field label="Timeframe" htmlFor="an-tf">
-                <Input id="an-tf" list="an-tfs" value={f.timeframe} onChange={(e) => setF({ ...f, timeframe: e.target.value })} className="uppercase" />
-                <datalist id="an-tfs">
-                  {TIMEFRAMES.map((t) => (
-                    <option key={t} value={t} />
-                  ))}
-                </datalist>
+                <Combobox id="an-tf" upper value={f.timeframe} onChange={(v) => setF({ ...f, timeframe: v })} placeholder="—" options={TIMEFRAMES} />
               </Field>
             </div>
             <Field label="Stratégie" htmlFor="an-strat" hint={f.strategy && !strategy ? "nouvelle" : undefined}>
-              <Input id="an-strat" list="an-strats" value={f.strategy} onChange={(e) => setF({ ...f, strategy: e.target.value })} placeholder="Choisis ou crée…" />
-              <datalist id="an-strats">
-                {strategies.map((s) => (
-                  <option key={s.id} value={s.name} />
-                ))}
-              </datalist>
+              <Combobox id="an-strat" value={f.strategy} onChange={(v) => setF({ ...f, strategy: v })} placeholder="Choisir une stratégie" options={byUsage([...data.analyses.filter((a) => a.traderId === f.traderId).map((a) => a.strategy), ...data.trades.filter((t) => t.traderId === f.traderId).map((t) => t.setup)], strategies.map((x) => x.name))} />
             </Field>
 
             <Field label="Résumé de l'idée" htmlFor="an-ctx" className="sm:col-span-2">
@@ -200,7 +184,7 @@ export function AnalysisFormDialog() {
             </Field>
 
             <Field label="Invalidation" htmlFor="an-inv">
-              <Input id="an-inv" value={f.invalidation} onChange={(e) => setF({ ...f, invalidation: e.target.value })} placeholder="ex : clôture H1 sous 1.0840" />
+              <Combobox id="an-inv" value={f.invalidation} onChange={(v) => setF({ ...f, invalidation: v })} placeholder="Choisir ou saisir" options={byUsage(data.analyses.map((a) => a.invalidation), ["Clôture au-delà de la zone", "Cassure de structure inverse", "Pas de déclenchement dans la session", "News à fort impact avant l'entrée"])} />
             </Field>
             <Field label="Valable jusqu'au" htmlFor="an-until">
               <Input id="an-until" type="date" value={f.validUntil} onChange={(e) => setF({ ...f, validUntil: e.target.value })} />

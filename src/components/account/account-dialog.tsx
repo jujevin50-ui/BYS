@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/segmented";
+import { Combobox } from "@/components/ui/combobox";
 import { useTrackRecord } from "@/lib/data/store";
 import { ACCOUNT_TYPE_LABELS, type AccountType, type Trader } from "@/lib/types";
 
@@ -64,15 +65,15 @@ export function AccountDialog({ trader, open, onOpenChange }: { trader: Trader; 
             </div>
             <div className="col-span-2 space-y-1.5">
               <Label htmlFor="ac-broker">Broker / prop firm</Label>
-              <Input id="ac-broker" value={f.broker} onChange={(e) => setF({ ...f, broker: e.target.value })} placeholder="ex : IC Markets, FTMO…" />
+              <Combobox id="ac-broker" value={f.broker} onChange={(v) => setF({ ...f, broker: v })} placeholder="Choisir" options={["IC Markets", "Pepperstone", "Vantage", "FP Markets", "XM", "Exness", "FTMO", "The5ers", "FundedNext", "Funding Pips", "Alpha Capital", "E8 Markets"].map((v, i) => ({ value: v, group: i >= 6 ? "Prop firms" : "Brokers" }))} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="ac-cap">Capital de départ ({data.currency})</Label>
-              <Input id="ac-cap" required inputMode="decimal" value={f.initialBalance} onChange={(e) => setF({ ...f, initialBalance: e.target.value })} className="tabular" />
+              <Combobox id="ac-cap" required value={f.initialBalance} onChange={(v) => setF({ ...f, initialBalance: v.replace(/\s/g, "").replace(",", ".") })} placeholder="Choisir" options={["1000", "5000", "10000", "25000", "50000", "100000", "200000"].map((v) => ({ value: v, label: Number(v).toLocaleString("fr-FR") }))} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="ac-risk">Risque par trade (%)</Label>
-              <Input id="ac-risk" required inputMode="decimal" value={f.riskPercent} onChange={(e) => setF({ ...f, riskPercent: e.target.value })} className="tabular" />
+              <Combobox id="ac-risk" required value={f.riskPercent} onChange={(v) => setF({ ...f, riskPercent: v.replace(",", ".") })} placeholder="Choisir" options={["0.25", "0.5", "0.75", "1", "1.5", "2"].map((v) => ({ value: v, label: `${v.replace(".", ",")} %` }))} />
             </div>
             <div className="col-span-2 space-y-1.5">
               <Label htmlFor="ac-date">Date d&apos;ouverture</Label>
