@@ -18,6 +18,7 @@ export function kindOf(d: Pick<StrategyDoc, "name" | "type">) {
   const ext = d.name.toLowerCase().split(".").pop() ?? "";
   if (d.type === "application/pdf" || ext === "pdf") return "pdf";
   if (ext === "docx") return "docx";
+  if (["html", "htm"].includes(ext) || d.type === "text/html") return "html";
   if (["txt", "md"].includes(ext) || d.type.startsWith("text/")) return "text";
   return "other";
 }
@@ -50,6 +51,8 @@ export function DocPreview({ doc }: { doc: StrategyDoc }) {
           setError(true);
         }
       })();
+    } else if (kind === "html") {
+      void blob.text().then(setHtml);
     } else if (kind === "text") {
       void blob.text().then(setText);
     }
@@ -66,6 +69,10 @@ export function DocPreview({ doc }: { doc: StrategyDoc }) {
           className="mx-auto my-6 max-w-[800px] rounded-lg bg-white p-10 text-[14px] leading-relaxed text-neutral-900 shadow-soft [&_h1]:mb-3 [&_h1]:text-2xl [&_h1]:font-semibold [&_h2]:mb-2 [&_h2]:mt-5 [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:mt-4 [&_h3]:font-semibold [&_img]:max-w-full [&_li]:ml-5 [&_ol]:list-decimal [&_p]:mb-3 [&_table]:my-3 [&_td]:border [&_td]:p-1.5 [&_ul]:list-disc"
           dangerouslySetInnerHTML={{ __html: html }}
         />
+      )}
+      {kind === "html" && html !== null && (
+        // HTML isolé dans un iframe sans scripts
+        <iframe srcDoc={html} sandbox="" title={doc.name} className="size-full border-0 bg-white" />
       )}
       {kind === "docx" && html === null && !error && <p className="p-10 text-center text-[13px] text-muted-foreground">Chargement…</p>}
       {kind === "text" && text !== null && <pre className="mx-auto my-6 max-w-[800px] whitespace-pre-wrap rounded-lg bg-card p-8 text-[13px]">{text}</pre>}

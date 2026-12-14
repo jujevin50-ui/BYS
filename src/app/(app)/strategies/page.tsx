@@ -1,20 +1,18 @@
 "use client";
 
-import { Download, FileText, Maximize2, Paperclip, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Download, FileText, Paperclip, Trash2 } from "lucide-react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/app/page-header";
-import { DocPreview, DocViewer } from "@/components/strategy/doc-viewer";
+import { DocPreview, kindOf } from "@/components/strategy/doc-viewer";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Textarea } from "@/components/ui/input";
 import { useTrackRecord } from "@/lib/data/store";
-import { fdate } from "@/lib/format";
 import type { StrategyDoc } from "@/lib/types";
-import { uid } from "@/lib/utils";
+import { cn, uid } from "@/lib/utils";
 
 const MAX = 10 * 1024 * 1024;
-const ACCEPT = ".pdf,.doc,.docx,.odt,.txt,.md,.rtf,application/pdf";
+const ACCEPT = ".pdf,.doc,.docx,.odt,.txt,.md,.rtf,.html,.htm,application/pdf";
+const KIND_LABEL = { pdf: "PDF", docx: "Word", html: "HTML", text: "Texte", other: "Document" } as const;
 
 function readAsDataUrl(file: File) {
   return new Promise<string>((res, rej) => {
@@ -33,23 +31,14 @@ export default function StrategiesPage() {
   const { data, trader: id, updateTrader, canAutoSave, repoLabel } = useTrackRecord();
   const trader = data.traders.find((t) => t.id === id)!;
   const docs = trader.strategyDocs ?? [];
-  const [text, setText] = useState(trader.strategyText ?? "");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = docs.find((d) => d.id === selectedId) ?? docs[0] ?? null;
   const [drag, setDrag] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const [viewing, setViewing] = useState<StrategyDoc | null>(null);
-  useEffect(() => setText(trader.strategyText ?? ""), [trader.id]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Enregistre le texte 600 ms après la dernière frappe
-  useEffect(() => {
-    if (text === (trader.strategyText ?? "")) return;
-    const t = setTimeout(() => updateTrader(trader.id, { strategyText: text }), 600);
-    return () => clearTimeout(t);
-  }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const add = async (files: FileList | File[]) => {
-    const list = [...files];
     const added: StrategyDoc[] = [];
-    for (const f of list) {
+    for (const f of [...files]) {
       if (f.size > MAX) {
         toast.error(`${f.name} dépasse 10 Mo`);
         continue;
@@ -58,94 +47,114 @@ export default function StrategiesPage() {
     }
     if (!added.length) return;
     updateTrader(trader.id, { strategyDocs: [...docs, ...added] });
-    // Les documents sont stockés dans le fichier .json de l'app (sauvegarde automatique)
+    setSelectedId(added[0].id);
     const what = added.length > 1 ? `${added.length} documents ajoutés` : `${added[0].name} ajouté`;
     if (canAutoSave) toast.success(what, { description: `Enregistré dans ${repoLabel}` });
     else toast.warning(what, { description: "Pas de fichier lié : fais ⌘S pour l'enregistrer." });
   };
 
-  return (
-    <>
-      <PageHeader title="Stratégie" subtitle={trader.name} period={false} />
-      <div className="mx-auto max-w-5xl space-y-4">
-        <Card className="p-0">
-          <Textarea
-            aria-label="Ma stratégie"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="Décris ta stratégie : setups, conditions d'entrée, gestion du risque, sorties…"
-            className="min-h-[360px] resize-y border-0 bg-transparent p-5 text-[14px] leading-relaxed shadow-none focus-visible:ring-0"
-          />
-        </Card>
+  const remove = (d: StrategyDoc) => {
+    if (!confirm(`Supprimer ${d.name} ?`)) return;
+    updateTrader(trader.id, { strategyDocs: docs.filter((x) => x.id !== d.id) });
+    if (selected?.id === d.id) setSelectedId(null);
+  };
 
-        <Card
-          className={drag ? "border-primary bg-primary/5 p-4" : "p-4"}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDrag(true);
-          }}
-          onDragLeave={() => setDrag(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDrag(false);
-            void add(e.dataTransfer.files);
-          }}
-        >
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="text-[13px] font-semibold">Documents</h2>
-            <Button size="sm" variant="secondary" onClick={() => input.current?.click()}>
-              <Paperclip /> Importer
-            </Button>
-            <input
-              ref={input}
-              type="file"
-              multiple
-              accept={ACCEPT}
-              className="hidden"
-              onChange={(e) => {
-                if (e.target.files) void add(e.target.files);
-                e.target.value = "";
-              }}
-            />
-          </div>
-          {docs.length ? (
-            <div className="space-y-4">
-              {docs.map((d) => (
-                <div key={d.id} className="overflow-hidden rounded-lg border">
-                  <div className="flex items-center gap-3 border-b bg-card px-3 py-2">
-                    <FileText className="size-4 shrink-0 text-primary" strokeWidth={1.75} />
-                    <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{d.name}</span>
-                    <span className="hidden shrink-0 text-[11px] text-muted-foreground tabular sm:inline">
-                      {size(d.size)} · {fdate(d.addedAt, "d MMM yyyy")}
-                    </span>
-                    <button aria-label={`Agrandir ${d.name}`} onClick={() => setViewing(d)} className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground">
-                      <Maximize2 className="size-4" strokeWidth={1.75} />
-                    </button>
-                    <a href={d.dataUrl} download={d.name} aria-label={`Télécharger ${d.name}`} className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground">
-                      <Download className="size-4" strokeWidth={1.75} />
-                    </a>
-                    <button
-                      aria-label={`Supprimer ${d.name}`}
-                      onClick={() => confirm(`Supprimer ${d.name} ?`) && updateTrader(trader.id, { strategyDocs: docs.filter((x) => x.id !== d.id) })}
-                      className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-loss"
-                    >
-                      <Trash2 className="size-4" strokeWidth={1.75} />
-                    </button>
-                  </div>
-                  <div className="h-[75vh]">
-                    <DocPreview doc={d} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="rounded-lg border border-dashed py-8 text-center text-[13px] text-muted-foreground">
-              Glisse tes PDF ou documents ici, ou clique sur « Importer ».
-            </p>
+  return (
+    <div
+      className="flex h-[calc(100dvh-7rem)] flex-col"
+      onDragOver={(e) => {
+        e.preventDefault();
+        setDrag(true);
+      }}
+      onDragLeave={(e) => e.currentTarget === e.target && setDrag(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDrag(false);
+        void add(e.dataTransfer.files);
+      }}
+    >
+      <PageHeader
+        title="Stratégie"
+        subtitle={trader.name}
+        period={false}
+        actions={
+          <Button variant="secondary" onClick={() => input.current?.click()}>
+            <Paperclip /> Importer
+          </Button>
+        }
+      />
+      <input
+        ref={input}
+        type="file"
+        multiple
+        accept={ACCEPT}
+        className="hidden"
+        onChange={(e) => {
+          if (e.target.files) void add(e.target.files);
+          e.target.value = "";
+        }}
+      />
+
+      {docs.length === 0 ? (
+        <button
+          onClick={() => input.current?.click()}
+          className={cn(
+            "flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-[13px] text-muted-foreground transition-colors hover:bg-accent/40",
+            drag && "border-primary bg-primary/5",
           )}
-        </Card>
-      </div>
-      <DocViewer doc={viewing} onClose={() => setViewing(null)} />
-    </>
+        >
+          <Paperclip className="size-6" strokeWidth={1.5} />
+          Glisse tes PDF, Word ou HTML ici, ou clique pour importer
+        </button>
+      ) : (
+        <div className={cn("flex min-h-0 flex-1 overflow-hidden rounded-xl border bg-card", drag && "ring-2 ring-primary")}>
+          {/* Liste */}
+          <ul className="w-[280px] shrink-0 space-y-1 overflow-y-auto border-r p-2 scrollbar-thin">
+            {docs.map((d) => {
+              const active = selected?.id === d.id;
+              return (
+                <li key={d.id}>
+                  <button
+                    onClick={() => setSelectedId(d.id)}
+                    className={cn(
+                      "group flex w-full items-center gap-3 rounded-lg border-l-[3px] px-3 py-2.5 text-left transition-colors",
+                      active ? "border-primary bg-primary/10" : "border-transparent hover:bg-accent/60",
+                    )}
+                  >
+                    <FileText className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-medium">{d.name}</span>
+                      <span className="block text-[11px] text-muted-foreground">
+                        {KIND_LABEL[kindOf(d)]} · {size(d.size)}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+          {/* Aperçu */}
+          {selected && (
+            <div className="flex min-w-0 flex-1 flex-col">
+              <div className="flex items-center gap-2 border-b px-4 py-2.5">
+                <h2 className="min-w-0 flex-1 truncate text-[14px] font-semibold">{selected.name}</h2>
+                <Button variant="secondary" size="sm" asChild>
+                  <a href={selected.dataUrl} download={selected.name}>
+                    <Download /> Télécharger
+                  </a>
+                </Button>
+                <Button variant="ghost" size="icon-sm" aria-label={`Supprimer ${selected.name}`} onClick={() => remove(selected)}>
+                  <Trash2 />
+                </Button>
+              </div>
+              <div className="min-h-0 flex-1">
+                <DocPreview key={selected.id} doc={selected} />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
