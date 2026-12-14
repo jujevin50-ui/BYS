@@ -164,6 +164,58 @@ export function AnalysisTemplate({ value: a, onChange: setA, noShots }: { value:
   );
 }
 
+/** Lecture seule de l'analyse : seuls les points remplis sont affichés. */
+export function AnalysisView({ value: a }: { value?: TradeAnalysis }) {
+  const list = (pts: string[]) => {
+    const filled = pts.filter((x) => x.trim());
+    return filled.length ? (
+      <ul className="space-y-1">
+        {filled.map((x, i) => (
+          <li key={i} className="flex items-start gap-2 text-[13px] leading-relaxed">
+            <ArrowRight className="mt-[3px] size-3.5 shrink-0 text-muted-foreground" strokeWidth={2} />
+            <span className="whitespace-pre-wrap">{x}</span>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p className="text-[12.5px] text-muted-foreground/70">—</p>
+    );
+  };
+  if (!a) return <p className="text-[13px] text-muted-foreground">Pas d'analyse.</p>;
+  const mgmt = a.management.map((m, i) => ({ m, i })).filter((x) => x.m.trim());
+  return (
+    <div className="space-y-6">
+      <Section title="Technical analysis" tone="violet">
+        <div className="space-y-1.5">
+          <Label>HTF</Label>
+          {list(a.htf.points)}
+        </div>
+        <div className="space-y-1.5 border-t pt-3">
+          <Label>LTF</Label>
+          {list(a.ltf.points)}
+        </div>
+      </Section>
+      <div className="grid gap-x-8 gap-y-6 md:grid-cols-2">
+        <Section title="Entry" tone="blue">
+          {list(a.entry.points)}
+        </Section>
+        <Section title="Management" tone="violet">
+          {mgmt.length ? (
+            mgmt.map(({ m, i }) => (
+              <div key={i} className="flex items-start gap-2 text-[13px]">
+                <span className="font-semibold italic">M{i + 1} :</span>
+                <span className="whitespace-pre-wrap">{m}</span>
+              </div>
+            ))
+          ) : (
+            <p className="text-[12.5px] text-muted-foreground/70">—</p>
+          )}
+        </Section>
+      </div>
+    </div>
+  );
+}
+
 /** Fiche d'analyse détaillée d'un trade, en 4 blocs comme un template Notion. */
 export function TradeAnalysisDialog({ trade, open, onOpenChange }: { trade: Trade; open: boolean; onOpenChange: (o: boolean) => void }) {
   const { updateTrade } = useTrackRecord();

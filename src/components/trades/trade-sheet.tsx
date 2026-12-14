@@ -1,12 +1,11 @@
 "use client";
 
-import { Maximize2, NotebookText, Pencil, Trash2 } from "lucide-react";
+import { Maximize2, NotebookText } from "lucide-react";
 import { useState } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { TraderAvatar } from "@/components/app/trader-avatar";
 import { useUI } from "@/components/app/ui-state";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { StarRating } from "@/components/ui/star-rating";
 import { useTrackRecord } from "@/lib/data/store";
@@ -14,7 +13,7 @@ import { fdate, money, pnlClass, rMultiple } from "@/lib/format";
 import { setupScore } from "@/lib/score";
 import { EXIT_LABELS, exitLabel } from "@/lib/types";
 import { ScoreRing } from "./score-ring";
-import { AnalysisTemplate, emptyAnalysis } from "./trade-analysis-dialog";
+import { AnalysisView } from "./trade-analysis-dialog";
 import { cn } from "@/lib/utils";
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
@@ -27,8 +26,8 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
 }
 
 export function TradeSheet() {
-  const { sheetTradeId, closeTradeSheet, openEditTrade } = useUI();
-  const { data, updateTrade, deleteTrade } = useTrackRecord();
+  const { sheetTradeId, closeTradeSheet } = useUI();
+  const { data } = useTrackRecord();
   const [zoom, setZoom] = useState<{ src: string; label: string } | null>(null);
   const trade = data.trades.find((t) => t.id === sheetTradeId);
   const trader = trade ? data.traders.find((t) => t.id === trade.traderId)! : null;
@@ -53,25 +52,6 @@ export function TradeSheet() {
               <div className="ml-6 flex items-baseline gap-2">
                 <span className={cn("tabular text-xl font-semibold tracking-tight", pnlClass(trade.pnl))}>{money(trade.pnl, data.currency, { sign: true })}</span>
                 <span className={cn("tabular text-[13px] font-medium", pnlClass(trade.r))}>{rMultiple(trade.r)}</span>
-              </div>
-              <div className="ml-auto flex gap-1.5">
-                <Button variant="secondary" size="sm" onClick={() => openEditTrade(trade)}>
-                  <Pencil /> Modifier
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Supprimer"
-                  className="text-loss hover:bg-loss/10 hover:text-loss"
-                  onClick={() => {
-                    if (confirm("Supprimer ce trade ?")) {
-                      deleteTrade(trade.id);
-                      closeTradeSheet();
-                    }
-                  }}
-                >
-                  <Trash2 />
-                </Button>
               </div>
             </SheetHeader>
 
@@ -137,16 +117,12 @@ export function TradeSheet() {
                 <h4 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   <NotebookText className="size-4 text-primary" strokeWidth={1.75} /> Analyse du trade
                 </h4>
-                <AnalysisTemplate
-                  noShots
-                  value={trade.analysis ?? emptyAnalysis(trade.pair)}
-                  onChange={(analysis) => updateTrade(trade.id, { analysis })}
-                />
+                <AnalysisView value={trade.analysis} />
               </section>
 
               <section className="space-y-2">
                 <h4 className="text-xs font-semibold text-muted-foreground">Note d'exécution</h4>
-                <StarRating value={trade.rating} onChange={(v) => updateTrade(trade.id, { rating: v || undefined })} size={20} />
+                <StarRating value={trade.rating} size={20} />
               </section>
 
 
@@ -170,12 +146,9 @@ export function TradeSheet() {
                   ].filter((x): x is { label: string; tone: string; src: string } => !!x.src);
                   if (!shots.length)
                     return (
-                      <button
-                        onClick={() => openEditTrade(trade)}
-                        className="flex h-full min-h-60 w-full items-center justify-center rounded-lg border border-dashed text-[13px] text-muted-foreground transition-colors hover:bg-accent/50"
-                      >
-                        Aucune capture · ajouter
-                      </button>
+                      <div className="flex h-full min-h-60 w-full items-center justify-center rounded-lg border border-dashed text-[13px] text-muted-foreground">
+                        Aucune capture
+                      </div>
                     );
                   return shots.map((s) => (
                     <figure key={s.label} className="space-y-3 border-t pt-4 first:border-t-0 first:pt-0">

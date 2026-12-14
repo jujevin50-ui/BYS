@@ -2,7 +2,7 @@
 
 import { format } from "date-fns";
 import { Fragment, useEffect, useState } from "react";
-import { Plus, X } from "lucide-react";
+import { Plus, Trash2, X } from "lucide-react";
 import { useUI } from "@/components/app/ui-state";
 import { TraderDot } from "@/components/app/trader-avatar";
 import { Button } from "@/components/ui/button";
@@ -99,8 +99,8 @@ function Computed({ label, value, tone }: { label: string; value: string; tone: 
 }
 
 export function TradeFormDialog() {
-  const { tradeForm, closeTradeForm } = useUI();
-  const { data, trader: traderFilter, accountFilter, addTrade, updateTrade, openPosition, updatePosition } = useTrackRecord();
+  const { tradeForm, closeTradeForm, closeTradeSheet } = useUI();
+  const { data, trader: traderFilter, accountFilter, addTrade, updateTrade, deleteTrade, openPosition, updatePosition } = useTrackRecord();
   const editing = tradeForm.editing;
   const editingPosition = tradeForm.editingPosition;
   const [mode, setMode] = useState(tradeForm.mode);
@@ -457,6 +457,22 @@ export function TradeFormDialog() {
           </Section>
 
           <DialogFooter className="border-t pt-4">
+            {editing && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="mr-auto text-loss hover:bg-loss/10 hover:text-loss"
+                onClick={() => {
+                  if (confirm("Supprimer ce trade ?")) {
+                    deleteTrade(editing.id);
+                    closeTradeForm();
+                    closeTradeSheet();
+                  }
+                }}
+              >
+                <Trash2 /> Supprimer
+              </Button>
+            )}
             <Button type="button" variant="secondary" onClick={closeTradeForm}>
               Annuler
             </Button>

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Check } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Pencil } from "lucide-react";
 import { useMemo } from "react";
 import { TraderDot } from "@/components/app/trader-avatar";
 import { useUI } from "@/components/app/ui-state";
@@ -83,7 +83,7 @@ export function TradeTable({
     }
     return { commission, swap, r, net, p, followed };
   }, [trades, pct]);
-  const { openTradeSheet, openEditPosition, setClosingPositionId } = useUI();
+  const { openTradeSheet, openEditTrade, openEditPosition, setClosingPositionId } = useUI();
   const names = Object.fromEntries(data.traders.map((t) => [t.id, t.name]));
   const td = "whitespace-nowrap px-3";
 
@@ -105,6 +105,7 @@ export function TradeTable({
             <Th sortKey="pnl" sort={sort} onSort={onSort} className="text-right">{full ? "Net P&L" : "P&L"}</Th>
             {full && <Th className="text-right">% P&L</Th>}
             {full && <Th className="text-center">Stratégie</Th>}
+            {full && <Th className="w-12"><span className="sr-only">Modifier</span></Th>}
           </tr>
         </thead>
         <tbody>
@@ -248,6 +249,23 @@ export function TradeTable({
                   </button>
                 </td>
               )}
+              {full && (
+                <td className="px-2 pr-4 text-right">
+                  <button
+                    type="button"
+                    aria-label="Modifier le trade"
+                    title="Modifier"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openEditTrade(t);
+                    }}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                  >
+                    <Pencil className="size-3.5" strokeWidth={1.9} />
+                  </button>
+                </td>
+              )}
             </tr>
             );
           })}
@@ -269,6 +287,7 @@ export function TradeTable({
               <td className={cn(td, "text-right tabular font-semibold", pnlClass(totals.net))}>{money(totals.net, c, { sign: true })}</td>
               <td className={cn(td, "text-right tabular", pnlClass(totals.p))}>{signedPct(totals.p)}</td>
               <td className={cn(td, "text-center tabular text-muted-foreground")}>{Math.round((totals.followed / trades.length) * 100)} %</td>
+              <td />
             </tr>
           </tfoot>
         )}
