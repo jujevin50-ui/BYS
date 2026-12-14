@@ -168,12 +168,12 @@ export function TradeSheet() {
                 {(() => {
                   const an = trade.analysis;
                   const shots = [
-                    { label: "Capture principale", src: an?.cover ?? trade.screenshot },
-                    { label: "HTF · contexte", src: an?.htf.screenshot },
-                    { label: "LTF · structure", src: an?.ltf.screenshot },
-                    { label: "Entrée", src: an?.entry.screenshot },
-                    { label: "Clôture", src: an?.close?.screenshot },
-                  ].filter((x): x is { label: string; src: string } => !!x.src);
+                    { label: "Capture principale", tone: "violet", src: an?.cover ?? trade.screenshot },
+                    { label: "Technical analysis · HTF", tone: "violet", src: an?.htf.screenshot },
+                    { label: "Technical analysis · LTF", tone: "violet", src: an?.ltf.screenshot },
+                    { label: "Entry", tone: "blue", src: an?.entry.screenshot },
+                    { label: "Close", tone: "blue", src: an?.close?.screenshot },
+                  ].filter((x): x is { label: string; tone: string; src: string } => !!x.src);
                   if (!shots.length)
                     return (
                       <button
@@ -184,10 +184,17 @@ export function TradeSheet() {
                       </button>
                     );
                   return shots.map((s) => (
-                    <figure key={s.label} className="space-y-2">
-                      <figcaption className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{s.label}</figcaption>
+                    <figure key={s.label} className="space-y-3 border-t pt-4 first:border-t-0 first:pt-0">
+                      <figcaption
+                        className={cn(
+                          "rounded-md px-2 py-1 text-[15px] font-bold uppercase tracking-tight",
+                          s.tone === "blue" ? "bg-sky-500/15 text-sky-800 dark:text-sky-200" : "bg-violet-500/15 text-violet-800 dark:text-violet-200",
+                        )}
+                      >
+                        {s.label} :
+                      </figcaption>
                       <button
-                        onClick={() => setZoom(s)}
+                        onClick={() => setZoom({ src: s.src, label: s.label })}
                         className="group relative block w-full overflow-hidden rounded-lg border bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
