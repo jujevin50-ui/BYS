@@ -15,8 +15,6 @@ import { ScoreRing } from "./score-ring";
 import { cn } from "@/lib/utils";
 
 /** Colonnes résultat en gris foncé, comme le bloc Résultat du formulaire */
-const G = "bg-muted/60";
-const GL = "border-l border-border";
 const signedPct = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fpct(Math.abs(v), 2)}`;
 
 export type SortKey = "date" | "pnl" | "r";
@@ -71,6 +69,8 @@ export function TradeTable({
   const pct = useMemo(() => pnlPercentMap(data.trades, data.traders), [data.trades, data.traders]);
   const c = data.currency;
   const full = !compact;
+  /** Plus gros P&L absolu de la liste : sert à dimensionner les barres de P&L */
+  const maxAbs = useMemo(() => Math.max(1, ...trades.map((t) => Math.abs(t.pnl))), [trades]);
   const totals = useMemo(() => {
     let commission = 0, swap = 0, r = 0, net = 0, p = 0, followed = 0;
     for (const t of trades) {
@@ -102,8 +102,8 @@ export function TradeTable({
             {full && <Th className="text-right">Commission</Th>}
             {full && <Th className="text-right">Swaps</Th>}
             <Th sortKey="r" sort={sort} onSort={onSort} className="text-right">RR</Th>
-            <Th sortKey="pnl" sort={sort} onSort={onSort} className={cn("text-right", full && [G, GL, "text-foreground"])}>{full ? "Net P&L" : "P&L"}</Th>
-            {full && <Th className={cn("text-right text-foreground", G)}>% P&L</Th>}
+            <Th sortKey="pnl" sort={sort} onSort={onSort} className="text-right">{full ? "Net P&L" : "P&L"}</Th>
+            {full && <Th className="text-right">% P&L</Th>}
             {full && <Th className="text-center">Stratégie</Th>}
           </tr>
         </thead>
@@ -135,8 +135,8 @@ export function TradeTable({
                 <td className={td} />
                 <td className={td} />
                 <td className={td} />
-                <td className={cn(td, G, GL)} />
-                <td className={cn(td, G)} />
+                <td className={td} />
+                <td className={td} />
                 <td className={cn(td, "text-right")} colSpan={2}>
                   <button
                     type="button"
@@ -210,21 +210,23 @@ export function TradeTable({
               {full && <td className={cn(td, "text-right tabular text-muted-foreground")}>{t.commission ? money(-t.commission, c) : "—"}</td>}
               {full && <td className={cn(td, "text-right tabular text-muted-foreground")}>{t.swap ? money(t.swap, c, { sign: true }) : "—"}</td>}
               <td className={cn(td, "text-right tabular font-medium", pnlClass(t.r))}>{rMultiple(t.r)}</td>
-              <td className={cn(td, "text-right tabular font-semibold last:pr-4", full ? [G, GL] : pnlClass(t.pnl))}>
+              <td className={cn(td, "text-right tabular font-semibold last:pr-4", pnlClass(t.pnl))}>
                 {full ? (
-                  <span
-                    className={cn(
-                      "inline-flex min-w-[84px] justify-end rounded-md px-2 py-1 ring-1 ring-inset",
-                      t.pnl > 0 ? "bg-gain/10 text-gain ring-gain/20" : t.pnl < 0 ? "bg-loss/10 text-loss ring-loss/20" : "bg-background text-muted-foreground ring-border",
-                    )}
-                  >
-                    {money(t.pnl, c, { sign: true })}
+                  <span className="ml-auto flex w-[96px] flex-col items-end gap-1">
+                    <span className="text-[13.5px] leading-none">{money(t.pnl, c, { sign: true })}</span>
+                    {/* Jauge proportionnelle au gain / à la perte */}
+                    <span aria-hidden className="flex h-[3px] w-full justify-end overflow-hidden rounded-full bg-muted">
+                      <span
+                        className={cn("h-full rounded-full", t.pnl >= 0 ? "bg-gain" : "bg-loss")}
+                        style={{ width: `${Math.max(4, (Math.abs(t.pnl) / maxAbs) * 100)}%` }}
+                      />
+                    </span>
                   </span>
                 ) : (
                   money(t.pnl, c, { sign: true })
                 )}
               </td>
-              {full && <td className={cn(td, "text-right tabular text-[12.5px] font-medium", G, pnlClass(p))}>{signedPct(p)}</td>}
+              {full && <td className={cn(td, "text-right tabular text-[12px] text-muted-foreground")}>{signedPct(p)}</td>}
               {full && (
                 <td className="px-3 text-center">
                   <button
