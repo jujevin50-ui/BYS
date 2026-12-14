@@ -47,27 +47,28 @@ export function PeriodMenu() {
   );
 }
 
-export function TraderMenu() {
-  const { trader, setTrader, data } = useTrackRecord();
-  const current = trader === "all" ? "Binôme" : data.traders.find((t) => t.id === trader)?.name;
+/** Filtre de membre du Dashboard (le seul filtre de membre dans une page). */
+export function DashboardScopeMenu() {
+  const { dashboardScope: scope, setDashboardScope, data } = useTrackRecord();
+  const current = scope === "all" ? "Binôme" : data.traders.find((t) => t.id === scope)?.name;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="secondary">
-          {trader === "all" ? <Users className="text-muted-foreground" /> : <TraderDot id={trader} />}
-          <span className="text-muted-foreground">Espace :</span> {current}
+          {scope === "all" ? <Users className="text-muted-foreground" /> : <TraderDot id={scope} />}
+          <span className="text-muted-foreground">Vue :</span> {current}
           <ChevronDown className="!size-3.5 text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuLabel>Espace de travail</DropdownMenuLabel>
-        <DropdownMenuCheckItem checked={trader === "all"} onSelect={() => setTrader("all")}>
+        <DropdownMenuLabel>Afficher</DropdownMenuLabel>
+        <DropdownMenuCheckItem checked={scope === "all"} onSelect={() => setDashboardScope("all")}>
           <Users className="text-muted-foreground" />
           Binôme (les deux)
         </DropdownMenuCheckItem>
         <DropdownMenuSeparator />
         {data.traders.map((t) => (
-          <DropdownMenuCheckItem key={t.id} checked={trader === t.id} onSelect={() => setTrader(t.id)}>
+          <DropdownMenuCheckItem key={t.id} checked={scope === t.id} onSelect={() => setDashboardScope(t.id)}>
             <TraderDot id={t.id} />
             {t.name}
           </DropdownMenuCheckItem>
@@ -92,12 +93,15 @@ export function PageHeader({
   title,
   subtitle,
   period = true,
+  scopeMenu = false,
   actions,
 }: {
   title: React.ReactNode;
   subtitle?: React.ReactNode;
-  /** Affiche le sélecteur de période (l'espace trader est toujours affiché) */
+  /** Affiche le sélecteur de période */
   period?: boolean;
+  /** Filtre binôme / membre : uniquement sur le Dashboard */
+  scopeMenu?: boolean;
   actions?: React.ReactNode;
 }) {
   return (
@@ -109,9 +113,7 @@ export function PageHeader({
       <div className="flex flex-wrap items-center gap-2">
         {actions}
         {period && <PeriodMenu />}
-        <div className="hidden md:block">
-          <TraderMenu />
-        </div>
+        {scopeMenu && <DashboardScopeMenu />}
         <NewTradeButton />
       </div>
     </div>

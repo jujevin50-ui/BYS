@@ -24,7 +24,7 @@ export function StrategyDialog({
   editing: Strategy | null;
 }) {
   const { data, trader, upsertStrategy } = useTrackRecord();
-  const locked = trader === "all" ? null : trader;
+  const locked = trader;
 
   const blank = (): StrategyInput => ({
     traderId: locked ?? "a",
@@ -70,27 +70,12 @@ export function StrategyDialog({
           <div className="space-y-3.5">
             <div className="space-y-1.5">
               <Label>Trader</Label>
-              {locked || editing ? (
+              <>
                 <div className="flex h-8 items-center gap-2 rounded-md border bg-muted/40 px-2.5 text-[13px] font-medium">
                   <TraderAvatar trader={owner} size={18} />
                   {owner.name}
                 </div>
-              ) : (
-                <Segmented
-                  aria-label="Trader"
-                  className="w-full [&>button]:flex-1"
-                  value={f.traderId}
-                  onChange={(v: TraderId) => setF({ ...f, traderId: v })}
-                  options={data.traders.map((t) => ({
-                    value: t.id,
-                    label: (
-                      <span className="inline-flex items-center gap-1.5">
-                        <TraderDot id={t.id} /> {t.name}
-                      </span>
-                    ),
-                  }))}
-                />
-              )}
+              </>
             </div>
 
             <div className="grid grid-cols-[1fr_120px] gap-3">

@@ -14,7 +14,7 @@ import { useUI } from "./ui-state";
 export function CommandPalette() {
   const { paletteOpen, setPaletteOpen, openNewTrade, openTradeSheet, openAnalysisForm } = useUI();
   const { data, save, saveAs, trader, setTrader, close } = useTrackRecord();
-  const recent = (trader === "all" ? data.trades : data.trades.filter((t) => t.traderId === trader)).slice(0, 30);
+  const recent = data.trades.filter((t) => t.traderId === trader).slice(0, 30);
   const router = useRouter();
 
   const run = (fn: () => void) => {
@@ -56,12 +56,9 @@ export function CommandPalette() {
                 <CommandItem value="enregistrer sous nouveau fichier" onSelect={() => run(() => void saveAs())}>
                   <FilePlus2 /> Enregistrer sous…
                 </CommandItem>
-                <CommandItem value="espace binôme les deux traders" onSelect={() => run(() => setTrader("all"))}>
-                  <Users /> Espace binôme (les deux)
-                </CommandItem>
                 {data.traders.map((t) => (
                   <CommandItem key={t.id} value={`espace ${t.name}`} onSelect={() => run(() => setTrader(t.id))}>
-                    <TraderAvatar trader={t} size={16} /> Passer dans l&apos;espace de {t.name}
+                    <TraderAvatar trader={t} size={16} /> Passer sur {t.name}
                   </CommandItem>
                 ))}
                 <CommandItem

@@ -27,7 +27,6 @@ function Reviews() {
   const params = useSearchParams();
   const qPeriod = params.get("period");
   const qDate = params.get("date");
-  const qTrader = params.get("trader");
   const [period, setPeriod] = useState<ReviewPeriod>(() =>
     qPeriod === "day" || qPeriod === "week" || qPeriod === "month" ? qPeriod : "week",
   );
@@ -35,9 +34,9 @@ function Reviews() {
     const d = qDate && /^\d{4}-\d{2}-\d{2}$/.test(qDate) ? new Date(`${qDate}T12:00:00`) : null;
     return d && !Number.isNaN(d.getTime()) ? d : new Date();
   });
-  const [pickedTrader, setTraderId] = useState<TraderId>(qTrader === "b" ? "b" : "a");
   // Dans l'espace d'un trader, les bilans sont toujours les siens
-  const traderId: TraderId = globalTrader === "all" ? pickedTrader : globalTrader;
+  // Les bilans sont toujours ceux du membre actif
+  const traderId: TraderId = globalTrader;
 
   const key = periodKey(period, date);
   const bounds = periodBounds(period, date);
@@ -78,22 +77,6 @@ function Reviews() {
             Aujourd&apos;hui
           </Button>
         )}
-        {globalTrader === "all" && (
-        <Segmented
-          className="ml-auto"
-          aria-label="Trader"
-          value={traderId}
-          onChange={setTraderId}
-          options={data.traders.map((t) => ({
-            value: t.id,
-            label: (
-              <span className="inline-flex items-center gap-1.5">
-                <TraderDot id={t.id} /> {t.name}
-              </span>
-            ),
-          }))}
-        />
-        )}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
@@ -104,7 +87,6 @@ function Reviews() {
             activeId={existing?.id}
             onOpen={(r) => {
               setPeriod(r.period);
-              setTraderId(r.traderId);
               setDate(dateFromPeriodKey(r.period, r.periodKey));
             }}
           />

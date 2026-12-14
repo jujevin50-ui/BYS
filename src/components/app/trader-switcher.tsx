@@ -1,26 +1,23 @@
 "use client";
 
-import { Check, Users } from "lucide-react";
+import { Check } from "lucide-react";
 import { useTrackRecord } from "@/lib/data/store";
-import type { TraderFilter } from "@/lib/types";
+import type { TraderId } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { TraderAvatar } from "./trader-avatar";
 
 /**
- * Sélecteur d'espace. Choisir un trader met TOUTE l'app à son nom :
- * dashboard, trade log, calendrier, bilans, stats, stratégies, compte et formulaire de trade.
+ * Sélecteur de membre. Toutes les pages sont à son nom : trade log, calendrier, bilans, stats,
+ * stratégies, compte, paramètres et formulaires. Seul le Dashboard a sa propre vue binôme.
  */
 export function TraderSwitcher() {
   const { data, trader, setTrader } = useTrackRecord();
-  const items: { id: TraderFilter; label: string }[] = [
-    { id: "all", label: "Binôme" },
-    ...data.traders.map((t) => ({ id: t.id, label: t.name })),
-  ];
+  const items: { id: TraderId; label: string }[] = data.traders.map((t) => ({ id: t.id, label: t.name }));
   return (
-    <div role="radiogroup" aria-label="Espace" className="space-y-0.5">
+    <div role="radiogroup" aria-label="Membre" className="space-y-0.5">
       {items.map((it) => {
         const active = trader === it.id;
-        const t = it.id === "all" ? null : data.traders.find((x) => x.id === it.id)!;
+        const t = data.traders.find((x) => x.id === it.id)!;
         return (
           <button
             key={it.id}
@@ -34,13 +31,7 @@ export function TraderSwitcher() {
                 : "text-foreground/75 hover:bg-black/[0.04] hover:text-foreground dark:hover:bg-white/5",
             )}
           >
-            {t ? (
-              <TraderAvatar trader={t} size={18} />
-            ) : (
-              <span className="flex size-[18px] items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-blue-500 text-white">
-                <Users className="size-2.5" strokeWidth={2.5} />
-              </span>
-            )}
+            <TraderAvatar trader={t} size={18} />
             <span className="flex-1 truncate">{it.label}</span>
             {active && <Check className="size-3.5 text-primary" strokeWidth={2.25} />}
           </button>
@@ -53,12 +44,9 @@ export function TraderSwitcher() {
 /** Version compacte (mobile). */
 export function TraderSwitcherCompact() {
   const { data, trader, setTrader } = useTrackRecord();
-  const items: { id: TraderFilter; label: string }[] = [
-    { id: "all", label: "Binôme" },
-    ...data.traders.map((t) => ({ id: t.id, label: t.name })),
-  ];
+  const items: { id: TraderId; label: string }[] = data.traders.map((t) => ({ id: t.id, label: t.name }));
   return (
-    <div role="radiogroup" aria-label="Espace" className="inline-flex rounded-[9px] bg-black/[0.05] p-0.5 dark:bg-white/[0.07]">
+    <div role="radiogroup" aria-label="Membre" className="inline-flex rounded-[9px] bg-black/[0.05] p-0.5 dark:bg-white/[0.07]">
       {items.map((it) => (
         <button
           key={it.id}

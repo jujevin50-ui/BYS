@@ -4,6 +4,7 @@ import { isBefore, parseISO, startOfDay } from "date-fns";
 import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/app/page-header";
+import { TraderAvatar } from "@/components/app/trader-avatar";
 import { useUI } from "@/components/app/ui-state";
 import { AnalysisCard } from "@/components/desk/analysis-card";
 import { DailyReviews } from "@/components/desk/daily-reviews";
@@ -24,10 +25,12 @@ export default function DeskPage() {
   const { data, trader } = useTrackRecord();
   const { openAnalysisForm } = useUI();
   const [filter, setFilter] = useState<Filter>("active");
+  // Le membre actif d'abord, son binôme ensuite : jamais mélangés
+  const members = [...data.traders].sort((a, b) => Number(b.id === trader) - Number(a.id === trader));
 
   const scoped = useMemo(
-    () => data.analyses.filter((a) => trader === "all" || a.traderId === trader),
-    [data.analyses, trader],
+    () => data.analyses,
+    [data.analyses],
   );
   const counts = {
     active: scoped.filter((a) => a.status === "watching" && !isExpired(a)).length,
@@ -58,7 +61,7 @@ export default function DeskPage() {
     <>
       <PageHeader
         title="Desk"
-        subtitle={trader === "all" ? "Analyses, positions et discipline du binôme" : "Tes analyses, positions et ta discipline"}
+        subtitle="L'espace commun du binôme : chaque membre a sa colonne"
         period={false}
         actions={
           <Button size="sm" onClick={() => openAnalysisForm()}>
@@ -88,10 +91,24 @@ export default function DeskPage() {
             />
           </div>
           {list.length ? (
-            <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
-              {list.map((a) => (
-                <AnalysisCard key={a.id} analysis={a} />
-              ))}
+            <div className="grid gap-6 lg:grid-cols-2">
+              {members.map((m) => {
+                const own = list.filter((a) => a.traderId === m.id);
+                return (
+                  <div key={m.id} className="min-w-0 space-y-3">
+                    <h3 className="flex items-center gap-2 text-[13px] font-medium text-muted-foreground">
+                      <TraderAvatar trader={m} size={18} />
+                      {m.id === trader ? "Mes analyses" : `Analyses de ${m.name}`}
+                      <span className="tabular">· {own.length}</span>
+                    </h3>
+                    {own.length ? (
+                      own.map((a) => <AnalysisCard key={a.id} analysis={a} />)
+                    ) : (
+                      <p className="rounded-xl border border-dashed px-4 py-6 text-center text-[13px] text-muted-foreground">Aucune fiche ici.</p>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           ) : (
             <div className="rounded-xl border border-dashed bg-card/50">
@@ -108,7 +125,11 @@ export default function DeskPage() {
           )}
         </section>
 
-        <OpenPositions />
+        <div className="grid gap-4 lg:grid-cols-2">
+          {members.map((m) => (
+            <OpenPositions key={m.id} scope={m.id} title={m.id === trader ? "Mes trades en cours" : `Trades en cours de ${m.name}`} />
+          ))}
+        </div>
 
         <DailyReviews />
       </div>

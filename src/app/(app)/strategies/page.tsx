@@ -3,7 +3,6 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { PageHeader } from "@/components/app/page-header";
-import { TraderAvatar } from "@/components/app/trader-avatar";
 import { StrategyCard } from "@/components/strategies/strategy-card";
 import { StrategyDialog } from "@/components/strategies/strategy-dialog";
 import { Button } from "@/components/ui/button";
@@ -16,7 +15,7 @@ export default function StrategiesPage() {
   const { data, trader, period } = useTrackRecord();
   const { trades } = useFilteredTrades();
   const [dialog, setDialog] = useState<{ open: boolean; editing: Strategy | null }>({ open: false, editing: null });
-  const traders = trader === "all" ? data.traders : data.traders.filter((t) => t.id === trader);
+  const traders = data.traders.filter((t) => t.id === trader);
 
   return (
     <>
@@ -37,12 +36,6 @@ export default function StrategiesPage() {
             .sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name));
           return (
             <section key={t.id} className="space-y-3">
-              {trader === "all" && (
-                <h2 className="flex items-center gap-2 text-[15px] font-semibold">
-                  <TraderAvatar trader={t} size={22} /> {t.name}
-                  <span className="text-[13px] font-normal text-muted-foreground">· {list.length} stratégie{list.length > 1 ? "s" : ""}</span>
-                </h2>
-              )}
               {list.length === 0 ? (
                 <EmptyState
                   compact

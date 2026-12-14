@@ -54,11 +54,14 @@ interface StoreValue {
   setAnalysisFeedback: (id: string, traderId: TraderId, vote: "up" | "down" | null, note?: string) => void;
   deleteAnalysis: (id: string) => void;
 
-  /* Filtres globaux. `trader` = espace actif : quand un trader est choisi, toute l'app est à son nom. */
+  /* Filtres globaux. `trader` = membre actif (choisi dans la sidebar) : toutes les pages sont à son nom. */
   period: PeriodFilter;
   setPeriod: (p: PeriodFilter) => void;
-  trader: TraderFilter;
-  setTrader: (t: TraderFilter) => void;
+  trader: TraderId;
+  setTrader: (t: TraderId) => void;
+  /** Seul filtre de membre dans une page : celui du Dashboard (binôme, ou un membre) */
+  dashboardScope: TraderFilter;
+  setDashboardScope: (t: TraderFilter) => void;
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
@@ -71,21 +74,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
   const [period, setPeriod] = useState<PeriodFilter>("90d");
-  const [trader, setTraderState] = useState<TraderFilter>("all");
+  const [trader, setTraderState] = useState<TraderId>("a");
+  const [dashboardScope, setDashboardScopeState] = useState<TraderFilter>("all");
 
-  /* Espace actif mémorisé entre deux visites + couleur d'accent du trader */
+  /* Membre actif et vue du dashboard mémorisés entre deux visites + couleur d'accent du membre */
   useEffect(() => {
     const saved = localStorage.getItem("tr-trader");
     if (saved === "a" || saved === "b") setTraderState(saved);
+    const dash = localStorage.getItem("tr-dashboard");
+    if (dash === "all" || dash === "a" || dash === "b") setDashboardScopeState(dash);
   }, []);
   useEffect(() => {
-    const root = document.documentElement;
-    if (trader === "all") root.removeAttribute("data-trader");
-    else root.setAttribute("data-trader", trader);
+    document.documentElement.setAttribute("data-trader", trader);
   }, [trader]);
-  const setTrader = useCallback((t: TraderFilter) => {
+  const setTrader = useCallback((t: TraderId) => {
     setTraderState(t);
     localStorage.setItem("tr-trader", t);
+  }, []);
+  const setDashboardScope = useCallback((t: TraderFilter) => {
+    setDashboardScopeState(t);
+    localStorage.setItem("tr-dashboard", t);
   }, []);
 
   const dataRef = useRef(data);
@@ -329,8 +337,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setPeriod,
       trader,
       setTrader,
+      dashboardScope,
+      setDashboardScope,
     }),
-    [data, booting, repo, saveState, lastSavedAt, createNew, openFile, reopenLast, loadDemo, close, save, saveAs, mutate, period, trader, setTrader],
+    [data, booting, repo, saveState, lastSavedAt, createNew, openFile, reopenLast, loadDemo, close, save, saveAs, mutate, period, trader, setTrader, dashboardScope, setDashboardScope],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

@@ -18,7 +18,7 @@ import { KpiRow } from "./kpi-row";
 import { MiniCalendar } from "./mini-calendar";
 import { DailyPnlCard, PairPnlCard, SessionPnlCard, WeekdayPnlCard, WinLossDonut } from "./small-charts";
 
-/** Dashboard réutilisé pour la vue globale et pour l'espace de chaque trader. */
+/** Dashboard : vue binôme ou d'un membre (le seul écran avec un filtre de membre). */
 export function DashboardView({ scope }: { scope?: TraderFilter }) {
   const { trades, prevTrades, all, trader } = useFilteredTrades(scope);
   const { openNewTrade } = useUI();
@@ -47,7 +47,7 @@ export function DashboardView({ scope }: { scope?: TraderFilter }) {
         {showFace && <FaceToFace />}
       </div>
 
-      {data.openPositions.some((p) => trader === "all" || p.traderId === trader) && <OpenPositions compact />}
+      {data.openPositions.some((p) => trader === "all" || p.traderId === trader) && <OpenPositions compact scope={trader} />}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <DailyPnlCard trades={trades} />
@@ -69,7 +69,7 @@ export function DashboardView({ scope }: { scope?: TraderFilter }) {
         }
       >
         {trades.length ? (
-          <TradeTable trades={trades.slice(0, 5)} compact />
+          <TradeTable trades={trades.slice(0, 5)} compact showTrader={showFace} />
         ) : (
           <EmptyState compact title="Aucun trade sur la période" description="Élargis la période dans la barre du haut." />
         )}

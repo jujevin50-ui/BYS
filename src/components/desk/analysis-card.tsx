@@ -22,10 +22,12 @@ const STATUS_STYLE: Record<Analysis["status"], string> = {
 };
 
 export function AnalysisCard({ analysis: a }: { analysis: Analysis }) {
-  const { data, setAnalysisStatus, setAnalysisFeedback, deleteAnalysis } = useTrackRecord();
+  const { data, trader: me, setAnalysisStatus, setAnalysisFeedback, deleteAnalysis } = useTrackRecord();
   const { openAnalysisForm, openNewTrade } = useUI();
   const author = data.traders.find((t) => t.id === a.traderId)!;
   const partner = data.traders.find((t) => t.id !== a.traderId)!;
+  /** Seul l'auteur gère sa fiche ; seul le partenaire donne son avis. */
+  const mine = a.traderId === me;
   const myFeedback = a.feedback.find((f) => f.traderId === partner.id);
   const [note, setNote] = useState(myFeedback?.note ?? "");
   const [zoom, setZoom] = useState(false);
@@ -84,6 +86,7 @@ export function AnalysisCard({ analysis: a }: { analysis: Analysis }) {
           <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", expired ? "bg-amber-500/15 text-amber-600 dark:text-amber-400" : STATUS_STYLE[a.status])}>
             {expired ? "Expirée" : ANALYSIS_STATUS_LABELS[a.status]}
           </span>
+          {mine && (
           <DropdownMenu>
             <DropdownMenuTrigger aria-label="Options" className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground">
               <MoreHorizontal className="size-4" strokeWidth={1.75} />
@@ -99,6 +102,7 @@ export function AnalysisCard({ analysis: a }: { analysis: Analysis }) {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          )}
         </div>
       </div>
 
@@ -153,8 +157,12 @@ export function AnalysisCard({ analysis: a }: { analysis: Analysis }) {
             </p>
           );
         })}
+        {mine && a.feedback.length === 0 && (
+          <p className="text-xs text-muted-foreground">En attente de l&apos;avis de {partner.name}</p>
+        )}
+        {!mine && (
         <div className="flex items-center gap-1.5">
-          <span className="shrink-0 text-[11px] text-muted-foreground">Avis de {partner.name}</span>
+          <span className="shrink-0 text-[11px] text-muted-foreground">Ton avis</span>
           <input
             value={note}
             onChange={(e) => setNote(e.target.value)}
@@ -183,7 +191,8 @@ export function AnalysisCard({ analysis: a }: { analysis: Analysis }) {
             <ThumbsDown />
           </Button>
         </div>
-        {a.status === "watching" && (
+        )}
+        {mine && a.status === "watching" && (
           <Button variant="secondary" size="sm" className="w-full" onClick={trigger}>
             <Play /> Déclencher la position
           </Button>

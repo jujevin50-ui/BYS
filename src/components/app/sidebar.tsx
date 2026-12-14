@@ -55,13 +55,13 @@ export function Sidebar() {
     return res;
   }, [data.trades]);
 
-  const shown = trader === "all" ? data.traders : data.traders.filter((t) => t.id === trader);
+  const shown = data.traders.filter((t) => t.id === trader);
 
   return (
     <aside className="vibrancy hidden w-[216px] shrink-0 flex-col border-r md:flex">
       <SidebarFileHeader />
       <nav className="flex-1 space-y-1 overflow-y-auto px-2.5 py-2 scrollbar-thin">
-        <Section title="Espace">
+        <Section title="Membre">
           <TraderSwitcher />
         </Section>
         <Section title="Vue d'ensemble">

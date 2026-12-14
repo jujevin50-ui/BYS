@@ -64,7 +64,7 @@ export default function SettingsPage() {
   const { data, trader, updateSettings, repoLabel, canAutoSave, saveAs, save, close, saveState } = useTrackRecord();
   const { preference, setPreference } = useTheme();
   const router = useRouter();
-  const traders = trader === "all" ? data.traders : data.traders.filter((t) => t.id === trader);
+  const traders = data.traders.filter((t) => t.id === trader);
 
   return (
     <>

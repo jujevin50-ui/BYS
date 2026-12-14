@@ -14,10 +14,16 @@ import { Panel } from "@/components/ui/panel";
 import { riskAmount } from "@/lib/account";
 import { useTrackRecord } from "@/lib/data/store";
 import { money, price } from "@/lib/format";
+import type { TraderFilter } from "@/lib/types";
 
-/** Trades en cours (positions ouvertes), filtrés selon l'espace actif. */
-export function OpenPositions({ compact = false }: { compact?: boolean }) {
-  const { data, trader, deletePosition } = useTrackRecord();
+/**
+ * Trades en cours (positions ouvertes) d'un membre (par défaut le membre actif), ou des deux
+ * sur le Dashboard en vue binôme. Seul le membre actif peut gérer ses propres positions.
+ */
+export function OpenPositions({ compact = false, scope, title }: { compact?: boolean; scope?: TraderFilter; title?: string }) {
+  const { data, trader: me, deletePosition } = useTrackRecord();
+  const trader = scope ?? me;
+  const canAdd = trader === me;
   const { setClosingPositionId, openEditPosition, openNewTrade } = useUI();
   const router = useRouter();
   const list = data.openPositions
@@ -30,7 +36,7 @@ export function OpenPositions({ compact = false }: { compact?: boolean }) {
     <Panel
       title={
         <span className="flex items-center gap-2">
-          Trades en cours
+          {title ?? "Trades en cours"}
           {list.length > 0 && (
             <span className="relative flex size-2">
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-gain opacity-60 motion-reduce:hidden" />
@@ -50,22 +56,24 @@ export function OpenPositions({ compact = false }: { compact?: boolean }) {
           <Button variant="ghost" size="sm" onClick={() => router.push("/desk")}>
             Desk
           </Button>
-        ) : (
+        ) : canAdd ? (
           <Button variant="secondary" size="sm" onClick={() => openNewTrade(undefined, { mode: "open" })}>
             <Plus /> Position
           </Button>
-        )
+        ) : undefined
       }
     >
       {list.length === 0 ? (
         <EmptyState
           compact
           title="Rien en cours"
-          description="Ouvre une position, ou déclenche-la depuis une fiche d'analyse."
+          description={canAdd ? "Ouvre une position, ou déclenche-la depuis une fiche d'analyse." : undefined}
           action={
-            <Button size="sm" onClick={() => openNewTrade(undefined, { mode: "open" })}>
-              Ouvrir une position
-            </Button>
+            canAdd ? (
+              <Button size="sm" onClick={() => openNewTrade(undefined, { mode: "open" })}>
+                Ouvrir une position
+              </Button>
+            ) : undefined
           }
         />
       ) : (
@@ -104,6 +112,7 @@ export function OpenPositions({ compact = false }: { compact?: boolean }) {
                     {formatDistanceToNowStrict(parseISO(p.date), { locale: fr })}
                   </td>
                   <td className="px-3 pr-4">
+                    {p.traderId === me && (
                     <div className="flex items-center justify-end gap-1">
                       <Button size="sm" variant="secondary" onClick={() => setClosingPositionId(p.id)}>
                         Clôturer
@@ -121,6 +130,7 @@ export function OpenPositions({ compact = false }: { compact?: boolean }) {
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>
+                    )}
                   </td>
                 </tr>
               ))}

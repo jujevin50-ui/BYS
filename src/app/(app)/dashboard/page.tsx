@@ -6,12 +6,12 @@ import { useTrackRecord } from "@/lib/data/store";
 import { PERIOD_LABELS } from "@/lib/types";
 
 export default function DashboardPage() {
-  const { data, period, trader } = useTrackRecord();
-  const who = trader === "all" ? `${data.traders[0].name} & ${data.traders[1].name}` : data.traders.find((t) => t.id === trader)!.name;
+  const { data, period, dashboardScope: scope } = useTrackRecord();
+  const who = scope === "all" ? `${data.traders[0].name} & ${data.traders[1].name}` : data.traders.find((t) => t.id === scope)!.name;
   return (
     <>
-      <PageHeader title="Dashboard" subtitle={`${who} · ${PERIOD_LABELS[period]}`} />
-      <DashboardView />
+      <PageHeader title="Dashboard" subtitle={`${who} · ${PERIOD_LABELS[period]}`} scopeMenu />
+      <DashboardView scope={scope} />
     </>
   );
 }

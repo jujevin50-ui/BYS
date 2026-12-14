@@ -41,20 +41,6 @@ export function DaySheet({ day, trades, onClose }: { day: string | null; trades:
                   </div>
                 ))}
               </div>
-              {trader === "all" && m.count > 0 && (
-                <div className="mt-3 flex gap-4 text-xs">
-                  {data.traders.map((t) => {
-                    const p = list.filter((x) => x.traderId === t.id).reduce((s, x) => s + x.pnl, 0);
-                    return (
-                      <span key={t.id} className="inline-flex items-center gap-1.5">
-                        <span className={cn("size-2 rounded-full", t.id === "a" ? "bg-traderA" : "bg-traderB")} />
-                        {t.name}
-                        <span className={cn("tabular font-semibold", pnlClass(p))}>{money(p, data.currency, { sign: true })}</span>
-                      </span>
-                    );
-                  })}
-                </div>
-              )}
             </SheetHeader>
             <SheetBody className="p-0">
               {list.length ? (

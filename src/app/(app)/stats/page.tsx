@@ -21,24 +21,13 @@ type Row = { label: string; get: (m: Metrics) => React.ReactNode; tone?: (m: Met
 
 export default function StatsPage() {
   const { data, period, trader } = useTrackRecord();
-  const { trades } = useFilteredTrades("all");
   const { trades: scoped } = useFilteredTrades();
   const reduced = usePrefersReducedMotion();
   const c = data.currency;
 
-  // Espace d'un trader : une seule colonne, la sienne
-  const cols = useMemo(
-    () =>
-      trader === "all"
-        ? [
-            { id: "a", m: computeMetrics(trades.filter((t) => t.traderId === "a")) },
-            { id: "b", m: computeMetrics(trades.filter((t) => t.traderId === "b")) },
-            { id: "all", m: computeMetrics(trades) },
-          ]
-        : [{ id: trader, m: computeMetrics(trades.filter((t) => t.traderId === trader)) }],
-    [trades, trader],
-  );
-  const headTraders = trader === "all" ? data.traders : data.traders.filter((t) => t.id === trader);
+  // Toujours le membre actif seul
+  const cols = useMemo(() => [{ id: trader, m: computeMetrics(scoped) }], [scoped, trader]);
+  const headTraders = data.traders.filter((t) => t.id === trader);
 
   const rows: Row[] = [
     { label: "P&L net", get: (m) => money(m.netPnl, c, { sign: true }), tone: (m) => pnlClass(m.netPnl) },
@@ -92,8 +81,8 @@ export default function StatsPage() {
       <PageHeader title="Stats" subtitle={PERIOD_LABELS[period]} />
       <div className="space-y-4">
         <Panel
-          title={trader === "all" ? "Comparatif détaillé" : "Indicateurs détaillés"}
-          subtitle={trader === "all" ? "Les deux traders et le cumul, sur la période" : "Sur la période sélectionnée"} contentClassName="px-0 pb-1">
+          title="Indicateurs détaillés"
+          subtitle="Sur la période sélectionnée" contentClassName="px-0 pb-1">
           <div className="overflow-x-auto scrollbar-thin">
             <table className="w-full text-[13px]">
               <thead>
@@ -106,7 +95,6 @@ export default function StatsPage() {
                       </span>
                     </th>
                   ))}
-                  {trader === "all" && <th className="px-3 pr-4 text-right text-[12px] font-semibold">Binôme</th>}
                 </tr>
               </thead>
               <tbody>

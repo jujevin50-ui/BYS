@@ -17,15 +17,16 @@ import type { Trader, TraderId } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { MOOD_EMOJI, VerdictBadge } from "./verdict-badge";
 
-function reviewHref(day: string, id: TraderId) {
-  return `/reviews?period=day&date=${day}&trader=${id}`;
+function reviewHref(day: string) {
+  return `/reviews?period=day&date=${day}`;
 }
 
 /** Bilans journaliers du binôme : le plan a-t-il été respecté, jour après jour ? */
 export function DailyReviews({ days = 10 }: { days?: number }) {
   const { data, trader } = useTrackRecord();
   const { list } = useTraders();
-  const shown = list.filter((t) => trader === "all" || t.id === trader);
+  // Une colonne par membre, le membre actif en premier
+  const shown = [...list].sort((a, b) => Number(b.id === trader) - Number(a.id === trader));
   const ids = shown.map((t) => t.id);
   const rows = useMemo(() => dailyDiscipline(data, ids, days), [data, ids.join(), days]); // eslint-disable-line react-hooks/exhaustive-deps
   const [openDay, setOpenDay] = useState<string | null>(null);
@@ -34,7 +35,7 @@ export function DailyReviews({ days = 10 }: { days?: number }) {
   return (
     <Panel
       title="Bilans journaliers"
-      subtitle={trader === "all" ? "Le binôme a-t-il respecté son plan ?" : "As-tu respecté ton plan ?"}
+      subtitle="Chaque membre a-t-il respecté son plan ?"
       actions={
         <Button asChild variant="secondary" size="sm">
           <Link href={`/reviews?period=day&date=${format(new Date(), "yyyy-MM-dd")}`}>
@@ -191,6 +192,8 @@ function TraderDayDetail({
   onNavigate: () => void;
 }) {
   const r = d.review;
+  const { trader: me } = useTrackRecord();
+  const isMe = trader.id === me;
   return (
     <div className="space-y-4 rounded-xl border bg-card p-4">
       <div className="flex items-center gap-2.5">
@@ -245,18 +248,22 @@ function TraderDayDetail({
               <p className="whitespace-pre-line text-[13px]">{r.nextPlan}</p>
             </Section>
           )}
-          <Button asChild variant="ghost" size="sm" className="w-full" onClick={onNavigate}>
-            <Link href={reviewHref(day, trader.id)}>Modifier le bilan</Link>
-          </Button>
+          {isMe && (
+            <Button asChild variant="ghost" size="sm" className="w-full" onClick={onNavigate}>
+              <Link href={reviewHref(day)}>Modifier le bilan</Link>
+            </Button>
+          )}
         </>
       ) : (
         <div className="rounded-lg border border-dashed p-4 text-center">
-          <p className="mb-3 text-[13px] text-muted-foreground">Pas de bilan pour ce jour.</p>
-          <Button asChild size="sm" onClick={onNavigate}>
-            <Link href={reviewHref(day, trader.id)}>
-              <PenLine /> Remplir le bilan
-            </Link>
-          </Button>
+          <p className={cn("text-[13px] text-muted-foreground", isMe && "mb-3")}>Pas de bilan pour ce jour.</p>
+          {isMe && (
+            <Button asChild size="sm" onClick={onNavigate}>
+              <Link href={reviewHref(day)}>
+                <PenLine /> Remplir le bilan
+              </Link>
+            </Button>
+          )}
         </div>
       )}
     </div>

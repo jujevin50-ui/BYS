@@ -63,8 +63,8 @@ export function TradeFormDialog() {
   const editingPosition = tradeForm.editingPosition;
   const [mode, setMode] = useState(tradeForm.mode);
   const isOpen = mode === "open";
-  /** Dans l'espace d'un trader, le trade est forcément le sien. */
-  const lockedTrader = traderFilter === "all" ? null : traderFilter;
+  /** Le trade est toujours celui du membre actif. */
+  const lockedTrader = traderFilter;
   const strategiesOf = (id: TraderId) => data.strategies.filter((s) => s.traderId === id && s.active);
 
   const blank = (): FormState => {
@@ -237,28 +237,13 @@ export function TradeFormDialog() {
 
           <div className="grid gap-x-4 gap-y-3.5 sm:grid-cols-2">
             <Field label="Trader">
-              {(lockedTrader && !editing) || editingPosition ? (
+              <>
                 <div className="flex h-8 items-center gap-2 rounded-md border bg-muted/40 px-2.5 text-[13px] font-medium">
                   <TraderAvatar trader={formTrader} size={18} />
                   {formTrader.name}
-                  <span className="ml-auto text-[11px] font-normal text-muted-foreground">espace actif</span>
+                  <span className="ml-auto text-[11px] font-normal text-muted-foreground">membre actif</span>
                 </div>
-              ) : (
-                <Segmented
-                  aria-label="Trader"
-                  className="w-full [&>button]:flex-1"
-                  value={f.traderId}
-                  onChange={switchTrader}
-                  options={data.traders.map((t) => ({
-                    value: t.id,
-                    label: (
-                      <span className="inline-flex items-center gap-1.5">
-                        <TraderDot id={t.id} /> {t.name}
-                      </span>
-                    ),
-                  }))}
-                />
-              )}
+              </>
             </Field>
             <Field label="Date et heure" htmlFor="tf-date">
               <Input id="tf-date" type="datetime-local" required value={f.date} onChange={(e) => set("date", e.target.value)} />

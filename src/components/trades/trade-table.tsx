@@ -42,18 +42,19 @@ function Th({
 export function TradeTable({
   trades,
   compact = false,
+  showTrader = false,
   sort,
   onSort,
 }: {
   trades: Trade[];
   compact?: boolean;
+  /** Colonne membre : uniquement sur le Dashboard en vue binôme */
+  showTrader?: boolean;
   sort?: { key: SortKey; dir: "asc" | "desc" };
   onSort?: (k: SortKey) => void;
 }) {
-  const { data, trader } = useTrackRecord();
+  const { data } = useTrackRecord();
   const { openTradeSheet } = useUI();
-  // Dans l'espace d'un trader, la colonne/pastille trader est inutile
-  const showTrader = trader === "all";
   const names = Object.fromEntries(data.traders.map((t) => [t.id, t.name]));
 
   return (

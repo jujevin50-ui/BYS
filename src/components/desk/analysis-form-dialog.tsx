@@ -38,7 +38,7 @@ export function AnalysisFormDialog() {
   const { analysisForm, closeAnalysisForm } = useUI();
   const { data, trader, upsertAnalysis } = useTrackRecord();
   const editing = analysisForm.editing;
-  const locked = trader === "all" ? null : trader;
+  const locked = trader;
 
   const blank = () => ({
     traderId: (locked ?? "a") as TraderId,
@@ -126,29 +126,12 @@ export function AnalysisFormDialog() {
 
           <div className="grid gap-x-4 gap-y-3.5 sm:grid-cols-2">
             <Field label="Analyste">
-              {locked || editing ? (
+              <>
                 <div className="flex h-8 items-center gap-2 rounded-md border bg-muted/40 px-2.5 text-[13px] font-medium">
                   <TraderAvatar trader={owner} size={18} />
                   {owner.name}
                 </div>
-              ) : (
-                <Segmented
-                  aria-label="Analyste"
-                  className="w-full [&>button]:flex-1"
-                  value={f.traderId}
-                  onChange={(v: TraderId) =>
-                    setF({ ...f, traderId: v, strategy: data.strategies.find((s) => s.traderId === v && s.active)?.name ?? "" })
-                  }
-                  options={data.traders.map((t) => ({
-                    value: t.id,
-                    label: (
-                      <span className="inline-flex items-center gap-1.5">
-                        <TraderDot id={t.id} /> {t.name}
-                      </span>
-                    ),
-                  }))}
-                />
-              )}
+              </>
             </Field>
             <Field label="Biais">
               <Segmented

@@ -7,11 +7,11 @@ import { cn } from "@/lib/utils";
 
 export default function AccountPage() {
   const { data, trader } = useTrackRecord();
-  const traders = trader === "all" ? data.traders : data.traders.filter((t) => t.id === trader);
+  const traders = data.traders.filter((t) => t.id === trader);
   return (
     <>
       <PageHeader
-        title={trader === "all" ? "Comptes" : "Compte"}
+        title="Compte"
         subtitle="Capital, solde, risque et rendement"
         period={false}
       />
