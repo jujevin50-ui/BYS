@@ -100,12 +100,19 @@ export class FileRepository implements TrackRecordRepository {
 
   /* ------------------------------ Fabriques ----------------------------- */
 
-  /** Rouvre le dernier fichier utilisé (handle mémorisé dans IndexedDB). */
-  static async reopenLast(): Promise<FileRepository | null> {
+  /**
+   * Rouvre le dernier fichier utilisé (handle mémorisé dans IndexedDB).
+   * `silent` : au lancement de l'app, sans geste de l'utilisateur. On ne fait que vérifier
+   * la permission (le navigateur interdit de la demander sans clic) : si elle est déjà accordée
+   * (« Autoriser à chaque visite », ou app installée), le fichier s'ouvre directement.
+   */
+  static async reopenLast(opts?: { silent?: boolean }): Promise<FileRepository | null> {
     const handle = await getLastHandle();
     if (!handle) return null;
     const h = handle as FileSystemFileHandle & PermissionHandle;
-    const perm = await h.requestPermission?.({ mode: "readwrite" });
+    const perm = opts?.silent
+      ? await h.queryPermission?.({ mode: "readwrite" })
+      : await h.requestPermission?.({ mode: "readwrite" });
     if (perm && perm !== "granted") return null;
     const repo = new FileRepository(handle, handle.name);
     repo.initial = await repo.load();

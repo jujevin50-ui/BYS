@@ -7,12 +7,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useStore } from "@/lib/data/store";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  const { data } = useStore();
+  const { data, booting } = useStore();
   const router = useRouter();
 
   useEffect(() => {
-    if (!data) router.replace("/");
-  }, [data, router]);
+    if (!data && !booting) router.replace("/");
+  }, [data, booting, router]);
 
   if (!data) {
     return (

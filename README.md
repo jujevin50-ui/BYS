@@ -5,6 +5,7 @@ Web app de track record de trading forex pour 2 traders. Next.js 16 (App Router)
 Les données restent **chez vous**, dans un fichier `.json` :
 
 - **Chrome, Edge, Arc, Brave** : la File System Access API écrit directement dans le fichier (sauvegarde automatique 800 ms après chaque modification). Le dernier fichier est mémorisé : « Rouvrir … » sur l'écran d'accueil.
+- **Ouverture automatique** : au lancement, le dernier fichier s'ouvre directement, sans écran d'accueil, dès que le navigateur a gardé l'autorisation. Pour cela, au premier « Reprendre », choisir **« Autoriser à chaque visite »** dans la fenêtre de Chrome, ou **installer l'app** (icône ⊕ dans la barre d'adresse, ou menu → *Installer Track Record*) : une app installée garde l'accès au fichier. Après « Fermer le fichier », l'onglet reste sur l'écran d'accueil.
 - **Safari, Firefox** : ⌘S télécharge une copie à jour du fichier ; rouvrez ce fichier la fois suivante.
 
 ## Démarrer en local

@@ -9,10 +9,14 @@ import { createEmptyTrackRecord } from "./schema";
 import { createDemoTrackRecord } from "./demo";
 import * as M from "./mutations";
 
+const CLOSED_KEY = "tr-closed";
+
 type SaveState = "idle" | "dirty" | "saving" | "saved" | "error";
 
 interface StoreValue {
   data: TrackRecord | null;
+  /** Vrai pendant la tentative d'ouverture automatique du dernier fichier au lancement */
+  booting: boolean;
   repoLabel: string;
   canAutoSave: boolean;
   saveState: SaveState;
@@ -91,6 +95,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const attach = useCallback((r: TrackRecordRepository, d: TrackRecord) => {
+    try {
+      sessionStorage.removeItem(CLOSED_KEY);
+    } catch {}
     setRepo(r);
     setData(d);
     setSaveState(r.canAutoSave ? "saved" : r.kind === "memory" ? "idle" : "dirty");
@@ -175,6 +182,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   /* ------------------------------- Démarrage ------------------------------ */
 
+  // Au lancement : rouvre directement le dernier fichier si le navigateur le permet sans clic.
+  const [booting, setBooting] = useState(true);
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        if (sessionStorage.getItem(CLOSED_KEY)) return; // fichier fermé volontairement dans cet onglet
+        const r = await FileRepository.reopenLast({ silent: true });
+        if (r && !cancelled) attach(r, await r.load());
+      } catch {
+        /* fichier déplacé ou supprimé : on reste sur l'écran d'accueil */
+      } finally {
+        if (!cancelled) setBooting(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [attach]);
+
   const createNew = useCallback(
     async (nameA: string, nameB: string) => {
       const d = createEmptyTrackRecord(nameA, nameB, `Track Record ${nameA} & ${nameB}`);
@@ -227,6 +254,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [attach]);
 
   const close = useCallback(() => {
+    try {
+      sessionStorage.setItem(CLOSED_KEY, "1");
+    } catch {}
     setData(null);
     setRepo(null);
     setSaveState("idle");
@@ -235,6 +265,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value = useMemo<StoreValue>(
     () => ({
       data,
+      booting,
       repoLabel: repo?.label ?? "",
       canAutoSave: repo?.canAutoSave ?? false,
       saveState,
@@ -299,7 +330,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       trader,
       setTrader,
     }),
-    [data, repo, saveState, lastSavedAt, createNew, openFile, reopenLast, loadDemo, close, save, saveAs, mutate, period, trader, setTrader],
+    [data, booting, repo, saveState, lastSavedAt, createNew, openFile, reopenLast, loadDemo, close, save, saveAs, mutate, period, trader, setTrader],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

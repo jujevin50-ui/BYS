@@ -42,7 +42,7 @@ function Choice({
 }
 
 export function StartScreen() {
-  const { data, createNew, openFile, loadDemo, reopenLast } = useStore();
+  const { data, booting, createNew, openFile, loadDemo, reopenLast } = useStore();
   const router = useRouter();
   const [newOpen, setNewOpen] = useState(false);
   const [names, setNames] = useState({ a: "", b: "" });
@@ -65,6 +65,18 @@ export function StartScreen() {
     setBusy(false);
     if (ok !== false) router.push("/dashboard");
   };
+
+  // Ouverture automatique du dernier fichier en cours : pas d'écran d'accueil qui clignote
+  if (booting || data) {
+    return (
+      <main className="flex min-h-dvh items-center justify-center">
+        <div className="flex items-center gap-2.5 text-[13px] text-muted-foreground">
+          <span className="size-4 animate-spin rounded-full border-2 border-muted-foreground/25 border-t-primary motion-reduce:animate-none" />
+          Ouverture…
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="relative flex min-h-dvh items-center justify-center overflow-hidden p-6">
@@ -91,13 +103,15 @@ export function StartScreen() {
 
           <div className="space-y-2.5">
             {lastFile && (
-              <Choice
-                icon={History}
-                title={`Rouvrir ${lastFile}`}
-                description="Reprendre là où vous vous étiez arrêtés"
-                tone="bg-gain/10 text-gain"
-                onClick={() => void go(reopenLast)}
-              />
+              <>
+                <Button size="lg" className="h-12 w-full text-sm" autoFocus disabled={busy} onClick={() => void go(reopenLast)}>
+                  <History /> Reprendre {lastFile}
+                </Button>
+                <p className="px-2 pb-2 text-center text-[11px] leading-relaxed text-muted-foreground">
+                  Dans la fenêtre du navigateur, choisis <strong className="font-medium text-foreground">« Autoriser à chaque visite »</strong> : le
+                  fichier s&apos;ouvrira ensuite tout seul au lancement de l&apos;app.
+                </p>
+              </>
             )}
             <Choice
               icon={FilePlus2}
