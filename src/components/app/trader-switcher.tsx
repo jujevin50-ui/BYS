@@ -24,11 +24,11 @@ export function TraderSwitcher() {
             className={cn(
               "flex h-7 items-center justify-center gap-1.5 rounded-md px-1.5 text-[12px] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
               active
-                ? "bg-card font-semibold text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.08),0_0_0_1px_rgb(0_0_0/0.04)] dark:bg-white/10"
-                : "text-muted-foreground hover:text-foreground",
+                ? "bg-white/[0.16] font-semibold text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)]"
+                : "text-white/75 hover:text-white",
             )}
           >
-            <TraderAvatar trader={t} size={16} className={cn(!active && "opacity-60")} />
+            <TraderAvatar trader={t} size={16} className={cn(!active && "opacity-80")} />
             <span className="max-w-full truncate">{t.name}</span>
           </button>
         );
