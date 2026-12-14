@@ -36,48 +36,42 @@ export function TradeSheet() {
 
   return (
     <Sheet open={!!trade} onOpenChange={(o) => !o && closeTradeSheet()}>
-      <SheetContent aria-describedby={undefined} className="max-w-6xl">
+      <SheetContent aria-describedby={undefined} className="inset-2 w-auto max-w-none">
         {trade && trader && (
           <>
-            <SheetHeader>
-              <div className="flex items-center gap-3">
-                <TraderAvatar trader={trader} size={34} />
-                <div className="min-w-0">
-                  <SheetTitle className="flex items-center gap-2 text-[15px] font-semibold">
-                    {trade.pair}
-                    <Badge variant={trade.direction}>{trade.direction === "long" ? "Long" : "Short"}</Badge>
-                  </SheetTitle>
-                  <SheetDescription className="text-xs text-muted-foreground">
-                    {trader.name} · {fdate(trade.date, "EEEE d MMMM yyyy · HH:mm")}
-                  </SheetDescription>
-                </div>
+            <SheetHeader className="flex items-center gap-3 py-3">
+              <TraderAvatar trader={trader} size={28} />
+              <div className="min-w-0">
+                <SheetTitle className="flex items-center gap-2 text-[15px] font-semibold">
+                  {trade.pair}
+                  <Badge variant={trade.direction}>{trade.direction === "long" ? "Long" : "Short"}</Badge>
+                </SheetTitle>
+                <SheetDescription className="text-xs text-muted-foreground">
+                  {trader.name} · {fdate(trade.date, "EEEE d MMMM yyyy · HH:mm")}
+                </SheetDescription>
               </div>
-              <div className="mt-4 flex items-end justify-between">
-                <div>
-                  <p className={cn("tabular text-2xl font-semibold tracking-tight", pnlClass(trade.pnl))}>
-                    {money(trade.pnl, data.currency, { sign: true })}
-                  </p>
-                  <p className={cn("tabular text-[13px] font-medium", pnlClass(trade.r))}>{rMultiple(trade.r)}</p>
-                </div>
-                <div className="flex gap-1.5">
-                  <Button variant="secondary" size="sm" onClick={() => openEditTrade(trade)}>
-                    <Pencil /> Modifier
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="Supprimer"
-                    className="text-loss hover:bg-loss/10 hover:text-loss"
-                    onClick={() => {
-                      if (confirm("Supprimer ce trade ?")) {
-                        deleteTrade(trade.id);
-                        closeTradeSheet();
-                      }
-                    }}
-                  >
-                    <Trash2 />
-                  </Button>
-                </div>
+              <div className="ml-6 flex items-baseline gap-2">
+                <span className={cn("tabular text-xl font-semibold tracking-tight", pnlClass(trade.pnl))}>{money(trade.pnl, data.currency, { sign: true })}</span>
+                <span className={cn("tabular text-[13px] font-medium", pnlClass(trade.r))}>{rMultiple(trade.r)}</span>
+              </div>
+              <div className="ml-auto flex gap-1.5">
+                <Button variant="secondary" size="sm" onClick={() => openEditTrade(trade)}>
+                  <Pencil /> Modifier
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Supprimer"
+                  className="text-loss hover:bg-loss/10 hover:text-loss"
+                  onClick={() => {
+                    if (confirm("Supprimer ce trade ?")) {
+                      deleteTrade(trade.id);
+                      closeTradeSheet();
+                    }
+                  }}
+                >
+                  <Trash2 />
+                </Button>
               </div>
             </SheetHeader>
 
