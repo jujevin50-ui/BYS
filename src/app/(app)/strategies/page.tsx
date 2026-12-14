@@ -30,7 +30,7 @@ function size(n: number) {
 }
 
 export default function StrategiesPage() {
-  const { data, trader: id, updateTrader } = useTrackRecord();
+  const { data, trader: id, updateTrader, canAutoSave, repoLabel } = useTrackRecord();
   const trader = data.traders.find((t) => t.id === id)!;
   const docs = trader.strategyDocs ?? [];
   const [text, setText] = useState(trader.strategyText ?? "");
@@ -56,7 +56,12 @@ export default function StrategiesPage() {
       }
       added.push({ id: uid("doc"), name: f.name, type: f.type, size: f.size, dataUrl: await readAsDataUrl(f), addedAt: new Date().toISOString() });
     }
-    if (added.length) updateTrader(trader.id, { strategyDocs: [...docs, ...added] });
+    if (!added.length) return;
+    updateTrader(trader.id, { strategyDocs: [...docs, ...added] });
+    // Les documents sont stockés dans le fichier .json de l'app (sauvegarde automatique)
+    const what = added.length > 1 ? `${added.length} documents ajoutés` : `${added[0].name} ajouté`;
+    if (canAutoSave) toast.success(what, { description: `Enregistré dans ${repoLabel}` });
+    else toast.warning(what, { description: "Pas de fichier lié : fais ⌘S pour l'enregistrer." });
   };
 
   return (
