@@ -13,7 +13,6 @@ import { useTrackRecord } from "@/lib/data/store";
 import { OpenPositions } from "@/components/desk/open-positions";
 import { SetupBreakdown } from "@/components/stats/setup-breakdown";
 import { EquityCurve } from "./equity-curve";
-import { FaceToFace } from "./face-to-face";
 import { KpiRow } from "./kpi-row";
 import { MiniCalendar } from "./mini-calendar";
 import { DailyPnlCard, PairPnlCard, SessionPnlCard, WeekdayPnlCard, WinLossDonut } from "./small-charts";
@@ -42,9 +41,8 @@ export function DashboardView({ scope }: { scope?: TraderFilter }) {
     <div className="space-y-4">
       <KpiRow trades={trades} prevTrades={prevTrades} />
 
-      <div className={cn("grid gap-4", showFace && "xl:grid-cols-3")}>
-        <EquityCurve scope={trader} className={showFace ? "xl:col-span-2" : undefined} />
-        {showFace && <FaceToFace />}
+      <div className="grid gap-4">
+        <EquityCurve scope={trader}  />
       </div>
 
       {data.openPositions.some((p) => trader === "all" || p.traderId === trader) && <OpenPositions compact scope={trader} />}

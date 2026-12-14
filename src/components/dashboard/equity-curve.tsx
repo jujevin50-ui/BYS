@@ -30,8 +30,11 @@ export function EquityCurve({ scope, className }: { scope: TraderFilter; classNa
     return equitySeries(scoped);
   }, [data.trades, scope, win]);
 
-  const visible: TraderId[] = scope === "all" ? ["a", "b"] : [scope];
-  const names = Object.fromEntries(data.traders.map((t) => [t.id, t.name])) as Record<TraderId, string>;
+  // Binôme : une seule courbe cumulée (pas de comparaison entre membres)
+  type Key = TraderId | "total";
+  const visible: Key[] = scope === "all" ? ["total"] : [scope];
+  const names = { ...Object.fromEntries(data.traders.map((t) => [t.id, t.name])), total: "Binôme" } as Record<Key, string>;
+  const COLOR: Record<Key, string> = { ...TRADER_VAR, total: "hsl(var(--primary))" };
   const last = series.at(-1);
 
   return (
@@ -42,7 +45,7 @@ export function EquityCurve({ scope, className }: { scope: TraderFilter; classNa
         <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
           {visible.map((id) => (
             <span key={id} className="inline-flex items-center gap-1.5">
-              <span className="size-2 rounded-full" style={{ background: TRADER_VAR[id] }} />
+              <span className="size-2 rounded-full" style={{ background: COLOR[id] }} />
               {names[id]}
               <span className={cn("tabular font-semibold", (last?.[id] ?? 0) >= 0 ? "text-gain" : "text-loss")}>
                 {money(last?.[id] ?? 0, data.currency, { sign: true })}
@@ -76,8 +79,8 @@ export function EquityCurve({ scope, className }: { scope: TraderFilter; classNa
               <defs>
                 {visible.map((id) => (
                   <linearGradient key={id} id={`eq-${id}`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={TRADER_VAR[id]} stopOpacity={0.22} />
-                    <stop offset="100%" stopColor={TRADER_VAR[id]} stopOpacity={0} />
+                    <stop offset="0%" stopColor={COLOR[id]} stopOpacity={0.22} />
+                    <stop offset="100%" stopColor={COLOR[id]} stopOpacity={0} />
                   </linearGradient>
                 ))}
               </defs>
@@ -104,7 +107,7 @@ export function EquityCurve({ scope, className }: { scope: TraderFilter; classNa
                         const v = Number(payload[0].payload[id]);
                         return {
                           label: names[id],
-                          color: TRADER_VAR[id],
+                          color: COLOR[id],
                           value: money(v, data.currency, { sign: true }),
                           valueClass: v >= 0 ? "text-gain" : "text-loss",
                         };
@@ -118,7 +121,7 @@ export function EquityCurve({ scope, className }: { scope: TraderFilter; classNa
                   key={id}
                   type="monotone"
                   dataKey={id}
-                  stroke={TRADER_VAR[id]}
+                  stroke={COLOR[id]}
                   strokeWidth={2}
                   fill={`url(#eq-${id})`}
                   dot={false}

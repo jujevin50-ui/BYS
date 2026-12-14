@@ -131,11 +131,6 @@ function DayCell({ d, currency }: { d: TraderDay; currency: string }) {
         </span>
       )}
       {d.review && d.review.mentalState > 0 && <span title="État mental">{MOOD_EMOJI[d.review.mentalState]}</span>}
-      {d.count > 0 && (
-        <span className={cn("ml-auto text-[12px] font-medium tabular", d.pnl >= 0 ? "text-gain" : "text-loss")}>
-          {money(d.pnl, currency, { sign: true })}
-        </span>
-      )}
     </div>
   );
 }
@@ -204,8 +199,7 @@ function TraderDayDetail({
         </span>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 text-center">
-        <Stat label="P&L" value={d.count ? money(d.pnl, currency, { sign: true }) : "—"} className={d.count ? (d.pnl >= 0 ? "text-gain" : "text-loss") : ""} />
+      <div className="grid grid-cols-2 gap-2 text-center">
         <Stat label="Trades" value={String(d.count)} />
         <Stat label="Mental" value={r && r.mentalState ? MOOD_EMOJI[r.mentalState] : "—"} />
       </div>
