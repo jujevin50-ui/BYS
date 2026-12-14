@@ -168,7 +168,7 @@ export function TradeSheet() {
                 {(() => {
                   const an = trade.analysis;
                   const shots = [
-                    { label: "Capture principale", tone: "violet", src: an?.cover ?? trade.screenshot },
+                    { label: "Capture principale", tone: "yellow", src: an?.cover ?? trade.screenshot },
                     { label: "Technical analysis · HTF", tone: "violet", src: an?.htf.screenshot },
                     { label: "Technical analysis · LTF", tone: "violet", src: an?.ltf.screenshot },
                     { label: "Entry", tone: "blue", src: an?.entry.screenshot },
@@ -188,7 +188,7 @@ export function TradeSheet() {
                       <figcaption
                         className={cn(
                           "rounded-md px-2 py-1 text-[15px] font-bold uppercase tracking-tight",
-                          s.tone === "blue" ? "bg-sky-500/15 text-sky-800 dark:text-sky-200" : "bg-violet-500/15 text-violet-800 dark:text-violet-200",
+                          s.tone === "blue" ? "bg-sky-500/15 text-sky-800 dark:text-sky-200" : s.tone === "yellow" ? "bg-yellow-400/25 text-yellow-900 dark:text-yellow-200" : "bg-violet-500/15 text-violet-800 dark:text-violet-200",
                         )}
                       >
                         {s.label} :
