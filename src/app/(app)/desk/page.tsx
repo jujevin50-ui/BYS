@@ -3,6 +3,7 @@
 import { formatDistanceToNowStrict, isBefore, parseISO, startOfDay } from "date-fns";
 import { fr } from "date-fns/locale";
 import { ImageOff, MessageSquare, Plus, ThumbsDown, ThumbsUp } from "lucide-react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useState } from "react";
 import { PageHeader } from "@/components/app/page-header";
 import { TraderAvatar } from "@/components/app/trader-avatar";
@@ -115,16 +116,17 @@ function Tile({ a, onOpen }: { a: Analysis; onOpen: () => void }) {
   const fb = a.feedback[0];
   const expired = isExpired(a);
 
+  const [zoom, setZoom] = useState(false);
+
   return (
-    <button
-      onClick={onOpen}
+    <div
       className={cn(
-        "group grid w-full grid-cols-[minmax(0,2fr)_minmax(0,3fr)] overflow-hidden rounded-xl border bg-card text-left transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+        "grid w-full grid-cols-[minmax(0,2fr)_minmax(0,3fr)] overflow-hidden rounded-xl border bg-card text-left transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
         a.status === "invalidated" && "opacity-60",
       )}
     >
-      {/* Infos à gauche */}
-      <div className="flex min-w-0 flex-col gap-2 p-3.5">
+      {/* Infos à gauche → ouvre l'analyse */}
+      <button type="button" onClick={onOpen} className="flex min-w-0 flex-col gap-2 p-3.5 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-[16px] font-semibold tracking-tight">{a.pair}</span>
           <span className={cn("rounded-md px-1.5 py-px text-[11px] font-semibold", a.bias === "long" ? "bg-gain/10 text-gain" : "bg-loss/10 text-loss")}>
@@ -152,9 +154,13 @@ function Tile({ a, onOpen }: { a: Analysis; onOpen: () => void }) {
           )}
           <span>il y a {ago(a.createdAt)}</span>
         </div>
-      </div>
-      {/* Capture en grand à droite */}
-      <div className="relative flex min-h-[170px] items-center overflow-hidden border-l bg-muted">
+      </button>
+      {/* Capture à droite → l'ouvre en grand */}
+      <button
+        type="button"
+        onClick={() => (cover ? setZoom(true) : onOpen())}
+        className="group relative flex min-h-[170px] cursor-zoom-in items-center overflow-hidden border-l bg-muted focus-visible:outline-none"
+      >
         {cover ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={cover} alt="" className="block h-auto w-full transition-transform duration-300 group-hover:scale-[1.02]" />
@@ -164,8 +170,24 @@ function Tile({ a, onOpen }: { a: Analysis; onOpen: () => void }) {
             <span className="text-[11px]">Pas de capture</span>
           </div>
         )}
-      </div>
-    </button>
+      </button>
+
+      <DialogPrimitive.Root open={zoom} onOpenChange={setZoom}>
+        <DialogPrimitive.Portal>
+          <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+          <DialogPrimitive.Content
+            aria-describedby={undefined}
+            onClick={() => setZoom(false)}
+            className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-3 p-6 data-[state=open]:animate-in data-[state=open]:zoom-in-95"
+          >
+            <DialogPrimitive.Title className="sr-only">Capture d'écran</DialogPrimitive.Title>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {cover && <img src={cover} alt="" className="max-h-[calc(100%-2.5rem)] max-w-full rounded-lg shadow-2xl" />}
+            <p className="text-[13px] font-medium text-white">{a.pair} · {a.bias === "long" ? "Long" : "Short"}{a.timeframe ? ` · ${a.timeframe}` : ""}</p>
+          </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
+      </DialogPrimitive.Root>
+    </div>
   );
 }
 
