@@ -11,7 +11,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "sw
 export const metadata: Metadata = {
   title: "BYS",
   description: "Track record de trading forex à deux",
-  icons: { icon: "/icon-192.png", apple: "/apple-icon.png" },
+  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icon-192.png" }], apple: "/apple-icon.png" },
   appleWebApp: { capable: true, title: "BYS", statusBarStyle: "default" },
 };
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { Save } from "lucide-react";
+import { SjLogo } from "./logo";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -25,7 +26,7 @@ export function SidebarFileHeader() {
   const { repoLabel, save } = useFileActions();
   return (
     <div className="flex items-center justify-between border-b px-4 pb-3 pt-4">
-      <p className="text-[17px] font-bold tracking-tight text-white" title={repoLabel}>BYS</p>
+      <p className="flex items-center gap-2 text-[17px] font-bold tracking-tight text-white" title={repoLabel}><SjLogo size={26} s="#9B80F5" j="#22BFD0" />BYS</p>
       <SaveButton onSave={() => void save()} />
     </div>
   );
@@ -49,7 +50,7 @@ export function MobileTopBar() {
   const { save } = useFileActions();
   return (
     <header className="flex h-12 shrink-0 items-center justify-between border-b bg-window px-3 md:hidden">
-      <p className="text-[15px] font-bold tracking-tight">BYS</p>
+      <p className="flex items-center gap-1.5 text-[15px] font-bold tracking-tight"><SjLogo size={22} />BYS</p>
       <SaveButton onSave={() => void save()} />
     </header>
   );
