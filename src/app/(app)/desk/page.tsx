@@ -154,10 +154,10 @@ function Tile({ a, onOpen }: { a: Analysis; onOpen: () => void }) {
         </div>
       </div>
       {/* Capture en grand à droite */}
-      <div className="relative min-h-[170px] overflow-hidden border-l bg-muted">
+      <div className="relative flex min-h-[170px] items-center overflow-hidden border-l bg-muted">
         {cover ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={cover} alt="" className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+          <img src={cover} alt="" className="block h-auto w-full transition-transform duration-300 group-hover:scale-[1.02]" />
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-gradient-to-br from-muted to-muted/40 text-muted-foreground/60">
             <ImageOff className="size-5" strokeWidth={1.5} />
