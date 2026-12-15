@@ -38,7 +38,7 @@ function SectionHead({ title, count, children }: { title: string; count?: number
 
 function Positions() {
   const { data, trader: me } = useTrackRecord();
-  const { setClosingPositionId, openEditPosition } = useUI();
+  const { setClosingPositionId, openEditPosition, openTradeSheet } = useUI();
   const traders = Object.fromEntries(data.traders.map((t) => [t.id, t]));
   const list = [...data.openPositions].sort(
     (a, b) => Number(b.traderId === me) - Number(a.traderId === me) || b.date.localeCompare(a.date),
@@ -68,7 +68,7 @@ function Positions() {
                 const t = traders[p.traderId];
                 const mine = p.traderId === me;
                 return (
-                  <tr key={p.id} className="group relative border-t">
+                  <tr key={p.id} className="group relative cursor-pointer border-t transition-colors hover:bg-muted/40" onClick={() => openTradeSheet(p.id)}>
                     <td className="relative py-2 pl-4">
                       <span className="flex items-center gap-2">
                         <TraderAvatar trader={t} size={18} />
@@ -86,7 +86,7 @@ function Positions() {
                     <td className="whitespace-nowrap px-3 text-right tabular text-muted-foreground">{ago(p.date)}</td>
                     <td className="whitespace-nowrap py-1.5 pr-3 text-right">
                       {mine ? (
-                        <span className="inline-flex gap-1">
+                        <span className="inline-flex gap-1" onClick={(e) => e.stopPropagation()}>
                           <Button size="sm" variant="ghost" className="h-7 text-muted-foreground" onClick={() => openEditPosition(p)}>
                             Modifier
                           </Button>

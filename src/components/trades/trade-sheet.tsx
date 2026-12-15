@@ -11,7 +11,7 @@ import { StarRating } from "@/components/ui/star-rating";
 import { useTrackRecord } from "@/lib/data/store";
 import { fdate, money, pnlClass, rMultiple } from "@/lib/format";
 import { setupScore } from "@/lib/score";
-import { EXIT_LABELS, exitLabel } from "@/lib/types";
+import { EXIT_LABELS, exitLabel, type Trade } from "@/lib/types";
 import { ScoreRing } from "./score-ring";
 import { AnalysisView } from "./trade-analysis-dialog";
 import { cn } from "@/lib/utils";
@@ -29,10 +29,12 @@ export function TradeSheet() {
   const { sheetTradeId, closeTradeSheet } = useUI();
   const { data } = useTrackRecord();
   const [zoom, setZoom] = useState<{ src: string; label: string } | null>(null);
-  const trade = data.trades.find((t) => t.id === sheetTradeId);
+  // Trade clôturé, ou à défaut position en cours (affichée de la même façon)
+  const pos = data.trades.some((t) => t.id === sheetTradeId) ? undefined : data.openPositions.find((p) => p.id === sheetTradeId);
+  const trade: Trade | undefined = data.trades.find((t) => t.id === sheetTradeId) ?? (pos ? { ...pos, pnl: 0, r: 0, rating: 0 } : undefined);
   const trader = trade ? data.traders.find((t) => t.id === trade.traderId)! : null;
   // Analyse du trade, ou à défaut celle de la fiche du Desk dont il est issu
-  const linked = trade ? data.analyses.find((a) => a.tradeId === trade.id) : undefined;
+  const linked = trade ? data.analyses.find((a) => a.tradeId === trade.id || (pos?.analysisId && a.id === pos.analysisId)) : undefined;
   const analysis = trade?.analysis ?? linked?.detail;
 
 
@@ -52,10 +54,16 @@ export function TradeSheet() {
                   {trader.name} · {fdate(trade.date, "EEEE d MMMM yyyy · HH:mm")}
                 </SheetDescription>
               </div>
-              <div className="ml-6 flex items-baseline gap-2">
-                <span className={cn("tabular text-xl font-semibold tracking-tight", pnlClass(trade.pnl))}>{money(trade.pnl, data.currency, { sign: true })}</span>
-                <span className={cn("tabular text-[13px] font-medium", pnlClass(trade.r))}>{rMultiple(trade.r)}</span>
-              </div>
+              {pos ? (
+                <span className="ml-6 inline-flex items-center gap-1.5 rounded-full bg-gain/10 px-2.5 py-1 text-[12px] font-semibold text-gain">
+                  <span className="size-1.5 animate-pulse rounded-full bg-gain" /> En cours
+                </span>
+              ) : (
+                <div className="ml-6 flex items-baseline gap-2">
+                  <span className={cn("tabular text-xl font-semibold tracking-tight", pnlClass(trade.pnl))}>{money(trade.pnl, data.currency, { sign: true })}</span>
+                  <span className={cn("tabular text-[13px] font-medium", pnlClass(trade.r))}>{rMultiple(trade.r)}</span>
+                </div>
+              )}
             </SheetHeader>
 
             <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
@@ -73,7 +81,7 @@ export function TradeSheet() {
                 <Detail label="Commission">{trade.commission ? money(-trade.commission, data.currency) : "—"}</Detail>
                 <Detail label="Swaps">{trade.swap ? money(trade.swap, data.currency, { sign: true }) : "—"}</Detail>
                 <Detail label="Net P&L">
-                  <span className={pnlClass(trade.pnl)}>{money(trade.pnl, data.currency, { sign: true })}</span>
+                  {pos ? <span className="text-muted-foreground">En cours</span> : <span className={pnlClass(trade.pnl)}>{money(trade.pnl, data.currency, { sign: true })}</span>}
                 </Detail>
               </dl>
 
@@ -123,10 +131,12 @@ export function TradeSheet() {
                 <AnalysisView value={analysis} />
               </section>
 
-              <section className="space-y-2">
-                <h4 className="text-xs font-semibold text-muted-foreground">Note d'exécution</h4>
-                <StarRating value={trade.rating} size={20} />
-              </section>
+              {!pos && (
+                <section className="space-y-2">
+                  <h4 className="text-xs font-semibold text-muted-foreground">Note d'exécution</h4>
+                  <StarRating value={trade.rating} size={20} />
+                </section>
+              )}
 
 
               <section className="space-y-2">

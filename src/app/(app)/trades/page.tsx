@@ -1,6 +1,6 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { Pencil, Search } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/app/page-header";
@@ -29,7 +29,7 @@ const PAGE = 50;
 function TradesInner() {
   const { data, trader, period, setPeriod, accountFilter } = useTrackRecord();
   const params = useSearchParams();
-  const { openNewTrade, openEditPosition, setClosingPositionId } = useUI();
+  const { openNewTrade, openEditPosition, setClosingPositionId, openTradeSheet } = useUI();
   const { trades } = useFilteredTrades(undefined, { byAccount: true });
   const [q, setQ] = useState("");
   const [pairs, setPairs] = useState<string[]>([]);
@@ -99,8 +99,8 @@ function TradesInner() {
                 key={p.id}
                 role="button"
                 tabIndex={0}
-                onClick={() => openEditPosition(p)}
-                onKeyDown={(e) => e.key === "Enter" && openEditPosition(p)}
+                onClick={() => openTradeSheet(p.id)}
+                onKeyDown={(e) => e.key === "Enter" && openTradeSheet(p.id)}
                 className="group flex items-center gap-3 rounded-xl border bg-card p-3.5 shadow-soft transition-all hover:-translate-y-0.5 hover:border-foreground/15 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
               >
                 <div className="min-w-0 flex-1">
@@ -113,6 +113,18 @@ function TradesInner() {
                     Ouvert {formatDistanceToNowStrict(parseISO(p.date), { locale: fr, addSuffix: true })} · {fdate(p.date, "d MMM · HH:mm")}
                   </p>
                 </div>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="size-8 text-muted-foreground"
+                  aria-label="Modifier"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openEditPosition(p);
+                  }}
+                >
+                  <Pencil className="size-4" />
+                </Button>
                 <Button
                   size="sm"
                   onClick={(e) => {
