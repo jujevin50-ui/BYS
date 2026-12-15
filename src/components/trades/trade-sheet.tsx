@@ -55,8 +55,8 @@ export function TradeSheet() {
                 </SheetDescription>
               </div>
               {pos ? (
-                <span className="ml-6 inline-flex items-center gap-1.5 rounded-full bg-gain/10 px-2.5 py-1 text-[12px] font-semibold text-gain">
-                  <span className="size-1.5 animate-pulse rounded-full bg-gain" /> En cours
+                <span className="ml-6 inline-flex items-center gap-1.5 rounded-full bg-orange-500/15 px-2.5 py-1 text-[12px] font-semibold text-orange-600 dark:text-orange-400">
+                  <span className="size-1.5 animate-pulse rounded-full bg-orange-500" /> En cours
                 </span>
               ) : (
                 <div className="ml-6 flex items-baseline gap-2">
@@ -81,7 +81,7 @@ export function TradeSheet() {
                 <Detail label="Commission">{trade.commission ? money(-trade.commission, data.currency) : "—"}</Detail>
                 <Detail label="Swaps">{trade.swap ? money(trade.swap, data.currency, { sign: true }) : "—"}</Detail>
                 <Detail label="Net P&L">
-                  {pos ? <span className="text-muted-foreground">En cours</span> : <span className={pnlClass(trade.pnl)}>{money(trade.pnl, data.currency, { sign: true })}</span>}
+                  {pos ? <span className="text-orange-400">En cours</span> : <span className={pnlClass(trade.pnl)}>{money(trade.pnl, data.currency, { sign: true })}</span>}
                 </Detail>
               </dl>
 

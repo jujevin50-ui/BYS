@@ -88,8 +88,8 @@ function TradesInner() {
         <section className="mb-6">
           <h2 className="mb-2.5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             <span className="relative flex size-2">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-gain opacity-60 motion-reduce:hidden" />
-              <span className="relative inline-flex size-2 rounded-full bg-gain" />
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-orange-500 opacity-60 motion-reduce:hidden" />
+              <span className="relative inline-flex size-2 rounded-full bg-orange-500" />
             </span>
             Trades en cours <span className="tabular font-normal">· {openPos.length}</span>
           </h2>
@@ -101,7 +101,7 @@ function TradesInner() {
                 tabIndex={0}
                 onClick={() => openTradeSheet(p.id)}
                 onKeyDown={(e) => e.key === "Enter" && openTradeSheet(p.id)}
-                className="group flex items-center gap-3 rounded-xl border bg-card p-3.5 shadow-soft transition-all hover:-translate-y-0.5 hover:border-foreground/15 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                className="group flex items-center gap-3 rounded-xl border border-l-[3px] border-l-orange-500 bg-card p-3.5 shadow-soft transition-all hover:-translate-y-0.5 hover:border-foreground/15 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">

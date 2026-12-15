@@ -83,7 +83,7 @@ function Positions() {
                     </td>
                     <td className="hidden px-3 text-muted-foreground md:table-cell">{p.setup || "—"}</td>
                     <td className="hidden px-3 text-muted-foreground sm:table-cell">{p.timeframe || "—"}</td>
-                    <td className="whitespace-nowrap px-3 text-right tabular text-muted-foreground">{ago(p.date)}</td>
+                    <td className="whitespace-nowrap px-3 text-right tabular"><span className="inline-flex items-center gap-1.5 text-orange-600 dark:text-orange-400"><span className="size-1.5 animate-pulse rounded-full bg-orange-500" />{ago(p.date)}</span></td>
                     <td className="whitespace-nowrap py-1.5 pr-3 text-right">
                       {mine ? (
                         <span className="inline-flex gap-1" onClick={(e) => e.stopPropagation()}>

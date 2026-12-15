@@ -197,7 +197,7 @@ function Reviews() {
                     <td className="py-3 pl-4">
                       <span className="flex items-center gap-2 font-medium first-letter:uppercase">
                         {periodLabel(period, r.date)}
-                        {r.key === currentKey && <Badge variant="default">en cours</Badge>}
+                        {r.key === currentKey && <span className="rounded-full bg-orange-500/15 px-2 py-0.5 text-[11px] font-medium text-orange-600 dark:text-orange-400">en cours</span>}
                       </span>
                     </td>
                     <td className="px-3 text-right tabular text-muted-foreground">{r.m.count || "—"}</td>

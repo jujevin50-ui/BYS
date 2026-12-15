@@ -115,12 +115,12 @@ export function TradeTable({
               <tr
                 key={t.id}
                 onClick={() => openEditPosition(t)}
-                className="cursor-default border-b border-border/60 bg-gain/[0.04] transition-colors hover:bg-accent/40"
+                className="cursor-default border-b border-border/60 bg-orange-500/[0.05] transition-colors hover:bg-accent/40"
               >
                 <td className={cn(td, "py-3 pl-4 tabular text-muted-foreground")}>
                   <span className="flex flex-col leading-tight">
                     <span className="text-foreground">{fdate(t.date, "d MMM yy · HH:mm")}</span>
-                    <span className="text-[11.5px]">→ en cours</span>
+                    <span className="text-[11.5px] font-medium text-orange-600 dark:text-orange-400">→ en cours</span>
                   </span>
                 </td>
                 {showTrader && <td className={td}>{names[t.traderId]}</td>}
@@ -129,8 +129,8 @@ export function TradeTable({
                 <td className="px-3 text-muted-foreground">{sc.picked.length ? `${sc.picked.length} conf.` : "—"}</td>
                 <td className={cn(td, "text-right")}><ScoreRing score={sc.score} ratio={sc.ratio} className="justify-end" /></td>
                 <td className={td}>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-gain/10 px-2 py-0.5 text-[11px] font-medium text-gain">
-                    <span className="size-1.5 animate-pulse rounded-full bg-gain" />En cours
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-500/15 px-2 py-0.5 text-[11px] font-medium text-orange-600 dark:text-orange-400">
+                    <span className="size-1.5 animate-pulse rounded-full bg-orange-500" />En cours
                   </span>
                 </td>
                 <td className={td} />

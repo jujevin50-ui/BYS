@@ -36,7 +36,7 @@ export function OpenPositions({ compact = false, scope, title, bare = false }: {
     return (
       <div>
         <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-          {list.length > 0 && <span className="size-1.5 animate-pulse rounded-full bg-gain" />}
+          {list.length > 0 && <span className="size-1.5 animate-pulse rounded-full bg-orange-500" />}
           En cours <span className="tabular font-normal">· {list.length}</span>
         </h3>
         {list.length === 0 ? (
@@ -70,8 +70,8 @@ export function OpenPositions({ compact = false, scope, title, bare = false }: {
           {title ?? "Trades en cours"}
           {list.length > 0 && (
             <span className="relative flex size-2">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-gain opacity-60 motion-reduce:hidden" />
-              <span className="relative inline-flex size-2 rounded-full bg-gain" />
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-orange-500 opacity-60 motion-reduce:hidden" />
+              <span className="relative inline-flex size-2 rounded-full bg-orange-500" />
             </span>
           )}
         </span>
