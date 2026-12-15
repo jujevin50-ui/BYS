@@ -142,18 +142,14 @@
 }
 
 /* Recharts : style « produit » — bords fondus, tracé qui se dessine */
-.chart-fx .recharts-surface {
-  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 var(--chart-axis, 0px), rgb(0 0 0 / 0.1) var(--chart-axis, 0px), #000 calc(var(--chart-axis, 0px) + 6%), #000 90%, rgb(0 0 0 / 0.25) 100%);
-  mask-image: linear-gradient(90deg, #000 0, #000 var(--chart-axis, 0px), rgb(0 0 0 / 0.1) var(--chart-axis, 0px), #000 calc(var(--chart-axis, 0px) + 6%), #000 90%, rgb(0 0 0 / 0.25) 100%);
-}
 .chart-fx .recharts-area-curve,
 .chart-fx .recharts-line-curve,
 .chart-fx .recharts-area-area {
   animation: chart-reveal 1.4s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes chart-reveal {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0 0 0 0); }
+  from { clip-path: inset(-12px 100% -12px -12px); }
+  to { clip-path: inset(-12px -12px -12px -12px); }
 }
 .recharts-cartesian-grid-horizontal line {
   stroke: hsl(var(--border));

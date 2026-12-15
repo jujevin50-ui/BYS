@@ -35,3 +35,8 @@ export const axisProps = {
 /** Curseur vertical fin + point de survol avec anneau blanc */
 export const cursorLine = { stroke: "hsl(var(--foreground) / 0.18)", strokeWidth: 1 } as const;
 export const activeDotFx = (color: string) => ({ r: 4, fill: color, stroke: "hsl(var(--card))", strokeWidth: 2 });
+/** Domaine Y avec un peu d'air en haut et en bas : la courbe n'est jamais coupée au bord */
+export const PAD_DOMAIN: [(m: number) => number, (m: number) => number] = [
+  (m) => m - Math.abs(m) * 0.02 - 1,
+  (m) => m + Math.abs(m) * 0.02 + 1,
+];

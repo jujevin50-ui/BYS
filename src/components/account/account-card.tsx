@@ -89,7 +89,7 @@ export function AccountCard({ trader: base, accountId = MAIN }: { trader: Trader
               </defs>
               <CartesianGrid vertical={false} />
               <XAxis dataKey="day" {...axisProps} minTickGap={40} tickFormatter={(d: string) => fdate(d, "d MMM")} />
-              <YAxis {...axisProps} width={56} domain={["dataMin", "dataMax"]} tickFormatter={(v: number) => money(v, c, { compact: true })} />
+              <YAxis {...axisProps} width={56} domain={["auto", "auto"]} tickFormatter={(v: number) => money(v, c, { compact: true })} />
               <ReferenceLine y={acc.initialBalance} stroke="hsl(var(--muted-foreground))" strokeOpacity={0.35} strokeDasharray="4 4" />
               <Tooltip
                 cursor={cursorLine}

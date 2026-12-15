@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { Area, AreaChart, ReferenceLine, ResponsiveContainer, Tooltip, YAxis } from "recharts";
 import { useUI } from "@/components/app/ui-state";
-import { ChartTooltipBox } from "@/components/charts/chart-tooltip";
+import { ChartTooltipBox, PAD_DOMAIN } from "@/components/charts/chart-tooltip";
 import { RadialGauge } from "@/components/charts/radial-gauge";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -78,7 +78,7 @@ export function ReviewStats({ trades }: { trades: Trade[] }) {
                     <stop offset="100%" stopColor={color} stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <YAxis hide domain={["dataMin", "dataMax"]} />
+                <YAxis hide domain={PAD_DOMAIN} />
                 <ReferenceLine y={0} stroke="hsl(var(--border))" />
                 <Tooltip
                   cursor={false}

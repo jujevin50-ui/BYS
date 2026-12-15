@@ -1,5 +1,6 @@
 "use client";
 
+import { PAD_DOMAIN } from "@/components/charts/chart-tooltip";
 import { useId } from "react";
 import { Area, AreaChart, ResponsiveContainer, YAxis } from "recharts";
 
@@ -16,7 +17,7 @@ export function Sparkline({ data, color, height = 32 }: { data: { v: number }[];
             <stop offset="100%" stopColor={color} stopOpacity={0} />
           </linearGradient>
         </defs>
-        <YAxis hide domain={["dataMin", "dataMax"]} />
+        <YAxis hide domain={PAD_DOMAIN} />
         <Area
           type="monotone"
           dataKey="v"
