@@ -276,10 +276,10 @@ function ReviewSheet({ open, onClose }: { open: { period: ReviewPeriod; key: str
           <>
             <SheetHeader className="py-3.5">
               <SheetTitle className="text-[15px] font-semibold first-letter:uppercase">
-                {open.period === "week" ? "Rapport hebdomadaire" : `Bilan ${NAME[open.period]}`} · {periodLabel(open.period, date)}
+                {open.period === "week" ? "Rapport hebdomadaire" : open.period === "month" ? "Rapport mensuel" : `Bilan ${NAME[open.period]}`} · {periodLabel(open.period, date)}
               </SheetTitle>
             </SheetHeader>
-            {open.period === "week" ? (
+            {open.period !== "day" ? (
               <SheetBody className="mx-auto w-full max-w-4xl">
                 <ReviewForm traderId={trader} period={open.period} periodKey={open.key} existing={existing} />
               </SheetBody>

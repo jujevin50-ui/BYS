@@ -1,5 +1,6 @@
 "use client";
 
+import { FileDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
@@ -119,10 +120,11 @@ export function ReviewForm({
     </div>
   );
 
-  // Revue de la semaine : rapport hebdomadaire trade par trade
-  if (period === "week")
+  // Revue de la semaine / du mois : rapport trade par trade
+  if (period === "week" || period === "month")
     return (
       <WeeklyReport
+        period={period}
         traderId={traderId}
         periodKey={periodKey}
         f={f}
@@ -330,6 +332,7 @@ function H({ n, children }: { n: number; children: React.ReactNode }) {
 
 /** Rapport hebdomadaire : KPIs, synthèse, analyse de chaque trade, bilan, objectifs. */
 function WeeklyReport({
+  period,
   traderId,
   periodKey,
   f,
@@ -338,6 +341,7 @@ function WeeklyReport({
   footer,
   onSave,
 }: {
+  period: "week" | "month";
   traderId: TraderId;
   periodKey: string;
   f: FormValue;
@@ -348,7 +352,7 @@ function WeeklyReport({
 }) {
   const { data } = useTrackRecord();
   const trader = data.traders.find((t) => t.id === traderId)!;
-  const bounds = periodBounds("week", dateFromPeriodKey("week", periodKey));
+  const bounds = periodBounds(period, dateFromPeriodKey(period, periodKey));
   const trades = data.trades
     .filter((t) => t.traderId === traderId && inRange(t.date, bounds))
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -407,7 +411,7 @@ function WeeklyReport({
 
       <section className="space-y-4">
         <H n={2}>Analyse des trades</H>
-        {trades.length === 0 && <p className="text-[13px] text-muted-foreground">Aucun trade cette semaine.</p>}
+        {trades.length === 0 && <p className="text-[13px] text-muted-foreground">Aucun trade {period === "week" ? "cette semaine" : "ce mois-ci"}.</p>}
         {trades.map((t, i) => {
           const shot = t.analysis?.cover ?? t.screenshot;
           const acc = accounts.find((a) => a.id === (t.accountId ?? "main"));
@@ -490,7 +494,118 @@ function WeeklyReport({
         </div>
       </section>
 
+      <div className="flex justify-end">
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() =>
+            exportWeeklyPdf({
+              heading: period === "week" ? "Rapport hebdomadaire" : "Rapport mensuel",
+              title:
+                period === "week"
+                  ? `Compte rendu pour la semaine du ${fdate(bounds.from.toISOString(), "d")} au ${fdate(bounds.to.toISOString(), "d MMMM yyyy")}`
+                  : `Compte rendu pour le mois de ${fdate(bounds.from.toISOString(), "MMMM yyyy")}`,
+              range: `${fdate(bounds.from.toISOString(), "d MMM yyyy")} – ${fdate(bounds.to.toISOString(), "d MMM yyyy")}`,
+              trader: trader.name,
+              kpis,
+              wins,
+              losses,
+              be: trades.length - wins - losses,
+              trades: trades.map((t, i) => ({
+                n: i + 1,
+                pair: t.pair,
+                pnl: money(t.pnl, c, { sign: true }),
+                positive: t.pnl >= 0,
+                date: fdate(t.date, "EEEE d MMM · HH:mm"),
+                account: accounts.find((a) => a.id === (t.accountId ?? "main"))?.label ?? "—",
+                followed: t.followedStrategy !== false,
+                rr: rMultiple(t.r),
+                note: f.tradeNotes[t.id] ?? t.notes ?? "",
+                before: t.analysis?.cover ?? t.screenshot,
+                after: f.tradeShots[t.id],
+              })),
+              summary: f.whatWorked,
+              mainGoal: f.nextPlan,
+              secondaryGoals: f.secondaryGoals,
+            })
+          }
+        >
+          <FileDown /> Exporter en PDF
+        </Button>
+      </div>
+
       {footer}
     </form>
   );
+}
+
+const esc = (v: string) => v.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]!);
+const txt = (v: string) => (v.trim() ? esc(v).replace(/\n/g, "<br>") : "/");
+
+/** Rapport hebdo en PDF : page imprimable (Enregistrer au format PDF) dans un cadre caché. */
+function exportWeeklyPdf(r: {
+  heading: string;
+  title: string;
+  range: string;
+  trader: string;
+  kpis: { l: string; v: string; tone?: number }[];
+  wins: number;
+  losses: number;
+  be: number;
+  trades: { n: number; pair: string; pnl: string; positive: boolean; date: string; account: string; followed: boolean; rr: string; note: string; before?: string; after?: string }[];
+  summary: string;
+  mainGoal: string;
+  secondaryGoals: string;
+}) {
+  const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(r.title)}</title><style>
+  @page{size:A4;margin:16mm 14mm}
+  *{box-sizing:border-box}body{font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#111;font-size:12px;line-height:1.5;margin:0}
+  h1{font-size:24px;margin:0 0 2px}.sub{color:#666;margin:0 0 14px}hr{border:0;border-top:1px solid #ddd;margin:14px 0 18px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}.kpi{border:1px solid #e3e3e3;background:#f7f7f8;border-radius:10px;padding:12px 14px}
+  .kpi small{display:block;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:#777}.kpi b{font-size:17px}
+  h2{font-size:14px;margin:20px 0 8px}h3{font-size:12.5px;margin:14px 0 4px}.ind{padding-left:12px}.ind p{margin:2px 0}
+  .g{color:#0a7d4f}.l{color:#c62840}.shots{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.shots img{width:100%;border-radius:6px;border:1px solid #ddd}
+  .shots small{display:block;font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:#888;margin-bottom:3px}
+  .trade{break-inside:avoid;margin-bottom:14px}
+  </style></head><body>
+  <h1>${esc(r.heading)}</h1><p class="sub">${esc(r.range)} · ${esc(r.trader)}</p><hr>
+  <div class="kpis">${r.kpis.map((k) => `<div class="kpi"><small>${esc(k.l)}</small><b class="${k.tone === undefined ? "" : k.tone >= 0 ? "g" : "l"}">${esc(k.v)}</b></div>`).join("")}</div>
+  <h2>1 - Synthèse de la période</h2><div class="ind"><p>Trades gagnants : ${r.wins}</p><p>Trades perdants : ${r.losses}</p>${r.be ? `<p>Break-even : ${r.be}</p>` : ""}</div>
+  <h2>2 - Analyse des trades</h2>${r.trades.length ? "" : '<div class="ind"><p>Aucun trade sur la période.</p></div>'}
+  ${r.trades
+    .map(
+      (t) => `<div class="trade"><h3>Trade ${t.n}</h3><div class="ind">
+      <p>Paire : <b>${esc(t.pair)}</b> &nbsp; <b class="${t.positive ? "g" : "l"}">${esc(t.pnl)}</b> &nbsp; <span style="color:#777">${esc(t.date)}</span></p>
+      <p>Compte : ${esc(t.account)}</p><p>Stratégie respectée : ${t.followed ? "oui" : "non"} &nbsp;·&nbsp; RR : ${esc(t.rr)}</p>
+      <p>Note : ${txt(t.note)}</p>
+      ${t.before || t.after ? `<div class="shots">${t.before ? `<div><small>Avant · entrée</small><img src="${t.before}"></div>` : "<div></div>"}${t.after ? `<div><small>Après · revue</small><img src="${t.after}"></div>` : ""}</div>` : ""}
+      </div></div>`,
+    )
+    .join("")}
+  <h2>3 - Bilan de la période</h2><div class="ind"><p>${txt(r.summary)}</p></div>
+  <h2>4 - Objectifs</h2><div class="ind"><p><b>Objectif principal :</b></p><p>${txt(r.mainGoal)}</p><p style="margin-top:8px"><b>Objectifs secondaires :</b></p><p>${txt(r.secondaryGoals)}</p></div>
+  </body></html>`;
+
+  const frame = document.createElement("iframe");
+  frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+  document.body.appendChild(frame);
+  const doc = frame.contentDocument!;
+  doc.open();
+  doc.write(html);
+  doc.close();
+  const prevTitle = document.title;
+  const go = () => {
+    // Le titre sert de nom de fichier proposé
+    document.title = r.title;
+    frame.contentWindow!.focus();
+    frame.contentWindow!.print();
+    setTimeout(() => {
+      document.title = prevTitle;
+      frame.remove();
+    }, 1000);
+  };
+  // Attendre le chargement des images avant d'imprimer
+  const imgs = Array.from(doc.images);
+  if (!imgs.length) setTimeout(go, 50);
+  else Promise.all(imgs.map((im) => (im.complete ? Promise.resolve() : new Promise((res) => { im.onload = im.onerror = res; })))).then(go);
 }
