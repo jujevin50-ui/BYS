@@ -26,7 +26,7 @@ export function SidebarFileHeader() {
   const { repoLabel, save } = useFileActions();
   return (
     <div className="flex items-center justify-between border-b px-4 pb-3 pt-4">
-      <p className="flex items-center gap-2 text-[17px] font-bold tracking-tight text-white" title={repoLabel}><SjLogo size={26} s="#9B80F5" j="#22BFD0" />BYS</p>
+      <p className="flex items-center gap-2 text-[17px] font-bold tracking-tight text-white" title={repoLabel}><SjLogo size={26} />BYS</p>
       <SaveButton onSave={() => void save()} />
     </div>
   );
