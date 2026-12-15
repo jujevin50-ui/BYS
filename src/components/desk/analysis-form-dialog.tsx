@@ -3,13 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { TraderAvatar, TraderDot } from "@/components/app/trader-avatar";
 import { useUI } from "@/components/app/ui-state";
+import { ConfluencePicker } from "@/components/trades/confluence-picker";
 import { ScreenshotDrop } from "@/components/trades/screenshot-drop";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AnalysisTemplate, emptyAnalysis } from "@/components/trades/trade-analysis-dialog";
-import { ListEditor } from "@/components/ui/list-editor";
 import { Segmented } from "@/components/ui/segmented";
 import { byUsage, Combobox, TIMEFRAMES } from "@/components/ui/combobox";
 import { useTrackRecord } from "@/lib/data/store";
@@ -86,7 +86,6 @@ export function AnalysisFormDialog() {
   }, [analysisForm.open, editing]);
 
   const strategies = data.strategies.filter((s) => s.traderId === f.traderId && s.active);
-  const strategy = strategies.find((s) => s.name === f.strategy);
   const owner = data.traders.find((t) => t.id === f.traderId)!;
 
 
@@ -176,11 +175,11 @@ export function AnalysisFormDialog() {
 
 
             <Field label="Confluences" className="sm:col-span-2">
-              <ListEditor
-                value={f.confluences}
-                onChange={(confluences) => setF({ ...f, confluences })}
-                suggestions={[...owner.confluences.map((c) => c.label), ...(strategy?.checklist ?? [])]}
-                placeholder="+ confluence"
+              {/* Mêmes choix que dans le Trade log (confluences du trader) ; stockées par libellé sur la fiche */}
+              <ConfluencePicker
+                trader={owner}
+                value={owner.confluences.filter((c) => f.confluences.includes(c.label)).map((c) => c.id)}
+                onChange={(ids) => setF({ ...f, confluences: owner.confluences.filter((c) => ids.includes(c.id)).map((c) => c.label) })}
               />
             </Field>
 
