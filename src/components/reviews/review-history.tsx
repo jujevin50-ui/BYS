@@ -59,7 +59,10 @@ export function ReviewHistory({
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] font-medium first-letter:uppercase">{periodLabel(r.period, d)}</span>
                   <span className="block truncate text-[11px] text-muted-foreground">
-                    {PERIOD_NAME[r.period]} · {r.whatWorked || r.nextPlan || "—"}
+                    {PERIOD_NAME[r.period]} ·{" "}
+                    {r.period === "day"
+                      ? [r.discipline ? `Discipline ${r.discipline}/5` : null, r.emotions?.length ? r.emotions.join(", ") : null, r.whatWorked || null].filter(Boolean).join(" · ") || "—"
+                      : r.whatWorked || r.nextPlan || "—"}
                   </span>
                 </span>
                 <Badge variant={pnl > 0 ? "gain" : pnl < 0 ? "loss" : "default"} className="shrink-0">

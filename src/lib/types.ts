@@ -247,6 +247,10 @@ export interface Review {
   /** État mental 1 → 5 */
   mentalState: number;
   nextPlan: string;
+  /** Bilan du jour : score de discipline 1 → 5 */
+  discipline?: number;
+  /** Bilan du jour : émotions ressenties */
+  emotions?: string[];
   createdAt: string;
   updatedAt: string;
 }
