@@ -18,7 +18,7 @@ function useMoney() {
   return (v: number, sign = true) => money(v, data.currency, { sign });
 }
 
-function PnlBars({
+export function PnlBars({
   data,
   xKey,
   xFormat,
