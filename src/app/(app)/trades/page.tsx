@@ -101,7 +101,7 @@ function TradesInner() {
                 tabIndex={0}
                 onClick={() => openTradeSheet(p.id)}
                 onKeyDown={(e) => e.key === "Enter" && openTradeSheet(p.id)}
-                className="group flex items-center gap-3 rounded-xl border border-l-[3px] border-l-orange-500 bg-card p-3.5 shadow-soft transition-all hover:-translate-y-0.5 hover:border-foreground/15 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                className="group flex items-center gap-3 rounded-xl border border-orange-500/40 bg-orange-500/10 p-3.5 shadow-soft transition-all hover:-translate-y-0.5 hover:border-orange-500/70 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
