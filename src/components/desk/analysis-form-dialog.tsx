@@ -193,7 +193,7 @@ export function AnalysisFormDialog() {
 
           </div>
 
-          <AnalysisTemplate value={f.detail} onChange={(detail) => setF({ ...f, detail })} />
+          <AnalysisTemplate preTrade={editing?.status !== "triggered"} value={f.detail} onChange={(detail) => setF({ ...f, detail })} />
 
           <DialogFooter>
             <Button type="button" variant="secondary" onClick={closeAnalysisForm}>

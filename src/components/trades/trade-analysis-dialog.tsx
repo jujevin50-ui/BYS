@@ -206,7 +206,8 @@ function ManagementEditor({ value: a, onChange: setA, noShots }: { value: TradeA
 }
 
 /** Le modèle à 4 blocs (fondamental, technique, entrée, management), réutilisé par les trades et les fiches du Desk. */
-export function AnalysisTemplate({ value: a, onChange: setA, noShots }: { value: TradeAnalysis; onChange: (a: TradeAnalysis) => void; noShots?: boolean }) {
+/** `preTrade` : analyse avant d'entrer (Desk) → capture + HTF/LTF seulement ; Entry/Management/Close reviennent une fois le setup en cours. */
+export function AnalysisTemplate({ value: a, onChange: setA, noShots, preTrade }: { value: TradeAnalysis; onChange: (a: TradeAnalysis) => void; noShots?: boolean; preTrade?: boolean }) {
   const close = a.close ?? { points: [] };
   return (
     <div className="space-y-8">
@@ -220,15 +221,19 @@ export function AnalysisTemplate({ value: a, onChange: setA, noShots }: { value:
         </div>
       </Section>
 
-      <Section title="Entry" tone="blue">
-        <Block noShots={noShots} value={a.entry} onChange={(entry) => setA({ ...a, entry })} />
-      </Section>
+      {!preTrade && (
+        <Section title="Entry" tone="blue">
+          <Block noShots={noShots} value={a.entry} onChange={(entry) => setA({ ...a, entry })} />
+        </Section>
+      )}
 
-      <Section title="Management" tone="violet">
-        <ManagementEditor value={a} onChange={setA} noShots={noShots} />
-      </Section>
+      {!preTrade && (
+        <Section title="Management" tone="violet">
+          <ManagementEditor value={a} onChange={setA} noShots={noShots} />
+        </Section>
+      )}
 
-      {!noShots && <Section title="Close" tone="blue">
+      {!noShots && !preTrade && <Section title="Close" tone="blue">
         <div className="rounded-lg bg-muted/60 p-3">
           <p className="mb-2 text-[12px] font-medium italic underline">Screenshot :</p>
           <ScreenshotDrop value={close.screenshot} onChange={(screenshot) => setA({ ...a, close: { ...close, screenshot } })} />
