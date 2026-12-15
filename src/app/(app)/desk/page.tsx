@@ -111,79 +111,112 @@ function Positions() {
 /* ------------------------------ Analyses ----------------------------- */
 
 function Tile({ a, onOpen }: { a: Analysis; onOpen: () => void }) {
-  const { data } = useTrackRecord();
   const cover = coverOf(a);
   const fb = a.feedback[0];
-  const author = data.traders.find((t) => t.id === a.traderId)!;
   const expired = isExpired(a);
 
   return (
     <button
       onClick={onOpen}
       className={cn(
-        "group flex flex-col overflow-hidden rounded-xl border bg-card text-left transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+        "group grid w-full grid-cols-[minmax(0,2fr)_minmax(0,3fr)] overflow-hidden rounded-xl border bg-card text-left transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
         a.status === "invalidated" && "opacity-60",
       )}
     >
-      <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted">
-        {cover ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={cover} alt="" className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
-        ) : (
-          <div className="flex size-full flex-col items-center justify-center gap-1 bg-gradient-to-br from-muted to-muted/40 text-muted-foreground/60">
-            <ImageOff className="size-5" strokeWidth={1.5} />
-            <span className="text-[11px]">Pas de capture</span>
-          </div>
-        )}
-        <span className="absolute left-2 top-2 flex items-center gap-1.5 rounded-full bg-background/90 py-0.5 pl-0.5 pr-2 text-[11px] font-medium shadow-sm backdrop-blur">
-          <TraderAvatar trader={author} size={16} />
-          {author.name}
-        </span>
+      {/* Infos à gauche */}
+      <div className="flex min-w-0 flex-col gap-2 p-3.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[16px] font-semibold tracking-tight">{a.pair}</span>
+          <span className={cn("rounded-md px-1.5 py-px text-[11px] font-semibold", a.bias === "long" ? "bg-gain/10 text-gain" : "bg-loss/10 text-loss")}>
+            {a.bias === "long" ? "▲ Long" : "▼ Short"}
+          </span>
+          {a.timeframe && <span className="rounded border px-1 text-[10px] font-medium text-muted-foreground">{a.timeframe}</span>}
+        </div>
         {(expired || a.status !== "watching") && (
           <span
             className={cn(
-              "absolute right-2 top-2 rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide shadow-sm",
-              expired ? "bg-amber-500 text-white" : a.status === "triggered" ? "bg-gain text-white" : "bg-background/90 text-muted-foreground",
+              "w-fit rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
+              expired ? "bg-amber-500/15 text-amber-700 dark:text-amber-300" : a.status === "triggered" ? "bg-gain/15 text-gain" : "bg-muted text-muted-foreground",
             )}
           >
             {expired ? "Expirée" : ANALYSIS_STATUS_LABELS[a.status]}
           </span>
         )}
+        {a.strategy && <p className="truncate text-[12px] font-medium">{a.strategy}</p>}
+        <p className="line-clamp-4 text-[12px] leading-snug text-muted-foreground">{a.context || "—"}</p>
+        <div className="mt-auto flex items-center gap-2 border-t pt-2 text-[11px] text-muted-foreground">
+          {fb ? (
+            fb.vote === "up" ? <ThumbsUp className="size-3 text-gain" /> : <ThumbsDown className="size-3 text-loss" />
+          ) : (
+            <MessageSquare className="size-3 opacity-50" />
+          )}
+          <span>il y a {ago(a.createdAt)}</span>
+        </div>
       </div>
-      <div className="flex flex-1 flex-col gap-1 p-3">
-        <div className="flex items-center gap-1.5">
-          <span className="text-[14px] font-semibold tracking-tight">{a.pair}</span>
-          <span className={cn("text-[11px] font-semibold", a.bias === "long" ? "text-gain" : "text-loss")}>
-            {a.bias === "long" ? "▲ Long" : "▼ Short"}
-          </span>
-          {a.timeframe && <span className="rounded border px-1 text-[10px] font-medium text-muted-foreground">{a.timeframe}</span>}
-        </div>
-        <p className="line-clamp-2 min-h-[2.5em] text-[12px] leading-snug text-muted-foreground">{a.context || a.strategy || "—"}</p>
-        <div className="mt-1 flex items-center gap-1.5 border-t pt-2 text-[11px] text-muted-foreground">
-          <TraderAvatar trader={author} size={14} />
-          <span className="truncate">{a.strategy || author.name}</span>
-          <span className="ml-auto flex shrink-0 items-center gap-2">
-            {fb ? (
-              fb.vote === "up" ? <ThumbsUp className="size-3 text-gain" /> : <ThumbsDown className="size-3 text-loss" />
-            ) : (
-              <MessageSquare className="size-3 opacity-50" />
-            )}
-            {ago(a.createdAt)}
-          </span>
-        </div>
+      {/* Capture en grand à droite */}
+      <div className="relative min-h-[170px] overflow-hidden border-l bg-muted">
+        {cover ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={cover} alt="" className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+        ) : (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-gradient-to-br from-muted to-muted/40 text-muted-foreground/60">
+            <ImageOff className="size-5" strokeWidth={1.5} />
+            <span className="text-[11px]">Pas de capture</span>
+          </div>
+        )}
       </div>
     </button>
   );
 }
 
-function Analyses({ onOpen }: { onOpen: (id: string) => void }) {
+/** Colonne d'un trader : bandeau à sa couleur + ses analyses */
+function TraderColumn({ id, filter, onOpen }: { id: TraderId; filter: Filter; onOpen: (id: string) => void }) {
   const { data, trader: me } = useTrackRecord();
   const { openAnalysisForm } = useUI();
-  const [who, setWho] = useState<TraderId>(me);
+  const member = data.traders.find((t) => t.id === id)!;
+  const list = data.analyses
+    .filter((a) => a.traderId === id && (filter === "active" ? isActive(a) : !isActive(a)))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const mine = id === me;
+
+  return (
+    <div className={cn("min-w-0 rounded-2xl border p-3", id === "a" ? "border-traderA/25 bg-traderA/[0.04]" : "border-traderB/25 bg-traderB/[0.04]")}>
+      <div className="mb-3 flex items-center gap-2.5 px-1">
+        <span className={cn("h-7 w-1 rounded-full", id === "a" ? "bg-traderA" : "bg-traderB")} />
+        <TraderAvatar trader={member} size={26} />
+        <div className="min-w-0">
+          <p className="text-[14px] font-semibold leading-tight">
+            {member.name}
+            {mine && <span className="ml-1.5 text-[11px] font-normal text-muted-foreground">(moi)</span>}
+          </p>
+          <p className="text-[11px] text-muted-foreground">
+            {list.length} analyse{list.length > 1 ? "s" : ""} {filter === "active" ? "en surveillance" : "dans l'historique"}
+          </p>
+        </div>
+        {mine && filter === "active" && (
+          <Button size="sm" variant="secondary" className="ml-auto" onClick={() => openAnalysisForm()}>
+            <Plus /> Analyse
+          </Button>
+        )}
+      </div>
+      {list.length ? (
+        <div className="space-y-3">
+          {list.map((a) => (
+            <Tile key={a.id} a={a} onOpen={() => onOpen(a.id)} />
+          ))}
+        </div>
+      ) : (
+        <p className="rounded-xl border border-dashed bg-card/60 py-8 text-center text-[13px] text-muted-foreground">
+          {filter === "active" ? (mine ? "Aucune analyse en surveillance." : `${member.name} n'a pas d'analyse en surveillance.`) : "Rien dans l'historique."}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Analyses({ onOpen }: { onOpen: (id: string) => void }) {
+  const { data, trader: me } = useTrackRecord();
   const [filter, setFilter] = useState<Filter>("active");
-  const member = data.traders.find((t) => t.id === who)!;
-  const of = (id: TraderId) => data.analyses.filter((a) => a.traderId === id && (filter === "active" ? isActive(a) : !isActive(a)));
-  const list = of(who).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const members = [...data.traders].sort((a, b) => Number(b.id === me) - Number(a.id === me));
 
   return (
@@ -200,49 +233,11 @@ function Analyses({ onOpen }: { onOpen: (id: string) => void }) {
           ]}
         />
       </SectionHead>
-
-      {/* Onglets membres */}
-      <div className="mb-3 flex gap-1 border-b">
-        {members.map((m) => {
-          const active = m.id === who;
-          return (
-            <button
-              key={m.id}
-              onClick={() => setWho(m.id)}
-              className={cn(
-                "relative -mb-px flex items-center gap-2 px-3 pb-2 pt-1 text-[13px] font-medium transition-colors",
-                active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <TraderAvatar trader={m} size={18} />
-              {m.id === me ? `${m.name} (moi)` : m.name}
-              <span className="rounded-md bg-muted px-1.5 text-[11px] tabular text-muted-foreground">{of(m.id).length}</span>
-              {active && <span className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-foreground" />}
-            </button>
-          );
-        })}
+      <div className="grid gap-4 xl:grid-cols-2">
+        {members.map((m) => (
+          <TraderColumn key={m.id} id={m.id} filter={filter} onOpen={onOpen} />
+        ))}
       </div>
-
-      {list.length ? (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-3">
-          {list.map((a) => (
-            <Tile key={a.id} a={a} onOpen={() => onOpen(a.id)} />
-          ))}
-        </div>
-      ) : (
-        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed py-8 text-center text-[13px] text-muted-foreground">
-          {filter === "active"
-            ? who === me
-              ? "Aucune analyse en surveillance."
-              : `${member.name} n'a pas d'analyse en surveillance.`
-            : "Rien dans l'historique."}
-          {who === me && filter === "active" && (
-            <Button size="sm" variant="secondary" onClick={() => openAnalysisForm()}>
-              <Plus /> Nouvelle analyse
-            </Button>
-          )}
-        </div>
-      )}
     </section>
   );
 }
