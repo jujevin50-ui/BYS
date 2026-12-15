@@ -251,6 +251,12 @@ export interface Review {
   discipline?: number;
   /** Bilan du jour : émotions ressenties */
   emotions?: string[];
+  /** Revue hebdo : note de revue par trade (id du trade → note) */
+  tradeNotes?: Record<string, string>;
+  /** Revue hebdo : capture « après » par trade (id du trade → image) */
+  tradeShots?: Record<string, string>;
+  /** Revue hebdo : objectifs secondaires */
+  secondaryGoals?: string;
   createdAt: string;
   updatedAt: string;
 }
