@@ -86,6 +86,7 @@ export function AnalysisFormDialog() {
   }, [analysisForm.open, editing]);
 
   const strategies = data.strategies.filter((s) => s.traderId === f.traderId && s.active);
+  const strategy = strategies.find((s) => s.name === f.strategy);
   const owner = data.traders.find((t) => t.id === f.traderId)!;
 
 
