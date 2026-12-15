@@ -60,7 +60,7 @@ export function TradeSheet() {
 
             <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
               <SheetBody className="lg:border-r">
-              <dl className="grid grid-cols-3 gap-x-4 gap-y-3 rounded-lg border bg-card p-3.5">
+              <dl className="dark grid grid-cols-3 gap-x-4 gap-y-3 rounded-lg bg-[hsl(225_10%_18%)] p-4 text-foreground">
                 <Detail label="Entrée">{fdate(trade.date, "d MMM · HH:mm")}</Detail>
                 <Detail label="Sortie le">{trade.exitDate ? fdate(trade.exitDate, "d MMM · HH:mm") : "—"}</Detail>
                 <Detail label="Risque">{trade.riskPercent != null ? `${String(trade.riskPercent).replace(".", ",")} %` : "—"}</Detail>
