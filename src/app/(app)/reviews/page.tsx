@@ -73,6 +73,22 @@ function Reviews() {
       (groups.get(k) ?? groups.set(k, []).get(k)!).push(t);
     }
     for (const r of reviews) if (!groups.has(r.periodKey)) groups.set(r.periodKey, []);
+    // Bilan quotidien obligatoire du lundi au vendredi : chaque jour ouvré apparaît, même sans trade
+    if (period === "day") {
+      const keys = [...groups.keys()].sort();
+      const today = new Date();
+      today.setHours(12, 0, 0, 0);
+      const start = keys.length ? new Date(`${keys[0]}T12:00:00`) : new Date(today);
+      const limit = new Date(today);
+      limit.setFullYear(limit.getFullYear() - 1);
+      const d = new Date(Math.max(start.getTime(), limit.getTime()));
+      for (; d <= today; d.setDate(d.getDate() + 1)) {
+        const wd = d.getDay();
+        if (wd === 0 || wd === 6) continue;
+        const k = periodKey("day", d);
+        if (!groups.has(k)) groups.set(k, []);
+      }
+    }
     return [...groups.entries()]
       .map(([key, trades]) => ({
         key,
@@ -209,7 +225,14 @@ function Reviews() {
 }
 
 function ReviewCell({ review, period }: { review?: Review; period: ReviewPeriod }) {
-  if (!review) return <span className="text-[12px] text-muted-foreground/70">À faire</span>;
+  if (!review)
+    return period === "day" ? (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-2 py-0.5 text-[11.5px] font-medium text-amber-700 dark:text-amber-300">
+        <span className="size-1.5 rounded-full bg-amber-500" />À faire
+      </span>
+    ) : (
+      <span className="text-[12px] text-muted-foreground/70">À faire</span>
+    );
   if (period === "day")
     return (
       <span className="flex min-w-0 items-center gap-1.5">
