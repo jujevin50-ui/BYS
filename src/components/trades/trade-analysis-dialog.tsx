@@ -15,11 +15,11 @@ export function pairCurrencies(pair: string) {
   return p.length >= 6 ? [p.slice(0, 3), p.slice(3, 6)] : [p];
 }
 
-const block = (): AnalysisBlock => ({ points: ["", "", ""] });
+const block = (): AnalysisBlock => ({ points: [""] });
 
 export function emptyAnalysis(pair: string): TradeAnalysis {
   return {
-    fundamental: Object.fromEntries(pairCurrencies(pair).map((c) => [c, ["", "", ""]])),
+    fundamental: Object.fromEntries(pairCurrencies(pair).map((c) => [c, [""]])),
     htf: block(),
     ltf: block(),
     entry: block(),
@@ -54,23 +54,32 @@ function Label({ children }: { children: React.ReactNode }) {
   return <p className="text-[13px] font-semibold italic">{children} :</p>;
 }
 
-/** Liste de points « → ». Entrée ajoute un point. */
+/** Liste de points « → » : un champ par défaut, « + » ou Entrée en ajoute. Les champs vides en fin de liste sont masqués. */
 function Points({ value, onChange, placeholder }: { value: string[]; onChange: (v: string[]) => void; placeholder?: string }) {
+  const [min, setMin] = useState(1);
+  const lastFilled = value.reduce((acc, x, i) => (x.trim() ? i : acc), -1);
+  const n = Math.min(value.length, Math.max(lastFilled + 1, min, 1));
+  const shown = value.slice(0, n);
   const set = (i: number, v: string) => onChange(value.map((x, j) => (j === i ? v : x)));
+  const add = () => {
+    if (n >= value.length) onChange([...value, ""]);
+    setMin(n + 1);
+  };
   return (
     <ul className="space-y-1">
-      {value.map((p, i) => (
+      {shown.map((p, i) => (
         <li key={i} className="group flex items-center gap-2">
           <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" strokeWidth={2} />
           <input
             value={p}
-            placeholder={i === 0 ? placeholder : undefined}
+            placeholder={placeholder ?? "Écrire…"}
             onChange={(e) => set(i, e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
                 const next = [...value.slice(0, i + 1), "", ...value.slice(i + 1)];
                 onChange(next);
+                setMin(n + 1);
                 requestAnimationFrame(() => {
                   const inputs = (e.target as HTMLElement).closest("ul")?.querySelectorAll("input");
                   (inputs?.[i + 1] as HTMLInputElement | undefined)?.focus();
@@ -79,20 +88,21 @@ function Points({ value, onChange, placeholder }: { value: string[]; onChange: (
               if (e.key === "Backspace" && !p && value.length > 1) {
                 e.preventDefault();
                 onChange(value.filter((_, j) => j !== i));
+                setMin(Math.max(1, n - 1));
               }
             }}
-            className="h-7 min-w-0 flex-1 rounded-md bg-transparent px-1.5 text-[13px] outline-none hover:bg-accent/50 focus:bg-card focus:ring-1 focus:ring-ring/40"
+            className="h-8 min-w-0 flex-1 rounded-md border border-input bg-card px-2.5 text-[13px] outline-none transition-colors placeholder:text-muted-foreground/50 hover:border-foreground/20 focus:border-ring focus:ring-2 focus:ring-ring/20"
           />
-          {value.length > 1 && (
-            <button type="button" aria-label="Retirer" onClick={() => onChange(value.filter((_, j) => j !== i))} className="rounded p-0.5 text-muted-foreground opacity-0 hover:text-foreground group-hover:opacity-100">
+          {n > 1 && (
+            <button type="button" aria-label="Retirer" onClick={() => { onChange(value.filter((_, j) => j !== i)); setMin(Math.max(1, n - 1)); }} className="rounded p-0.5 text-muted-foreground opacity-0 hover:text-foreground group-hover:opacity-100">
               <X className="size-3" />
             </button>
           )}
         </li>
       ))}
       <li>
-        <button type="button" onClick={() => onChange([...value, ""])} className="ml-5 inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground">
-          <Plus className="size-3" /> point
+        <button type="button" onClick={add} className="ml-5 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground">
+          <Plus className="size-3" /> Ajouter un point
         </button>
       </li>
     </ul>
@@ -309,7 +319,7 @@ export function TradeAnalysisDialog({ trade, open, onOpenChange }: { trade: Trad
     if (!open) return;
     const base = trade.analysis ?? emptyAnalysis(trade.pair);
     // ajoute les devises de la paire si elles manquent
-    for (const c of pairCurrencies(trade.pair)) if (!base.fundamental[c]) base.fundamental = { ...base.fundamental, [c]: ["", "", ""] };
+    for (const c of pairCurrencies(trade.pair)) if (!base.fundamental[c]) base.fundamental = { ...base.fundamental, [c]: [""] };
     setA(base);
   }, [open, trade.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
