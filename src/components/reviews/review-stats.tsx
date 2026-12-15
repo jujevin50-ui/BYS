@@ -45,7 +45,7 @@ export function ReviewStats({ trades }: { trades: Trade[] }) {
   const color = m.netPnl >= 0 ? GAIN : LOSS;
 
   return (
-    <Panel title="Stats automatiques" subtitle="Calculées à partir des trades de la période">
+    <Panel title="Stats automatiques">
       {m.count === 0 ? (
         <EmptyState compact title="Aucun trade sur cette période" description="Tu peux quand même remplir ton bilan." />
       ) : (

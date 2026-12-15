@@ -39,7 +39,7 @@ function CalendarInner() {
 
   return (
     <>
-      <PageHeader title="Calendrier" subtitle="P&L quotidien — l'intensité de la couleur suit le montant" period={false} accountMenu />
+      <PageHeader title="Calendrier" period={false} accountMenu />
 
       <Card className="p-4 sm:p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

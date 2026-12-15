@@ -146,7 +146,6 @@ export function PageHeader({
     <div className="flex flex-wrap items-end justify-between gap-3 pb-5">
       <div className="min-w-0">
         <h1 className="truncate text-[22px] font-semibold tracking-tight">{title}</h1>
-        {subtitle && <p className="mt-0.5 text-[13px] text-muted-foreground">{subtitle}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {actions}

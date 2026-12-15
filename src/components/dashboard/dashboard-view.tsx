@@ -23,7 +23,7 @@ export function DashboardView({ scope }: { scope?: TraderFilter }) {
 
   if (all.length === 0) {
     return (
-      <Panel title="Bienvenue 👋" subtitle="Ton track record est prêt.">
+      <Panel title="Bienvenue 👋">
         <EmptyState
           title="Ajoute ton premier trade"
           description="Le dashboard, l'equity curve et les stats se rempliront automatiquement."
@@ -51,7 +51,7 @@ export function DashboardView({ scope }: { scope?: TraderFilter }) {
 
       <Panel
         title="Derniers trades"
-        subtitle="Clique sur une ligne pour le détail"
+       
         contentClassName="px-0 pb-1"
         actions={
           <Button variant="ghost" size="sm" onClick={() => router.push("/trades")}>

@@ -121,7 +121,7 @@ function Reviews() {
 
   return (
     <>
-      <PageHeader title="Bilans" subtitle="Tes journées, semaines et mois en un coup d'œil" period={false} />
+      <PageHeader title="Bilans" period={false} />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <Segmented
@@ -141,7 +141,7 @@ function Reviews() {
 
       {/* Stats des périodes */}
       <div className="mb-4 grid gap-4 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
-        <Panel title={`P&L par ${COL[period].toLowerCase()}`} subtitle={period === "day" ? "30 derniers jours tradés" : "12 dernières périodes"}>
+        <Panel title={`P&L par ${COL[period].toLowerCase()}`}>
           {chart.length ? (
             <PnlBars data={chart} xKey="label" />
           ) : (

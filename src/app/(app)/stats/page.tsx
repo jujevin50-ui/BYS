@@ -82,7 +82,7 @@ export default function StatsPage() {
       <div className="space-y-4">
         <Panel
           title="Indicateurs détaillés"
-          subtitle="Sur la période sélectionnée" contentClassName="px-0 pb-1">
+          contentClassName="px-0 pb-1">
           <div className="overflow-x-auto scrollbar-thin">
             <table className="w-full text-[13px]">
               <thead>
@@ -114,7 +114,7 @@ export default function StatsPage() {
         </Panel>
 
         <div className="grid gap-4 lg:grid-cols-2">
-          <Panel title="Distribution des R" subtitle="Nombre de trades par tranche de résultat">
+          <Panel title="Distribution des R">
             <ResponsiveContainer width="100%" height={220}>
               <BarChart data={dist} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
                 <XAxis dataKey="key" {...axisProps} />
@@ -175,7 +175,7 @@ export default function StatsPage() {
           </Panel>
         </div>
 
-        <Panel title="Qualité d'exécution" subtitle="Résultats selon la note d'exécution attribuée" contentClassName="px-0 pb-1">
+        <Panel title="Qualité d'exécution" contentClassName="px-0 pb-1">
           {ratings.length ? (
             <BreakdownTable rows={ratings} keyLabel="Note" />
           ) : (

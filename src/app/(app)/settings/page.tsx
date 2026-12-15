@@ -74,7 +74,7 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Paramètres" subtitle="Réglages du track record et de chaque trader" period={false} />
+      <PageHeader title="Paramètres" period={false} />
 
       <div className="mx-auto max-w-2xl space-y-8">
         <SettingsGroup title="Général">

@@ -91,7 +91,7 @@ export function DailyPnlCard({ trades }: { trades: Trade[] }) {
     [trades],
   );
   return (
-    <Panel title="P&L journalier" subtitle="30 derniers jours tradés">
+    <Panel title="P&L journalier">
       {data.length ? (
         <PnlBars data={data as never} xKey="day" xFormat={(d) => fdate(d, "d/MM")} titleFormat={(d) => fdate(d, "EEEE d MMMM")} />
       ) : (
@@ -104,7 +104,7 @@ export function DailyPnlCard({ trades }: { trades: Trade[] }) {
 export function PairPnlCard({ trades }: { trades: Trade[] }) {
   const data = useMemo(() => pnlBy(trades, (t) => t.pair).slice(0, 8), [trades]);
   return (
-    <Panel title="P&L par paire" subtitle="Top 8">
+    <Panel title="P&L par paire">
       {data.length ? <PnlBars data={data} xKey="key" layout="vertical" /> : <Empty />}
     </Panel>
   );

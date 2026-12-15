@@ -35,7 +35,7 @@ export function DailyReviews({ days = 10 }: { days?: number }) {
   return (
     <Panel
       title="Bilans journaliers"
-      subtitle="Chaque membre a-t-il respecté son plan ?"
+     
       actions={
         <Button asChild variant="secondary" size="sm">
           <Link href={`/reviews?period=day&date=${format(new Date(), "yyyy-MM-dd")}`}>
