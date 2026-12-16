@@ -106,12 +106,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const repoRef = useRef(repo);
   repoRef.current = repo;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /* Historique pour Ctrl+Z / Ctrl+Maj+Z */
+  const past = useRef<TrackRecord[]>([]);
+  const future = useRef<TrackRecord[]>([]);
 
   const attach = useCallback((r: TrackRecordRepository, d: TrackRecord) => {
     try {
       sessionStorage.removeItem(CLOSED_KEY);
     } catch {}
     setRepo(r);
+    past.current = [];
+    future.current = [];
     setData(d);
     setSaveState(r.canAutoSave ? "saved" : r.kind === "memory" ? "idle" : "dirty");
     setLastSavedAt(r.canAutoSave ? new Date() : null);
@@ -169,10 +174,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     await writeNow(false);
   }, [saveAs, writeNow]);
 
-  /* Applique une mutation puis planifie l'autosave. */
-  const mutate = useCallback(
-    (fn: (d: TrackRecord) => TrackRecord) => {
-      setData((d) => (d ? fn(d) : d));
+  /* Remplace les données puis planifie l'autosave. */
+  const commit = useCallback(
+    (next: TrackRecord) => {
+      dataRef.current = next;
+      setData(next);
       setSaveState("dirty");
       if (repoRef.current?.canAutoSave) {
         if (timer.current) clearTimeout(timer.current);
@@ -181,6 +187,59 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     [writeNow],
   );
+
+  /* Applique une mutation (annulable avec Ctrl+Z). */
+  const mutate = useCallback(
+    (fn: (d: TrackRecord) => TrackRecord) => {
+      const d = dataRef.current;
+      if (!d) return;
+      const next = fn(d);
+      if (next === d) return;
+      past.current.push(d);
+      if (past.current.length > 100) past.current.shift();
+      future.current = [];
+      commit(next);
+    },
+    [commit],
+  );
+
+  const undo = useCallback(() => {
+    const prev = past.current.pop();
+    const d = dataRef.current;
+    if (!prev || !d) return toast("Rien à annuler");
+    future.current.push(d);
+    commit(prev);
+    toast("Action annulée", { action: { label: "Rétablir", onClick: () => redoRef.current() } });
+  }, [commit]);
+  const redo = useCallback(() => {
+    const next = future.current.pop();
+    const d = dataRef.current;
+    if (!next || !d) return toast("Rien à rétablir");
+    past.current.push(d);
+    commit(next);
+    toast("Action rétablie");
+  }, [commit]);
+  const redoRef = useRef(redo);
+  const undoRef = useRef(undo);
+  undoRef.current = undo;
+  redoRef.current = redo;
+
+  /* Raccourcis : Ctrl/⌘+Z annule, Ctrl/⌘+Maj+Z ou Ctrl+Y rétablit (hors champs de saisie : annulation native du texte) */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k !== "z" && k !== "y") return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      if (!dataRef.current) return;
+      e.preventDefault();
+      if (k === "y" || e.shiftKey) redo();
+      else undo();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undo, redo]);
 
   /* Avertit avant de quitter si des modifications ne sont pas sur le disque. */
   useEffect(() => {
@@ -297,7 +356,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       updateTrade: (id, patch) => mutate((d) => M.updateTrade(d, id, patch)),
       deleteTrade: (id) => {
         mutate((d) => M.deleteTrade(d, id));
-        toast("Trade supprimé");
+        toast("Trade supprimé", { action: { label: "Annuler", onClick: () => undoRef.current() } });
       },
       upsertReview: (r) => {
         mutate((d) => M.upsertReview(d, r).data);
@@ -311,7 +370,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       deleteStrategy: (id) => {
         mutate((d) => M.deleteStrategy(d, id));
-        toast("Stratégie supprimée");
+        toast("Stratégie supprimée", { action: { label: "Annuler", onClick: () => undoRef.current() } });
       },
       updateSettings: (patch) => mutate((d) => M.updateSettings(d, patch)),
       openPosition: (p) => {
@@ -325,7 +384,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       deletePosition: (id) => {
         mutate((d) => M.deletePosition(d, id));
-        toast("Position supprimée");
+        toast("Position supprimée", { action: { label: "Annuler", onClick: () => undoRef.current() } });
       },
       upsertAnalysis: (a, id) => {
         mutate((d) => M.upsertAnalysis(d, a, id));
@@ -336,7 +395,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         mutate((d) => M.setAnalysisFeedback(d, id, vote ? { traderId, vote, note } : { traderId, remove: true })),
       deleteAnalysis: (id) => {
         mutate((d) => M.deleteAnalysis(d, id));
-        toast("Analyse supprimée");
+        toast("Analyse supprimée", { action: { label: "Annuler", onClick: () => undoRef.current() } });
       },
       period,
       setPeriod,
