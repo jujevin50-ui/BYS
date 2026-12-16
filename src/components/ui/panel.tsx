@@ -1,5 +1,6 @@
 "use client";
 
+import { HoldMenuItem } from "./hold-button";
 import { MoreHorizontal } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./dropdown-menu";
@@ -8,6 +9,8 @@ import { cn } from "@/lib/utils";
 export interface PanelMenuItem {
   label: string;
   onSelect: () => void;
+  /** Action destructive : à maintenir */
+  hold?: boolean;
 }
 
 /** Carte standard : titre, sous-titre, actions et menu « ··· ». */
@@ -46,11 +49,17 @@ export function Panel({
                 <MoreHorizontal className="size-4" strokeWidth={1.75} />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                {menu.map((m) => (
-                  <DropdownMenuItem key={m.label} onSelect={m.onSelect}>
-                    {m.label}
-                  </DropdownMenuItem>
-                ))}
+                {menu.map((m) =>
+                  m.hold ? (
+                    <HoldMenuItem key={m.label} onConfirm={m.onSelect}>
+                      {m.label}
+                    </HoldMenuItem>
+                  ) : (
+                    <DropdownMenuItem key={m.label} onSelect={m.onSelect}>
+                      {m.label}
+                    </DropdownMenuItem>
+                  ),
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           )}

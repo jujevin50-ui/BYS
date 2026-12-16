@@ -51,9 +51,8 @@ export function StrategyCard({
         },
         {
           label: "Supprimer",
-          onSelect: () => {
-            if (confirm(`Supprimer « ${strategy.name} » ? Les trades gardent leur libellé.`)) deleteStrategy(id);
-          },
+          hold: true,
+          onSelect: () => deleteStrategy(id),
         },
       ]}
     >

@@ -1,5 +1,6 @@
 "use client";
 
+import { HoldMenuItem } from "@/components/ui/hold-button";
 import { formatDistanceToNowStrict, isBefore, parseISO, startOfDay } from "date-fns";
 import { fr } from "date-fns/locale";
 import { MoreHorizontal, Play, ThumbsDown, ThumbsUp } from "lucide-react";
@@ -101,9 +102,7 @@ function Inner({ a, onClose }: { a: Analysis; onClose: () => void }) {
                   {a.status === "watching" && <DropdownMenuItem onSelect={() => setAnalysisStatus(a.id, "invalidated")}>Marquer invalidée</DropdownMenuItem>}
                   {a.status === "invalidated" && <DropdownMenuItem onSelect={() => setAnalysisStatus(a.id, "watching")}>Remettre en surveillance</DropdownMenuItem>}
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem destructive onSelect={() => { if (confirm("Supprimer cette analyse ?")) { deleteAnalysis(a.id); onClose(); } }}>
-                    Supprimer
-                  </DropdownMenuItem>
+                  <HoldMenuItem onConfirm={() => { deleteAnalysis(a.id); onClose(); }} />
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>

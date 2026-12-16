@@ -1,5 +1,6 @@
 "use client";
 
+import { HoldButton } from "@/components/ui/hold-button";
 import { Download, FileText, Paperclip, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -54,7 +55,6 @@ export default function StrategiesPage() {
   };
 
   const remove = (d: StrategyDoc) => {
-    if (!confirm(`Supprimer ${d.name} ?`)) return;
     updateTrader(trader.id, { strategyDocs: docs.filter((x) => x.id !== d.id) });
     if (selected?.id === d.id) setSelectedId(null);
   };
@@ -144,9 +144,9 @@ export default function StrategiesPage() {
                     <Download /> Télécharger
                   </a>
                 </Button>
-                <Button variant="ghost" size="icon-sm" aria-label={`Supprimer ${selected.name}`} onClick={() => remove(selected)}>
+                <HoldButton variant="ghost" size="icon-sm" aria-label={`Supprimer ${selected.name}`} onConfirm={() => remove(selected)}>
                   <Trash2 />
-                </Button>
+                </HoldButton>
               </div>
               <div className="min-h-0 flex-1">
                 <DocPreview key={selected.id} doc={selected} />

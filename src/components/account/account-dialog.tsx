@@ -1,5 +1,6 @@
 "use client";
 
+import { HoldButton } from "@/components/ui/hold-button";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -87,18 +88,16 @@ export function AccountDialog({ trader, accountId = MAIN, open, onOpenChange }: 
           </div>
           <DialogFooter>
             {accountId !== MAIN && accountId !== "new" && (
-              <Button
-                type="button"
+              <HoldButton
                 variant="ghost"
                 className="mr-auto text-loss hover:bg-loss/10 hover:text-loss"
-                onClick={() => {
-                  if (!confirm("Supprimer ce compte ? Ses trades passeront sur le compte principal.")) return;
+                onConfirm={() => {
                   updateTrader(trader.id, { otherAccounts: (trader.otherAccounts ?? []).filter((o) => o.id !== accountId) });
                   onOpenChange(false);
                 }}
               >
                 Supprimer
-              </Button>
+              </HoldButton>
             )}
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
               Annuler

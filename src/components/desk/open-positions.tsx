@@ -1,5 +1,6 @@
 "use client";
 
+import { HoldMenuItem } from "@/components/ui/hold-button";
 import { formatDistanceToNowStrict, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import { MoreHorizontal, Plus } from "lucide-react";
@@ -149,9 +150,7 @@ export function OpenPositions({ compact = false, scope, title, bare = false }: {
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onSelect={() => openEditPosition(p)}>Modifier</DropdownMenuItem>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem destructive onSelect={() => confirm("Supprimer cette position sans l'enregistrer ?") && deletePosition(p.id)}>
-                            Supprimer
-                          </DropdownMenuItem>
+                          <HoldMenuItem onConfirm={() => deletePosition(p.id)} />
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>

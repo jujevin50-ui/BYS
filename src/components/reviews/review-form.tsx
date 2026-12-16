@@ -1,5 +1,6 @@
 "use client";
 
+import { HoldButton } from "@/components/ui/hold-button";
 import { FileDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -105,14 +106,9 @@ export function ReviewForm({
   const footer = (
     <div className="flex justify-between gap-2 pt-1">
       {existing ? (
-        <Button
-          type="button"
-          variant="ghost"
-          className="text-loss hover:bg-loss/10 hover:text-loss"
-          onClick={() => confirm("Supprimer ce bilan ?") && deleteReview(existing.id)}
-        >
+        <HoldButton variant="ghost" className="text-loss hover:bg-loss/10 hover:text-loss" onConfirm={() => deleteReview(existing.id)}>
           Supprimer
-        </Button>
+        </HoldButton>
       ) : (
         <span />
       )}

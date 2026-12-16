@@ -1,5 +1,6 @@
 "use client";
 
+import { HoldButton } from "@/components/ui/hold-button";
 import { format } from "date-fns";
 import { Fragment, useEffect, useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
@@ -458,20 +459,17 @@ export function TradeFormDialog() {
 
           <DialogFooter className="border-t pt-4">
             {editing && (
-              <Button
-                type="button"
+              <HoldButton
                 variant="ghost"
                 className="mr-auto text-loss hover:bg-loss/10 hover:text-loss"
-                onClick={() => {
-                  if (confirm("Supprimer ce trade ?")) {
-                    deleteTrade(editing.id);
-                    closeTradeForm();
-                    closeTradeSheet();
-                  }
+                onConfirm={() => {
+                  deleteTrade(editing.id);
+                  closeTradeForm();
+                  closeTradeSheet();
                 }}
               >
                 <Trash2 /> Supprimer
-              </Button>
+              </HoldButton>
             )}
             <Button type="button" variant="secondary" onClick={closeTradeForm}>
               Annuler

@@ -1,5 +1,6 @@
 "use client";
 
+import { HoldButton } from "@/components/ui/hold-button";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -37,9 +38,9 @@ function Row({ c, onChange, onDelete }: { c: Confluence; onChange: (c: Confluenc
         className="h-7 min-w-0 flex-1 rounded-md bg-transparent px-1.5 text-[13px] outline-none hover:bg-accent/60 focus:bg-card focus:ring-1 focus:ring-ring/40"
       />
       <Points value={c.points} onChange={(points) => onChange({ ...c, points })} />
-      <button type="button" aria-label={`Supprimer ${c.label}`} onClick={onDelete} className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-loss">
+      <HoldButton variant="ghost" size="icon-sm" aria-label={`Supprimer ${c.label}`} onConfirm={onDelete} className="text-muted-foreground hover:text-loss">
         <Trash2 className="size-3.5" strokeWidth={1.75} />
-      </button>
+      </HoldButton>
     </li>
   );
 }
