@@ -11,7 +11,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { useTrackRecord } from "@/lib/data/store";
 import { fdate, money } from "@/lib/format";
 import { TRADER_VAR } from "@/lib/hooks";
-import { equitySeries, filterTrader } from "@/lib/stats";
+import { equityByTrade, filterTrader } from "@/lib/stats";
 import type { TraderFilter, TraderId } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -26,10 +26,10 @@ export function EquityCurve({ scope, className }: { scope: TraderFilter; classNa
     const now = new Date();
     const from = win === "1w" ? subDays(now, 7) : win === "1m" ? subMonths(now, 1) : win === "3m" ? subMonths(now, 3) : null;
     const scoped = filterTrader(data.trades, scope).filter((t) => !from || parseISO(t.date) >= from);
-    // Drawdown « underwater » : écart au plus haut atteint (≤ 0)
+    // Une valeur par trade (pas par date). Drawdown « underwater » : écart au plus haut atteint (≤ 0)
     const key = scope === "all" ? "total" : scope;
     let peak = 0;
-    return equitySeries(scoped).map((p) => {
+    return equityByTrade(scoped).map((p) => {
       const v = p[key];
       peak = Math.max(peak, v);
       return { ...p, dd: Math.round((v - peak) * 100) / 100 };
@@ -100,7 +100,7 @@ export function EquityCurve({ scope, className }: { scope: TraderFilter; classNa
       menu={[{ label: "Voir le trade log", onSelect: () => router.push("/trades") }]}
     >
       {series.length < 2 ? (
-        <EmptyState compact title="Pas assez de données" description="La courbe apparaît dès 2 jours de trading." />
+        <EmptyState compact title="Pas assez de données" description="La courbe apparaît dès le premier trade." />
       ) : (
         <div className="flex h-full flex-col gap-1">
           <div className="chart-fx h-[260px] min-h-[260px] flex-1">
@@ -115,7 +115,7 @@ export function EquityCurve({ scope, className }: { scope: TraderFilter; classNa
                   ))}
                 </defs>
                 <CartesianGrid vertical={false} />
-                <XAxis dataKey="day" hide />
+                <XAxis dataKey="n" hide />
                 <YAxis
                   {...axisProps}
                   width={56}
@@ -130,8 +130,21 @@ export function EquityCurve({ scope, className }: { scope: TraderFilter; classNa
                   content={({ active, payload, label }) =>
                     active && payload?.length ? (
                       <ChartTooltipBox
-                        title={fdate(String(label), "EEEE d MMMM")}
+                        title={
+                          Number(label) === 0
+                            ? "Départ"
+                            : `Trade #${label} · ${payload[0].payload.pair} · ${fdate(String(payload[0].payload.day), "d MMM")}`
+                        }
                         rows={[
+                          ...(Number(label) === 0
+                            ? []
+                            : [
+                                {
+                                  label: "Ce trade",
+                                  value: money(Number(payload[0].payload.pnl), data.currency, { sign: true }),
+                                  valueClass: payload[0].payload.pnl >= 0 ? "text-gain" : "text-loss",
+                                },
+                              ]),
                           ...visible.map((id) => {
                             const v = Number(payload[0].payload[id]);
                             return {
@@ -168,7 +181,7 @@ export function EquityCurve({ scope, className }: { scope: TraderFilter; classNa
                 ))}
                 {last &&
                   visible.map((id) => (
-                    <ReferenceDot key={id} x={last.day} y={last[id]} r={4} fill={COLOR[id]} stroke="hsl(var(--card))" strokeWidth={2} />
+                    <ReferenceDot key={id} x={last.n} y={last[id]} r={4} fill={COLOR[id]} stroke="hsl(var(--card))" strokeWidth={2} />
                   ))}
               </AreaChart>
             </ResponsiveContainer>
@@ -186,7 +199,7 @@ export function EquityCurve({ scope, className }: { scope: TraderFilter; classNa
                     <stop offset="100%" stopColor={DD} stopOpacity={0.3} />
                   </linearGradient>
                 </defs>
-                <XAxis dataKey="day" {...axisProps} minTickGap={40} tickFormatter={(d: string) => fdate(d, "d MMM")} />
+                <XAxis dataKey="n" {...axisProps} minTickGap={28} tickFormatter={(n: number) => (n === 0 ? "" : `#${n}`)} />
                 <YAxis
                   {...axisProps}
                   width={56}

@@ -142,6 +142,22 @@ export function equitySeries(trades: Trade[]) {
   });
 }
 
+/** Courbe d'equity cumulée trade par trade (x = numéro du trade), avec un point de départ à 0. */
+export function equityByTrade(trades: Trade[]) {
+  const sorted = sortAsc(trades);
+  let a = 0,
+    b = 0;
+  const start = { n: 0, day: sorted[0]?.date ?? "", pair: "", pnl: 0, traderId: undefined as TraderId | undefined, a: 0, b: 0, total: 0 };
+  return [
+    start,
+    ...sorted.map((t, i) => {
+      if (t.traderId === "a") a += t.pnl;
+      else b += t.pnl;
+      return { n: i + 1, day: t.date, pair: t.pair, pnl: t.pnl, traderId: t.traderId as TraderId | undefined, a: round(a), b: round(b), total: round(a + b) };
+    }),
+  ];
+}
+
 /** Série cumulée simple (pour sparklines). */
 export function cumulative(trades: Trade[], pick: (t: Trade) => number = (t) => t.pnl) {
   let acc = 0;
