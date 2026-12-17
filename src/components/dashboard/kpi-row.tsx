@@ -40,6 +40,11 @@ function sparks(trades: Trade[]) {
     r.push({ v: tr / (i + 1) });
     dd.push({ v: -(peak - eq) });
   });
+  // Les moyennes glissantes sont instables sur les premiers trades : on les écarte
+  const warm = Math.min(10, Math.floor(sorted.length / 5));
+  wr.splice(0, warm);
+  pf.splice(0, warm);
+  r.splice(0, warm);
   const counts = [...byDay(trades).values()].sort((a, b) => a.day.localeCompare(b.day)).map((d) => ({ v: d.count }));
   return { pnl, wr, pf, r, dd, counts };
 }
@@ -59,6 +64,7 @@ export function KpiRow({ trades, prevTrades }: { trades: Trade[]; prevTrades: Tr
         change={delta(m.netPnl, p?.netPnl)}
         spark={s.pnl}
         sparkColor={m.netPnl >= 0 ? GAIN : LOSS}
+        featured
       />
       <KpiCard
         label="Winrate"
@@ -92,6 +98,7 @@ export function KpiRow({ trades, prevTrades }: { trades: Trade[]; prevTrades: Tr
         invert
         spark={s.dd}
         sparkColor={LOSS}
+        sparkVariant="underwater"
         hint="Plus forte baisse depuis un sommet d'equity"
       />
       <KpiCard
@@ -100,6 +107,7 @@ export function KpiRow({ trades, prevTrades }: { trades: Trade[]; prevTrades: Tr
         change={delta(m.count, p?.count)}
         spark={s.counts}
         sparkColor="hsl(var(--chart-neutral))"
+        sparkVariant="bars"
       />
     </div>
   );
