@@ -112,16 +112,23 @@ export interface DayBucket {
   pnl: number;
   count: number;
   wins: number;
+  /** Somme des R de la journée */
+  r: number;
   a: number;
   b: number;
 }
+
+/** Journée « breakeven » : résultat total entre 0 et +0,3R (les journées négatives restent rouges) */
+export const BE_R = 0.3;
+export const isBeDay = (b: Pick<DayBucket, "count" | "r"> | undefined) => !!b && b.count > 0 && b.r >= 0 && b.r < BE_R;
 
 export function byDay(trades: Trade[]): Map<string, DayBucket> {
   const map = new Map<string, DayBucket>();
   for (const t of trades) {
     const k = localDayKey(t.date);
-    const b = map.get(k) ?? { day: k, pnl: 0, count: 0, wins: 0, a: 0, b: 0 };
+    const b = map.get(k) ?? { day: k, pnl: 0, count: 0, wins: 0, r: 0, a: 0, b: 0 };
     b.pnl += t.pnl;
+    b.r += t.r;
     b.count++;
     if (t.pnl > 0) b.wins++;
     b[t.traderId] += t.pnl;

@@ -5,7 +5,7 @@ import { fr } from "date-fns/locale";
 import { useMemo } from "react";
 import { money } from "@/lib/format";
 import type { DayBucket } from "@/lib/stats";
-import { WEEKDAYS } from "@/lib/stats";
+import { WEEKDAYS, isBeDay } from "@/lib/stats";
 import { cn } from "@/lib/utils";
 
 const WEEK = { weekStartsOn: 1 as const };
@@ -70,7 +70,9 @@ export function MonthGrid({
             wPnl += b.pnl;
             wCount += b.count;
           }
-          const tint = inMonth ? pnlTint(b?.pnl ?? 0, maxAbs) : undefined;
+          const be = inMonth && isBeDay(b);
+          // Journée breakeven (0 à +0,3R) : case grisée
+          const tint = be ? "hsl(var(--muted-foreground) / 0.18)" : inMonth ? pnlTint(b?.pnl ?? 0, maxAbs) : undefined;
           return (
             <button
               key={key}
@@ -99,11 +101,12 @@ export function MonthGrid({
               </span>
               {!mini && b && inMonth && (
                 <span className="mt-auto space-y-0.5">
-                  <span className={cn("block tabular text-[13px] font-semibold", b.pnl > 0 ? "text-gain" : b.pnl < 0 ? "text-loss" : "")}>
+                  <span className={cn("block tabular text-[13px] font-semibold", be ? "text-muted-foreground" : b.pnl > 0 ? "text-gain" : b.pnl < 0 ? "text-loss" : "")}>
                     {money(b.pnl, currency, { sign: true, compact: true })}
                   </span>
                   <span className="block text-[11px] text-muted-foreground">
                     {b.count} trade{b.count > 1 ? "s" : ""}
+                    {be && " · BE"}
                   </span>
                 </span>
               )}
