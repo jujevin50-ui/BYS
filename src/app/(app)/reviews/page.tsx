@@ -54,7 +54,7 @@ function Reviews() {
   const { data, trader } = useTrackRecord();
   const params = useSearchParams();
   const q = params.get("period");
-  const [period, setPeriod] = useState<ReviewPeriod>(q === "day" || q === "week" || q === "month" ? q : "week");
+  const [period, setPeriod] = useState<ReviewPeriod>(q === "day" || q === "week" || q === "month" ? q : "day");
   const [open, setOpen] = useState<{ period: ReviewPeriod; key: string } | null>(() => {
     const d = params.get("date");
     return d && /^\d{4}-\d{2}-\d{2}$/.test(d) && (q === "day" || q === "week" || q === "month")
@@ -281,12 +281,12 @@ function ReviewSheet({ open, onClose }: { open: { period: ReviewPeriod; key: str
             </SheetHeader>
             {open.period !== "day" ? (
               <SheetBody className="mx-auto w-full max-w-4xl">
-                <ReviewForm traderId={trader} period={open.period} periodKey={open.key} existing={existing} />
+                <ReviewForm traderId={trader} period={open.period} periodKey={open.key} existing={existing} onSaved={onClose} />
               </SheetBody>
             ) : (
               <SheetBody className="grid gap-4 space-y-0 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
                 <ReviewStats trades={trades} />
-                <ReviewForm traderId={trader} period={open.period} periodKey={open.key} existing={existing} />
+                <ReviewForm traderId={trader} period={open.period} periodKey={open.key} existing={existing} onSaved={onClose} />
               </SheetBody>
             )}
           </>

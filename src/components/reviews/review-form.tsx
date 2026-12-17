@@ -54,13 +54,20 @@ export function ReviewForm({
   period,
   periodKey,
   existing,
+  onSaved,
 }: {
   traderId: TraderId;
   period: ReviewPeriod;
   periodKey: string;
   existing: Review | undefined;
+  /** Appelé après l'enregistrement (ex. : fermer la fiche et revenir à la liste) */
+  onSaved?: () => void;
 }) {
-  const { data, upsertReview, deleteReview } = useTrackRecord();
+  const { data, upsertReview: saveReview, deleteReview } = useTrackRecord();
+  const upsertReview = (r: Parameters<typeof saveReview>[0]) => {
+    saveReview(r);
+    onSaved?.();
+  };
   const trader = data.traders.find((t) => t.id === traderId)!;
   const rules = trader.rules;
   const empty = () => ({
