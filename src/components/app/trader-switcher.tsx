@@ -12,11 +12,11 @@ import { TraderAvatar } from "./trader-avatar";
 export function TraderSwitcher() {
   const { data, trader, setTrader } = useTrackRecord();
   return (
-    <div role="radiogroup" aria-label="Membre" className="relative grid grid-cols-2 gap-0.5 rounded-lg bg-black/[0.06] p-0.5 dark:bg-white/[0.06]">
+    <div role="radiogroup" aria-label="Membre" className="relative grid grid-cols-2 gap-0.5 rounded-xl bg-black/[0.06] p-0.5 dark:bg-white/[0.06]">
       {/* Pastille qui glisse sous le membre actif */}
       <span
         aria-hidden
-        className="absolute inset-y-0.5 left-0.5 w-[calc(50%-3px)] rounded-md bg-white/[0.16] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        className="absolute inset-y-0.5 left-0.5 w-[calc(50%-3px)] rounded-[10px] bg-white/[0.16] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
         style={{ transform: `translateX(${trader === data.traders[1]?.id ? "calc(100% + 2px)" : "0"})` }}
       />
       {data.traders.map((t) => {
@@ -28,7 +28,7 @@ export function TraderSwitcher() {
             aria-checked={active}
             onClick={() => setTrader(t.id)}
             className={cn(
-              "relative flex h-7 items-center justify-center gap-1.5 rounded-md px-1.5 text-[12px] text-white transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+              "relative flex h-7 items-center justify-center gap-1.5 rounded-[10px] px-1.5 text-[12px] text-white transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
               active ? "font-semibold" : "opacity-70 hover:opacity-100",
             )}
           >
