@@ -17,7 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatDistanceToNowStrict, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import { useFilteredTrades } from "@/lib/hooks";
-import { filterAccount } from "@/lib/accounts";
+import { MAIN, accountsOf, filterAccount } from "@/lib/accounts";
 import { computeMetrics } from "@/lib/stats";
 import { PERIOD_LABELS, SESSION_LABELS, type PeriodFilter } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -31,6 +31,10 @@ function TradesInner() {
   const params = useSearchParams();
   const { openNewTrade, openEditPosition, setClosingPositionId, openTradeSheet } = useUI();
   const { trades } = useFilteredTrades(undefined, { byAccount: true });
+  const accountName = (p: { traderId: string; accountId?: string }) => {
+    const tr = data.traders.find((t) => t.id === p.traderId);
+    return (tr && accountsOf(tr).find((a) => a.id === (p.accountId ?? MAIN))?.name) ?? "—";
+  };
   const [q, setQ] = useState("");
   const [pairs, setPairs] = useState<string[]>([]);
   const [setups, setSetups] = useState<string[]>([]);
@@ -111,6 +115,9 @@ function TradesInner() {
                   </div>
                   <p className="mt-1 text-[12px] text-muted-foreground">
                     Ouvert {formatDistanceToNowStrict(parseISO(p.date), { locale: fr, addSuffix: true })} · {fdate(p.date, "d MMM · HH:mm")}
+                  </p>
+                  <p className="mt-0.5 truncate text-[12px] text-muted-foreground">
+                    Compte : <span className="font-medium text-foreground">{accountName(p)}</span>
                   </p>
                 </div>
                 <Button

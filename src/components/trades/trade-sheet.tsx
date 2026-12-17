@@ -10,6 +10,7 @@ import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTit
 import { StarRating } from "@/components/ui/star-rating";
 import { useTrackRecord } from "@/lib/data/store";
 import { fdate, money, pnlClass, rMultiple } from "@/lib/format";
+import { MAIN, accountsOf } from "@/lib/accounts";
 import { setupScore } from "@/lib/score";
 import { EXIT_LABELS, exitLabel, type Trade } from "@/lib/types";
 import { ScoreRing } from "./score-ring";
@@ -73,6 +74,12 @@ export function TradeSheet() {
                 <Detail label="Sortie le">{trade.exitDate ? fdate(trade.exitDate, "d MMM · HH:mm") : "—"}</Detail>
                 <Detail label="Risque">{trade.riskPercent != null ? `${String(trade.riskPercent).replace(".", ",")} %` : "—"}</Detail>
                 <Detail label="Résultat">{trade.gross != null ? money(trade.gross, data.currency, { sign: true }) : "—"}</Detail>
+                <Detail label="Compte">
+                  {(() => {
+                    const tr = data.traders.find((x) => x.id === trade.traderId);
+                    return (tr && accountsOf(tr).find((x) => x.id === (trade.accountId ?? MAIN))?.name) ?? "—";
+                  })()}
+                </Detail>
                 <Detail label="Timeframe">{trade.timeframe || "—"}</Detail>
                 <Detail label="Type de sortie">{exitLabel(trade)}</Detail>
                 <Detail label="Stratégie">

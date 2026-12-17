@@ -360,11 +360,9 @@ export function TradeFormDialog() {
                 <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[13px] text-muted-foreground">%</span>
               </div>
             </Field>
-            {accounts.length > 1 && (
-              <Field label="Compte" htmlFor="tf-acc">
-                <Combobox id="tf-acc" creatable={false} value={f.accountId} onChange={(v) => set("accountId", v)} options={accounts.map((a) => ({ value: a.id, label: a.label }))} />
-              </Field>
-            )}
+            <Field label="Compte" htmlFor="tf-acc">
+              <Combobox id="tf-acc" creatable={false} value={f.accountId} onChange={(v) => set("accountId", v)} options={accounts.map((a) => ({ value: a.id, label: a.label }))} />
+            </Field>
           </Section>
 
           {!isOpen && (

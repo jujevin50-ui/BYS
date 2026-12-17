@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { useTrackRecord } from "@/lib/data/store";
 import { fdate, money, pct as fpct, pnlClass, rMultiple } from "@/lib/format";
 import { pnlPercentMap, setupScore } from "@/lib/score";
+import { MAIN, accountsOf } from "@/lib/accounts";
 import { exitLabel, type OpenPosition, type Trade, type TradeAnalysis } from "@/lib/types";
 
 /** Vignette de l'analyse (capture principale) + nombre de captures */
@@ -86,6 +87,12 @@ export function TradeTable({
   const { openTradeSheet, openEditTrade, openEditPosition, setClosingPositionId } = useUI();
   const names = Object.fromEntries(data.traders.map((t) => [t.id, t.name]));
   const td = "whitespace-nowrap px-3";
+  /** Nom du compte du trade (ou de la position) */
+  const accName = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const tr of data.traders) for (const a of accountsOf(tr)) m.set(`${tr.id}:${a.id}`, a.name);
+    return (x: { traderId: string; accountId?: string }) => m.get(`${x.traderId}:${x.accountId ?? MAIN}`) ?? "—";
+  }, [data.traders]);
 
   return (
     <div className="overflow-x-auto scrollbar-thin">
@@ -95,6 +102,7 @@ export function TradeTable({
             <Th sortKey="date" sort={sort} onSort={onSort}>{full ? "Entrée / Sortie" : "Date"}</Th>
             {full && showTrader && <Th>Trader</Th>}
             <Th>Paire</Th>
+            {full && <Th>Compte</Th>}
             <Th>Position</Th>
             {full && <Th>Confluences</Th>}
             {full && <Th className="text-right">Score setup</Th>}
@@ -125,6 +133,7 @@ export function TradeTable({
                 </td>
                 {showTrader && <td className={td}>{names[t.traderId]}</td>}
                 <td className="px-3 font-medium">{t.pair}</td>
+                <td className={cn(td, "max-w-[160px] truncate text-muted-foreground")}>{accName(t)}</td>
                 <td className="px-3"><Badge variant={t.direction}>{t.direction === "long" ? "Long" : "Short"}</Badge></td>
                 <td className="px-3 text-muted-foreground">{sc.picked.length ? `${sc.picked.length} conf.` : "—"}</td>
                 <td className={cn(td, "text-right")}><ScoreRing score={sc.score} ratio={sc.ratio} className="justify-end" /></td>
@@ -185,6 +194,7 @@ export function TradeTable({
                 </td>
               )}
               <td className="px-3 font-medium">{t.pair}</td>
+              {full && <td className={cn(td, "max-w-[160px] truncate text-muted-foreground")}>{accName(t)}</td>}
               <td className="px-3">
                 <Badge variant={t.direction}>{t.direction === "long" ? "Long" : "Short"}</Badge>
               </td>
@@ -273,7 +283,7 @@ export function TradeTable({
         {full && trades.length > 1 && (
           <tfoot>
             <tr className="border-t bg-muted/30 text-[12px] font-medium">
-              <td className={cn(td, "py-2.5 pl-4 text-muted-foreground")} colSpan={showTrader ? 4 : 3}>
+              <td className={cn(td, "py-2.5 pl-4 text-muted-foreground")} colSpan={showTrader ? 5 : 4}>
                 Σ {trades.length} trades
               </td>
               <td />
