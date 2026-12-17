@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { TraderAvatar } from "@/components/app/trader-avatar";
 import { useUI } from "@/components/app/ui-state";
 import { AnalysisSheet } from "@/components/desk/analysis-sheet";
+import { DailyReviews } from "@/components/desk/daily-reviews";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import { useTrackRecord } from "@/lib/data/store";
@@ -283,6 +284,7 @@ export default function DeskPage() {
       />
       <div className="space-y-7">
         <Positions />
+        <DailyReviews days={7} />
         <Analyses onOpen={setOpenId} />
       </div>
       <AnalysisSheet analysis={opened} onClose={() => setOpenId(null)} />
