@@ -14,8 +14,8 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
       href={item.href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group relative flex h-8 items-center gap-2.5 rounded-md px-2 text-[13.5px] font-medium transition-all duration-200 ease-out active:scale-[0.97]",
-        "before:absolute before:left-0 before:top-1/2 before:h-4 before:w-[3px] before:-translate-x-[2px] before:-translate-y-1/2 before:rounded-full before:bg-[hsl(var(--sidebar-tint))] before:transition-transform before:duration-300 before:ease-out",
+        "group relative flex h-9 items-center gap-2.5 rounded-xl px-2.5 text-[13.5px] font-medium transition-all duration-200 ease-out active:scale-[0.97]",
+        "before:absolute before:left-0 before:top-1/2 before:h-4 before:w-[3px] before:translate-x-0 before:-translate-y-1/2 before:rounded-full before:bg-[hsl(var(--sidebar-tint))] before:transition-transform before:duration-300 before:ease-out",
         active
           ? "bg-white/[0.14] text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] before:scale-y-100"
           : "text-white before:scale-y-0 hover:translate-x-0.5 hover:bg-white/[0.07]",
@@ -41,7 +41,7 @@ const isActive = (pathname: string, href: string) => pathname === href || pathna
 export function Sidebar() {
   const pathname = usePathname();
   return (
-    <aside className="sidebar-shell dark relative hidden w-[216px] shrink-0 flex-col border-r text-foreground md:flex">
+    <aside className="sidebar-shell dark relative hidden w-[216px] shrink-0 flex-col overflow-hidden rounded-2xl border text-foreground shadow-[0_10px_40px_-12px_rgb(0_0_0/0.45),inset_0_1px_0_rgb(255_255_255/0.06)] md:flex">
       <SidebarFileHeader />
       <nav className="flex-1 space-y-1 overflow-y-auto px-2.5 py-2 scrollbar-thin">
         <Section title="Vue d'ensemble">

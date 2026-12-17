@@ -2,10 +2,10 @@
 
 import { getHours, parseISO } from "date-fns";
 import { useMemo } from "react";
-import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, LabelList, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { PageHeader } from "@/components/app/page-header";
 import { TraderAvatar } from "@/components/app/trader-avatar";
-import { ChartTooltipBox, axisProps } from "@/components/charts/chart-tooltip";
+import { ChartTooltipBox, RoundedBar, axisProps, zeroLine } from "@/components/charts/chart-tooltip";
 import { BreakdownTable } from "@/components/stats/breakdown-table";
 import { SetupBreakdown } from "@/components/stats/setup-breakdown";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -29,21 +29,37 @@ export default function StatsPage() {
   const cols = useMemo(() => [{ id: trader, m: computeMetrics(scoped) }], [scoped, trader]);
   const headTraders = data.traders.filter((t) => t.id === trader);
 
-  const rows: Row[] = [
-    { label: "P&L net", get: (m) => money(m.netPnl, c, { sign: true }), tone: (m) => pnlClass(m.netPnl) },
-    { label: "Trades", get: (m) => m.count },
-    { label: "Winrate", get: (m) => pct(m.winrate) },
-    { label: "Profit factor", get: (m) => num(m.profitFactor) },
-    { label: "Espérance / trade", get: (m) => money(m.expectancy, c, { sign: true }), tone: (m) => pnlClass(m.expectancy) },
-    { label: "R moyen", get: (m) => `${num(m.avgR)}R`, tone: (m) => pnlClass(m.avgR) },
-    { label: "R total", get: (m) => `${num(m.totalR, 1)}R`, tone: (m) => pnlClass(m.totalR) },
-    { label: "Gain moyen", get: (m) => money(m.avgWin, c), tone: () => "text-gain" },
-    { label: "Perte moyenne", get: (m) => money(-m.avgLoss, c), tone: () => "text-loss" },
-    { label: "Meilleur trade", get: (m) => (m.best ? money(m.best.pnl, c, { sign: true }) : "—"), tone: () => "text-gain" },
-    { label: "Pire trade", get: (m) => (m.worst ? money(m.worst.pnl, c, { sign: true }) : "—"), tone: () => "text-loss" },
-    { label: "Drawdown max", get: (m) => money(-m.maxDrawdown, c), tone: (m) => (m.maxDrawdown ? "text-loss" : "") },
-    { label: "Série gagnante max", get: (m) => m.maxWinStreak },
-    { label: "Série perdante max", get: (m) => m.maxLossStreak },
+  const groups: { title: string; rows: Row[] }[] = [
+    {
+      title: "Performance",
+      rows: [
+        { label: "P&L net", get: (m) => money(m.netPnl, c, { sign: true }), tone: (m) => pnlClass(m.netPnl) },
+        { label: "Trades", get: (m) => m.count },
+        { label: "Winrate", get: (m) => pct(m.winrate) },
+        { label: "Profit factor", get: (m) => num(m.profitFactor) },
+        { label: "Espérance / trade", get: (m) => money(m.expectancy, c, { sign: true }), tone: (m) => pnlClass(m.expectancy) },
+      ],
+    },
+    {
+      title: "Rendement en R",
+      rows: [
+        { label: "R total", get: (m) => `${num(m.totalR, 1)}R`, tone: (m) => pnlClass(m.totalR) },
+        { label: "R moyen", get: (m) => `${num(m.avgR)}R`, tone: (m) => pnlClass(m.avgR) },
+        { label: "Ratio gain / perte", get: (m) => (m.avgLoss ? `${num(m.avgWin / m.avgLoss)}×` : "—") },
+        { label: "Gain moyen", get: (m) => money(m.avgWin, c), tone: () => "text-gain" },
+        { label: "Perte moyenne", get: (m) => money(-m.avgLoss, c), tone: () => "text-loss" },
+      ],
+    },
+    {
+      title: "Risque & séries",
+      rows: [
+        { label: "Meilleur trade", get: (m) => (m.best ? money(m.best.pnl, c, { sign: true }) : "—"), tone: () => "text-gain" },
+        { label: "Pire trade", get: (m) => (m.worst ? money(m.worst.pnl, c, { sign: true }) : "—"), tone: () => "text-loss" },
+        { label: "Drawdown max", get: (m) => money(-m.maxDrawdown, c), tone: (m) => (m.maxDrawdown ? "text-loss" : "") },
+        { label: "Série gagnante max", get: (m) => m.maxWinStreak },
+        { label: "Série perdante max", get: (m) => m.maxLossStreak },
+      ],
+    },
   ];
 
   const dist = useMemo(() => rDistribution(scoped), [scoped]);
@@ -55,7 +71,9 @@ export default function StatsPage() {
       arr[h].pnl += t.pnl;
       arr[h].count++;
     }
-    return arr.filter((h) => h.count > 0);
+    // Plage continue de la première à la dernière heure tradée : les heures vides restent visibles
+    const used = arr.map((h, i) => (h.count ? i : -1)).filter((i) => i >= 0);
+    return used.length ? arr.slice(used[0], used.at(-1)! + 1) : [];
   }, [scoped]);
   const ratings = useMemo(
     () =>
@@ -80,45 +98,42 @@ export default function StatsPage() {
     <>
       <PageHeader title="Stats" subtitle={PERIOD_LABELS[period]} accountMenu />
       <div className="space-y-4">
-        <Panel
-          title="Indicateurs détaillés"
-          contentClassName="px-0 pb-1">
-          <div className="overflow-x-auto scrollbar-thin">
-            <table className="w-full text-[13px]">
-              <thead>
-                <tr className="border-b">
-                  <th className="h-10 pl-4 text-left text-[11px] font-medium text-muted-foreground">Indicateur</th>
-                  {headTraders.map((t) => (
-                    <th key={t.id} className="px-3 text-right last:pr-4">
-                      <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold">
-                        <TraderAvatar trader={t} size={18} /> {t.name}
+        <div className="grid gap-4 md:grid-cols-3">
+          {groups.map((g, gi) => (
+            <Panel
+              key={g.title}
+              title={g.title}
+              actions={
+                gi === 0
+                  ? headTraders.map((t) => (
+                      <span key={t.id} className="inline-flex items-center gap-1.5 text-[12px] font-medium text-muted-foreground">
+                        <TraderAvatar trader={t} size={16} /> {t.name}
                       </span>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.label} className="border-b border-border/60 last:border-0 hover:bg-accent/30">
-                    <td className="py-2 pl-4 text-muted-foreground">{r.label}</td>
-                    {cols.map((col) => (
-                      <td key={col.id} className={cn("px-3 text-right tabular font-medium last:pr-4", r.tone?.(col.m))}>
-                        {r.get(col.m)}
-                      </td>
-                    ))}
-                  </tr>
+                    ))
+                  : undefined
+              }
+            >
+              <dl className={cn("grid gap-x-4 gap-y-4", "grid-cols-2")}>
+                {g.rows.map((r, i) => (
+                  <div key={r.label} className={cn("min-w-0", i === 0 && g.rows.length % 2 === 1 && "col-span-2")}>
+                    <dt className="eyebrow truncate">{r.label}</dt>
+                    <dd className={cn("tabular mt-1 truncate font-semibold tracking-[-0.01em]", i === 0 && g.rows.length % 2 === 1 ? "text-[26px] leading-none" : "text-lg", r.tone?.(cols[0].m))}>
+                      {r.get(cols[0].m)}
+                    </dd>
+                  </div>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </Panel>
+              </dl>
+            </Panel>
+          ))}
+        </div>
 
         <div className="grid gap-4 lg:grid-cols-2">
-          <Panel title="Distribution des R">
+          <Panel title="Distribution des R" subtitle="Nombre de trades par tranche de résultat">
             <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={dist} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
+              <BarChart data={dist} margin={{ top: 18, right: 4, left: 4, bottom: 0 }}>
+                <CartesianGrid vertical={false} />
                 <XAxis dataKey="key" {...axisProps} />
-                <YAxis {...axisProps} allowDecimals={false} />
+                <YAxis hide allowDecimals={false} />
                 <Tooltip
                   cursor={{ fill: "hsl(var(--foreground) / 0.04)" }}
                   content={({ active, payload }) =>
@@ -127,20 +142,24 @@ export default function StatsPage() {
                     ) : null
                   }
                 />
-                <Bar dataKey="count" radius={[6, 6, 6, 6]} maxBarSize={36} isAnimationActive={!reduced} animationDuration={1100} animationEasing="ease-out">
+                <Bar dataKey="count" maxBarSize={40} shape={<RoundedBar />} isAnimationActive={!reduced} animationDuration={900} animationEasing="ease-out">
                   {dist.map((d) => (
-                    <Cell key={d.key} fill={d.key === "0R" ? "hsl(var(--muted-foreground) / 0.4)" : d.positive ? GAIN : LOSS} fillOpacity={0.8} />
+                    <Cell key={d.key} fill={d.key === "0R" ? "hsl(var(--muted-foreground) / 0.4)" : d.positive ? GAIN : LOSS} />
                   ))}
+                  <LabelList dataKey="count" position="top" offset={6} fontSize={11} fill="hsl(var(--muted-foreground))" formatter={(v: unknown) => (Number(v) ? String(v) : "")} />
                 </Bar>
+                <ReferenceLine y={0} {...zeroLine} />
               </BarChart>
             </ResponsiveContainer>
           </Panel>
-          <Panel title="P&L par heure d'ouverture">
+          <Panel title="P&L par heure d'ouverture" subtitle="Heure locale d'entrée en position">
             {hours.length ? (
               <ResponsiveContainer width="100%" height={220}>
                 <BarChart data={hours} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
-                  <XAxis dataKey="key" {...axisProps} />
-                  <YAxis {...axisProps} width={56} tickFormatter={(v: number) => money(v, c, { compact: true })} />
+                  <CartesianGrid vertical={false} />
+                  <XAxis dataKey="key" {...axisProps} interval={0} />
+                  <YAxis {...axisProps} width={56} tickCount={5} tickFormatter={(v: number) => money(v, c, { compact: true })} />
+                  <ReferenceLine y={0} {...zeroLine} />
                   <Tooltip
                     cursor={{ fill: "hsl(var(--foreground) / 0.04)" }}
                     content={({ active, payload }) =>
@@ -155,9 +174,9 @@ export default function StatsPage() {
                       ) : null
                     }
                   />
-                  <Bar dataKey="pnl" radius={[6, 6, 6, 6]} maxBarSize={22} isAnimationActive={!reduced} animationDuration={1100} animationEasing="ease-out">
+                  <Bar dataKey="pnl" maxBarSize={24} shape={<RoundedBar />} isAnimationActive={!reduced} animationDuration={900} animationEasing="ease-out">
                     {hours.map((d) => (
-                      <Cell key={d.key} fill={d.pnl >= 0 ? GAIN : LOSS} fillOpacity={0.8} />
+                      <Cell key={d.key} fill={d.pnl >= 0 ? GAIN : LOSS} />
                     ))}
                   </Bar>
                 </BarChart>

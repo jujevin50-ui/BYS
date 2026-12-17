@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis, ReferenceLine } from "recharts";
-import { ChartTooltipBox, axisProps } from "@/components/charts/chart-tooltip";
+import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis, ReferenceLine } from "recharts";
+import { ChartTooltipBox, RoundedBar, axisProps, zeroLine } from "@/components/charts/chart-tooltip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Panel } from "@/components/ui/panel";
 import { useTrackRecord } from "@/lib/data/store";
@@ -38,22 +38,19 @@ export function PnlBars({
   return (
     <ResponsiveContainer width="100%" height={vertical ? Math.max(H, data.length * 28) : H}>
       <BarChart data={data} layout={layout} margin={{ top: 4, right: 4, left: vertical ? 4 : 0, bottom: 0 }}>
-        <defs>
-          <linearGradient id="bar-gain" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={GAIN} stopOpacity={0.95} /><stop offset="100%" stopColor={GAIN} stopOpacity={0.45} /></linearGradient>
-          <linearGradient id="bar-loss" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stopColor={LOSS} stopOpacity={0.95} /><stop offset="100%" stopColor={LOSS} stopOpacity={0.45} /></linearGradient>
-        </defs>
         {vertical ? (
           <>
-            <XAxis type="number" hide />
-            <YAxis type="category" dataKey={xKey} {...axisProps} width={64} tickFormatter={xFormat} />
+            <XAxis type="number" hide domain={[(m: number) => Math.min(0, m * 1.25), (m: number) => Math.max(0, m * 1.25)]} />
+            <YAxis type="category" dataKey={xKey} {...axisProps} width={64} tickFormatter={xFormat} tick={{ fontSize: 11, fill: "hsl(var(--foreground))", fontWeight: 500 }} />
           </>
         ) : (
           <>
+            <CartesianGrid vertical={false} />
             <XAxis dataKey={xKey} {...axisProps} tickFormatter={xFormat} minTickGap={16} />
-            <YAxis {...axisProps} width={56} tickFormatter={(v: number) => money(v, tr.currency, { compact: true })} />
+            <YAxis {...axisProps} width={56} tickCount={4} tickFormatter={(v: number) => money(v, tr.currency, { compact: true })} />
           </>
         )}
-        <ReferenceLine {...(vertical ? { x: 0 } : { y: 0 })} stroke="hsl(var(--border))" />
+        <ReferenceLine {...(vertical ? { x: 0 } : { y: 0 })} {...zeroLine} />
         <Tooltip
           cursor={{ fill: "hsl(var(--foreground) / 0.04)" }}
           content={({ active, payload }) => {
@@ -71,10 +68,34 @@ export function PnlBars({
             );
           }}
         />
-        <Bar dataKey="pnl" radius={vertical ? [0, 6, 6, 0] : [6, 6, 6, 6]} maxBarSize={vertical ? 14 : 22} isAnimationActive={!reduced} animationDuration={1100} animationEasing="ease-out">
+        <Bar
+          dataKey="pnl"
+          maxBarSize={vertical ? 14 : 24}
+          shape={<RoundedBar layout={layout} />}
+          isAnimationActive={!reduced}
+          animationDuration={900}
+          animationEasing="ease-out"
+        >
           {data.map((d, i) => (
-            <Cell key={i} fill={d.pnl >= 0 ? "url(#bar-gain)" : "url(#bar-loss)"} />
+            <Cell key={i} fill={d.pnl >= 0 ? GAIN : LOSS} />
           ))}
+          {vertical && (
+            <LabelList
+              dataKey="pnl"
+              position="right"
+              offset={6}
+              content={(p) => {
+                const { x = 0, y = 0, width = 0, height = 0, value } = p as { x?: number; y?: number; width?: number; height?: number; value?: number };
+                const v = Number(value);
+                const tx = v >= 0 ? Number(x) + Number(width) + 6 : Number(x) + Number(width) - 6;
+                return (
+                  <text x={tx} y={Number(y) + Number(height) / 2} dy={3.5} textAnchor={v >= 0 ? "start" : "end"} className="tabular" fontSize={10.5} fill="hsl(var(--muted-foreground))">
+                    {money(Math.round(v), tr.currency, { compact: true, sign: true })}
+                  </text>
+                );
+              }}
+            />
+          )}
         </Bar>
       </BarChart>
     </ResponsiveContainer>
@@ -85,13 +106,13 @@ function Empty() {
   return <EmptyState compact title="Aucune donnée" description="Rien sur cette période." />;
 }
 
-export function DailyPnlCard({ trades }: { trades: Trade[] }) {
+export function DailyPnlCard({ trades, className }: { trades: Trade[]; className?: string }) {
   const data = useMemo(
     () => [...byDay(trades).values()].sort((a, b) => a.day.localeCompare(b.day)).slice(-30),
     [trades],
   );
   return (
-    <Panel title="P&L journalier">
+    <Panel title="P&L journalier" subtitle="30 derniers jours tradés" className={className}>
       {data.length ? (
         <PnlBars data={data as never} xKey="day" xFormat={(d) => fdate(d, "d/MM")} titleFormat={(d) => fdate(d, "EEEE d MMMM")} />
       ) : (
@@ -101,10 +122,10 @@ export function DailyPnlCard({ trades }: { trades: Trade[] }) {
   );
 }
 
-export function PairPnlCard({ trades }: { trades: Trade[] }) {
+export function PairPnlCard({ trades, className }: { trades: Trade[]; className?: string }) {
   const data = useMemo(() => pnlBy(trades, (t) => t.pair).slice(0, 8), [trades]);
   return (
-    <Panel title="P&L par paire">
+    <Panel title="P&L par paire" subtitle="8 meilleures paires" className={className}>
       {data.length ? <PnlBars data={data} xKey="key" layout="vertical" /> : <Empty />}
     </Panel>
   );
@@ -131,78 +152,62 @@ export function WeekdayPnlCard({ trades }: { trades: Trade[] }) {
   );
 }
 
+/** Répartition gagnants / perdants : barre segmentée 100 %, winrate en chiffre héros et ratio gain/perte. */
 export function WinLossDonut({ trades }: { trades: Trade[] }) {
   const m = useMemo(() => computeMetrics(trades), [trades]);
   const fmt = useMoney();
-  const reduced = usePrefersReducedMotion();
-  const data = [
-    { name: "Gagnants", value: m.wins, color: GAIN },
-    { name: "Perdants", value: m.losses, color: LOSS },
-    { name: "Break-even", value: m.breakeven, color: "hsl(var(--muted-foreground) / 0.35)" },
-  ].filter((d) => d.value > 0);
+  const segs = [
+    { l: "Gagnants", v: m.wins, c: GAIN, dot: "bg-[hsl(var(--chart-gain))]" },
+    { l: "Break-even", v: m.breakeven, c: "hsl(var(--muted-foreground) / 0.35)", dot: "bg-muted-foreground/35" },
+    { l: "Perdants", v: m.losses, c: LOSS, dot: "bg-[hsl(var(--chart-loss))]" },
+  ];
+  const payoff = m.avgLoss ? m.avgWin / m.avgLoss : 0;
+  const maxAvg = Math.max(m.avgWin, m.avgLoss, 1);
 
   return (
-    <Panel title="Gains / pertes" subtitle={`${m.count} trades`}>
+    <Panel title="Gagnants / perdants" subtitle={`${m.count} trades`}>
       {m.count ? (
-        <div className="flex items-center gap-4">
-          <div className="relative size-[150px] shrink-0">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={data}
-                  dataKey="value"
-                  innerRadius={52}
-                  outerRadius={70}
-                  paddingAngle={2}
-                  cornerRadius={4}
-                  stroke="none"
-                  startAngle={90}
-                  endAngle={-270}
-                  isAnimationActive={!reduced}
-                >
-                  {data.map((d) => (
-                    <Cell key={d.name} fill={d.color} />
-                  ))}
-                </Pie>
-                <Tooltip
-                  content={({ active, payload }) =>
-                    active && payload?.length ? (
-                      <ChartTooltipBox rows={[{ label: payload[0].name, value: payload[0].value as number, color: (payload[0].payload as { color: string }).color }]} />
-                    ) : null
-                  }
-                />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-              <span className="tabular text-lg font-semibold">{pct(m.winrate, 0)}</span>
-              <span className="text-[10px] text-muted-foreground">winrate</span>
+        <div className="space-y-4">
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <p className="tabular text-[32px] font-semibold leading-none tracking-[-0.02em]">{pct(m.winrate, 0)}</p>
+              <p className="mt-1 text-[11px] text-muted-foreground">winrate</p>
+            </div>
+            <div className="text-right">
+              <p className="tabular text-lg font-semibold leading-none">{payoff ? `${payoff.toFixed(2).replace(".", ",")}×` : "—"}</p>
+              <p className="mt-1 text-[11px] text-muted-foreground">gain moyen ÷ perte moyenne</p>
             </div>
           </div>
-          <dl className="flex-1 space-y-2 text-xs">
-            {[
-              { l: "Gagnants", v: m.wins, c: "bg-gain" },
-              { l: "Perdants", v: m.losses, c: "bg-loss" },
-              { l: "Break-even", v: m.breakeven, c: "bg-muted-foreground/35" },
-            ].map((r) => (
-              <div key={r.l} className="flex items-center justify-between">
+          <div className="flex h-2.5 gap-[2px] overflow-hidden rounded-full" role="img" aria-label={`${m.wins} gagnants, ${m.breakeven} break-even, ${m.losses} perdants`}>
+            {segs.filter((d) => d.v > 0).map((d) => (
+              <div key={d.l} className="h-full first:rounded-l-full last:rounded-r-full" style={{ flexGrow: d.v, background: d.c }} title={`${d.l} : ${d.v}`} />
+            ))}
+          </div>
+          <dl className="grid grid-cols-3 gap-2 text-xs">
+            {segs.map((r) => (
+              <div key={r.l}>
                 <dt className="flex items-center gap-1.5 text-muted-foreground">
-                  <span className={`size-2 rounded-full ${r.c}`} />
+                  <span className={`size-2 rounded-full ${r.dot}`} />
                   {r.l}
                 </dt>
-                <dd className="tabular font-semibold">{r.v}</dd>
+                <dd className="tabular mt-0.5 text-sm font-semibold">{r.v}</dd>
               </div>
             ))}
-            <div className="border-t pt-2">
-              <div className="flex items-center justify-between">
-                <dt className="text-muted-foreground">Gain moyen</dt>
-                <dd className="tabular font-semibold text-gain">{fmt(m.avgWin, false)}</dd>
-              </div>
-              <div className="mt-1 flex items-center justify-between">
-                <dt className="text-muted-foreground">Perte moyenne</dt>
-                <dd className="tabular font-semibold text-loss">{fmt(-m.avgLoss, false)}</dd>
-              </div>
-            </div>
           </dl>
+          <div className="space-y-2 border-t pt-3 text-xs">
+            {[
+              { l: "Gain moyen", v: m.avgWin, txt: fmt(m.avgWin, false), c: GAIN, cls: "text-gain" },
+              { l: "Perte moyenne", v: m.avgLoss, txt: fmt(-m.avgLoss, false), c: LOSS, cls: "text-loss" },
+            ].map((r) => (
+              <div key={r.l} className="grid grid-cols-[92px_1fr_auto] items-center gap-3">
+                <span className="text-muted-foreground">{r.l}</span>
+                <span className="h-1.5 overflow-hidden rounded-full bg-muted">
+                  <span className="block h-full rounded-full" style={{ width: `${(r.v / maxAvg) * 100}%`, background: r.c }} />
+                </span>
+                <span className={`tabular font-semibold ${r.cls}`}>{r.txt}</span>
+              </div>
+            ))}
+          </div>
         </div>
       ) : (
         <Empty />

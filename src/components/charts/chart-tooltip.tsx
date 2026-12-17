@@ -40,3 +40,51 @@ export const PAD_DOMAIN: [(m: number) => number, (m: number) => number] = [
   (m) => m - Math.abs(m) * 0.02 - 1,
   (m) => m + Math.abs(m) * 0.02 + 1,
 ];
+
+/**
+ * Barre à extrémité arrondie (4 px) côté donnée, carrée côté ligne de base.
+ * Gère les valeurs négatives (arrondi en bas / à gauche) et les deux orientations.
+ */
+export function RoundedBar(props: {
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  fill?: string;
+  value?: number | number[];
+  layout?: "horizontal" | "vertical";
+  radius?: number;
+}) {
+  const { fill, layout = "horizontal" } = props;
+  let x = props.x ?? 0,
+    y = props.y ?? 0,
+    w = props.width ?? 0,
+    h = props.height ?? 0;
+  const raw = Array.isArray(props.value) ? props.value[1] - props.value[0] : props.value ?? 0;
+  if (w < 0) {
+    x += w;
+    w = -w;
+  }
+  if (h < 0) {
+    y += h;
+    h = -h;
+  }
+  if (!w || !h) return null;
+  const neg = raw < 0;
+  const r = Math.min(props.radius ?? 4, layout === "vertical" ? w / 2 : h / 2, layout === "vertical" ? h / 2 : w / 2);
+  let d: string;
+  if (layout === "vertical") {
+    // barres horizontales : arrondi à droite (positif) ou à gauche (négatif)
+    d = neg
+      ? `M${x + w},${y} H${x + r} Q${x},${y} ${x},${y + r} V${y + h - r} Q${x},${y + h} ${x + r},${y + h} H${x + w} Z`
+      : `M${x},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${y + h - r} Q${x + w},${y + h} ${x + w - r},${y + h} H${x} Z`;
+  } else {
+    d = neg
+      ? `M${x},${y} H${x + w} V${y + h - r} Q${x + w},${y + h} ${x + w - r},${y + h} H${x + r} Q${x},${y + h} ${x},${y + h - r} Z`
+      : `M${x},${y + h} V${y + r} Q${x},${y} ${x + r},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${y + h} Z`;
+  }
+  return <path d={d} fill={fill} />;
+}
+
+/** Ligne de base (zéro) : un cran plus marquée que la grille. */
+export const zeroLine = { stroke: "hsl(var(--muted-foreground))", strokeOpacity: 0.35, strokeWidth: 1 } as const;

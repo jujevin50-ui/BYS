@@ -12,7 +12,7 @@ import { useTrackRecord } from "@/lib/data/store";
 import { OpenPositions } from "@/components/desk/open-positions";
 import { EquityCurve } from "./equity-curve";
 import { KpiRow } from "./kpi-row";
-import { PairPnlCard, WeekdayPnlCard, WinLossDonut } from "./small-charts";
+import { DailyPnlCard, PairPnlCard, WeekdayPnlCard, WinLossDonut } from "./small-charts";
 
 /** Dashboard : vue binôme ou d'un membre (le seul écran avec un filtre de membre). */
 export function DashboardView({ scope }: { scope?: TraderFilter }) {
@@ -37,16 +37,19 @@ export function DashboardView({ scope }: { scope?: TraderFilter }) {
     <div className="space-y-4">
       <KpiRow trades={trades} prevTrades={prevTrades} />
 
-      <div className="grid gap-4">
-        <EquityCurve scope={trader}  />
+      <div className="grid gap-4 xl:grid-cols-12">
+        <EquityCurve scope={trader} className="xl:col-span-8" />
+        <div className="grid gap-4 md:grid-cols-2 xl:col-span-4 xl:grid-cols-1">
+          <WinLossDonut trades={trades} />
+          <WeekdayPnlCard trades={trades} />
+        </div>
       </div>
 
       {data.openPositions.some((p) => trader === "all" || p.traderId === trader) && <OpenPositions compact scope={trader} />}
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <PairPnlCard trades={trades} />
-        <WinLossDonut trades={trades} />
-        <WeekdayPnlCard trades={trades} />
+      <div className="grid gap-4 lg:grid-cols-12">
+        <PairPnlCard trades={trades} className="lg:col-span-5" />
+        <DailyPnlCard trades={trades} className="lg:col-span-7" />
       </div>
 
       <Panel
