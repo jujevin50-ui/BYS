@@ -22,7 +22,7 @@ function reviewHref(day: string) {
 }
 
 /** Bilans journaliers du binôme : le plan a-t-il été respecté, jour après jour ? */
-export function DailyReviews({ days = 10 }: { days?: number }) {
+export function DailyReviews({ days = 10, compact = false }: { days?: number; compact?: boolean }) {
   const { data, trader } = useTrackRecord();
   const { list } = useTraders();
   // Une colonne par membre, le membre actif en premier
@@ -48,17 +48,17 @@ export function DailyReviews({ days = 10 }: { days?: number }) {
       {/* Résumé par trader */}
       <div className={cn("grid gap-px border-b bg-border", shown.length > 1 && "sm:grid-cols-2")}>
         {shown.map((t) => (
-          <SummaryCell key={t.id} trader={t} rows={rows} />
+          <SummaryCell key={t.id} trader={t} rows={rows} compact={compact} />
         ))}
       </div>
 
       <div className="overflow-x-auto scrollbar-thin">
-        <table className="w-full text-[13px]">
+        <table className={cn("w-full", compact ? "text-[12px]" : "text-[13px]")}>
           <thead>
             <tr className="border-b text-left text-[11px] uppercase tracking-wide text-muted-foreground">
-              <th className="px-4 py-2 font-medium">Jour</th>
+              <th className={cn("px-4 font-medium", compact ? "py-1.5" : "py-2")}>Jour</th>
               {shown.map((t) => (
-                <th key={t.id} className="px-4 py-2 font-medium">
+                <th key={t.id} className={cn("px-4 font-medium", compact ? "py-1.5" : "py-2")}>
                   <span className="inline-flex items-center gap-1.5">
                     <TraderAvatar trader={t} size={16} /> {t.name}
                   </span>
@@ -73,14 +73,14 @@ export function DailyReviews({ days = 10 }: { days?: number }) {
                 onClick={() => setOpenDay(row.day)}
                 className="cursor-pointer border-b transition-colors last:border-0 hover:bg-accent/50"
               >
-                <td className="whitespace-nowrap px-4 py-2.5">
+                <td className={cn("whitespace-nowrap px-4", compact ? "py-1.5" : "py-2.5")}>
                   <span className="font-medium first-letter:uppercase">
                     {format(parseISO(row.day), "EEE d MMM", { locale: fr })}
                   </span>
                   {isToday(parseISO(row.day)) && <span className="ml-1.5 text-[11px] text-primary">aujourd&apos;hui</span>}
                 </td>
                 {shown.map((t) => (
-                  <td key={t.id} className="px-4 py-2.5">
+                  <td key={t.id} className={cn("px-4", compact ? "py-1.5" : "py-2.5")}>
                     <DayCell d={row.traders[t.id]!} currency={data.currency} />
                   </td>
                 ))}
@@ -95,12 +95,12 @@ export function DailyReviews({ days = 10 }: { days?: number }) {
   );
 }
 
-function SummaryCell({ trader, rows }: { trader: Trader; rows: DayRow[] }) {
+function SummaryCell({ trader, rows, compact }: { trader: Trader; rows: DayRow[]; compact?: boolean }) {
   const s = summarize(rows, trader.id);
   const tone = s.adherence === null ? "" : s.adherence >= 0.8 ? "text-gain" : s.adherence >= 0.5 ? "text-amber-600 dark:text-amber-400" : "text-loss";
   return (
-    <div className="flex items-center gap-3 bg-card px-4 py-3">
-      <TraderAvatar trader={trader} size={30} />
+    <div className={cn("flex items-center gap-3 bg-card px-4", compact ? "py-2" : "py-3")}>
+      <TraderAvatar trader={trader} size={compact ? 22 : 30} />
       <div className="min-w-0 flex-1">
         <div className="text-[13px] font-medium">{trader.name}</div>
         <div className="text-[12px] text-muted-foreground tabular">
@@ -108,7 +108,7 @@ function SummaryCell({ trader, rows }: { trader: Trader; rows: DayRow[] }) {
         </div>
       </div>
       <div className="text-right">
-        <div className={cn("text-lg font-semibold tabular", tone)}>{s.adherence === null ? "—" : pct(s.adherence, 0)}</div>
+        <div className={cn("font-semibold tabular", compact ? "text-[14px]" : "text-lg", tone)}>{s.adherence === null ? "—" : pct(s.adherence, 0)}</div>
         <div className="text-[11px] text-muted-foreground">plan respecté</div>
       </div>
       <div

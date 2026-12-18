@@ -284,8 +284,8 @@ export default function DeskPage() {
       />
       <div className="space-y-7">
         <Positions />
-        <DailyReviews days={7} />
         <Analyses onOpen={setOpenId} />
+        <DailyReviews days={4} compact />
       </div>
       <AnalysisSheet analysis={opened} onClose={() => setOpenId(null)} />
     </>
