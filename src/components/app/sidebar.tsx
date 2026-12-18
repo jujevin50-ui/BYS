@@ -41,7 +41,7 @@ const isActive = (pathname: string, href: string) => pathname === href || pathna
 export function Sidebar() {
   const pathname = usePathname();
   return (
-    <aside className="sidebar-shell dark relative hidden w-[216px] shrink-0 flex-col overflow-hidden rounded-2xl border text-foreground shadow-[0_10px_40px_-12px_rgb(0_0_0/0.45),inset_0_1px_0_rgb(255_255_255/0.06)] md:flex">
+    <aside className="sidebar-shell dark relative hidden w-[216px] shrink-0 flex-col overflow-hidden border-r text-foreground shadow-[4px_0_24px_-12px_rgb(0_0_0/0.35)] md:flex">
       <SidebarFileHeader />
       <nav className="flex-1 space-y-1 overflow-y-auto px-2.5 py-2 scrollbar-thin">
         <Section title="Vue d'ensemble">

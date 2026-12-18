@@ -41,7 +41,7 @@ export function TradeSheet() {
 
   return (
     <Sheet open={!!trade} onOpenChange={(o) => !o && closeTradeSheet()}>
-      <SheetContent aria-describedby={undefined} className="inset-2 w-auto max-w-none md:left-[236px]" overlayClassName="md:left-[228px]">
+      <SheetContent aria-describedby={undefined} className="inset-2 w-auto max-w-none md:left-[224px]" overlayClassName="md:left-[216px]">
         {trade && trader && (
           <>
             <SheetHeader className="flex items-center gap-3 py-3">

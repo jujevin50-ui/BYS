@@ -27,7 +27,7 @@ export function WindowShell({ children }: { children: React.ReactNode }) {
         <div className="flex h-full flex-col overflow-hidden bg-window">
           <MobileTopBar />
           <MobileNav />
-          <div className="flex min-h-0 flex-1 bg-background md:gap-0 md:p-3 md:pr-0">
+          <div className="flex min-h-0 flex-1 bg-background">
             <Sidebar />
             <main ref={mainRef} className="min-w-0 flex-1 overflow-y-auto bg-background scrollbar-thin">
               <div key={`${pathname}:${trader}`} className="page-enter mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">{children}</div>
