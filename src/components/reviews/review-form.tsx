@@ -207,7 +207,6 @@ export function ReviewForm({
                         : "text-muted-foreground hover:border-foreground/20 hover:text-foreground",
                     )}
                   >
-                    <span>{em.e}</span>
                     {em.l}
                   </button>
                 );
@@ -290,8 +289,7 @@ export function ReviewForm({
                   f.mentalState === m.v ? "border-primary/40 bg-primary/10" : "hover:bg-accent/60",
                 )}
               >
-                <span className="text-lg leading-none">{m.e}</span>
-                <span className="text-[10px] text-muted-foreground">{m.l}</span>
+                <span className="text-[12px] font-medium">{m.l}</span>
               </button>
             ))}
           </div>

@@ -29,4 +29,4 @@ export function VerdictBadge({ verdict, short, className }: { verdict: PlanVerdi
   );
 }
 
-export const MOOD_EMOJI = ["", "😣", "😕", "😐", "🙂", "😎"];
+export const MOOD_LABEL = ["", "Difficile", "Tendu", "Neutre", "Serein", "Excellent"];

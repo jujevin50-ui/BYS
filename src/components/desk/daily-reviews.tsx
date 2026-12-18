@@ -15,7 +15,7 @@ import { money, pct } from "@/lib/format";
 import { useTraders } from "@/lib/hooks";
 import type { Trader, TraderId } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { MOOD_EMOJI, VerdictBadge } from "./verdict-badge";
+import { MOOD_LABEL, VerdictBadge } from "./verdict-badge";
 
 function reviewHref(day: string) {
   return `/reviews?period=day&date=${day}`;
@@ -130,7 +130,6 @@ function DayCell({ d, currency }: { d: TraderDay; currency: string }) {
           {d.respected}/{d.total}
         </span>
       )}
-      {d.review && d.review.mentalState > 0 && <span title="État mental">{MOOD_EMOJI[d.review.mentalState]}</span>}
     </div>
   );
 }
@@ -201,7 +200,7 @@ function TraderDayDetail({
 
       <div className="grid grid-cols-2 gap-2 text-center">
         <Stat label="Trades" value={String(d.count)} />
-        <Stat label="Mental" value={r && r.mentalState ? MOOD_EMOJI[r.mentalState] : "—"} />
+        <Stat label="Mental" value={r && r.mentalState ? MOOD_LABEL[r.mentalState] : "—"} />
       </div>
 
       <Section label="Plan prévu (bilan précédent)">
