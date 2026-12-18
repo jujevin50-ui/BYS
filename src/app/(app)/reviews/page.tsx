@@ -19,6 +19,7 @@ import { money, num, pct, pnlClass, rMultiple } from "@/lib/format";
 import { dateFromPeriodKey, inRange, periodBounds, periodKey, periodLabel } from "@/lib/periods";
 import { computeMetrics, type Metrics } from "@/lib/stats";
 import type { Review, ReviewPeriod, Trade } from "@/lib/types";
+import { isOneOf, usePersistentState } from "@/lib/use-persistent-state";
 import { cn } from "@/lib/utils";
 
 export default function ReviewsPage() {
@@ -54,7 +55,10 @@ function Reviews() {
   const { data, trader } = useTrackRecord();
   const params = useSearchParams();
   const q = params.get("period");
-  const [period, setPeriod] = useState<ReviewPeriod>(q === "day" || q === "week" || q === "month" ? q : "day");
+  const [storedPeriod, setPeriod] = usePersistentState<ReviewPeriod>("tr-reviews-period", "day", isOneOf("day", "week", "month"));
+  // Un lien avec ?period=… (Desk, calendrier) a priorité sur la vue mémorisée
+  const [urlPeriod, setUrlPeriod] = useState<ReviewPeriod | null>(q === "day" || q === "week" || q === "month" ? q : null);
+  const period = urlPeriod ?? storedPeriod;
   const [open, setOpen] = useState<{ period: ReviewPeriod; key: string } | null>(() => {
     const d = params.get("date");
     return d && /^\d{4}-\d{2}-\d{2}$/.test(d) && (q === "day" || q === "week" || q === "month")
@@ -127,7 +131,10 @@ function Reviews() {
         <Segmented
           aria-label="Type de bilan"
           value={period}
-          onChange={setPeriod}
+          onChange={(v) => {
+            setUrlPeriod(null);
+            setPeriod(v);
+          }}
           options={[
             { value: "day", label: "Jours" },
             { value: "week", label: "Semaines" },

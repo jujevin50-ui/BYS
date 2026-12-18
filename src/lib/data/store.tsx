@@ -1,5 +1,7 @@
 "use client";
 
+import { accountsOf } from "@/lib/accounts";
+
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import type { AnalysisInput, ExitType, AnalysisStatus, OpenPositionInput, PeriodFilter, ReviewInput, StrategyInput, TradeInput, Trader, TraderFilter, TraderId, TrackRecord } from "@/lib/types";
@@ -76,11 +78,33 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [repo, setRepo] = useState<TrackRecordRepository | null>(null);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
-  const [period, setPeriod] = useState<PeriodFilter>("90d");
+  const [period, setPeriodState] = useState<PeriodFilter>("90d");
   const [trader, setTraderState] = useState<TraderId>("a");
-  useEffect(() => setAccountFilter("all"), [trader]);
   const [dashboardScope, setDashboardScopeState] = useState<TraderFilter>("all");
-  const [accountFilter, setAccountFilter] = useState("all");
+  const [accountFilter, setAccountFilterState] = useState("all");
+  /* Filtres mémorisés entre deux visites : période, et compte choisi par membre */
+  useEffect(() => {
+    const p = localStorage.getItem("tr-period");
+    if (p === "7d" || p === "30d" || p === "90d" || p === "ytd" || p === "all") setPeriodState(p);
+  }, []);
+  useEffect(() => setAccountFilterState(localStorage.getItem(`tr-account-${trader}`) || "all"), [trader]);
+  // Compte mémorisé qui n'existe pas dans le fichier ouvert : retour à « Tous les comptes »
+  useEffect(() => {
+    if (!data || accountFilter === "all") return;
+    const t = data.traders.find((x) => x.id === trader);
+    if (t && !accountsOf(t).some((a) => a.id === accountFilter)) setAccountFilterState("all");
+  }, [data, trader, accountFilter]);
+  const setPeriod = useCallback((p: PeriodFilter) => {
+    setPeriodState(p);
+    localStorage.setItem("tr-period", p);
+  }, []);
+  const setAccountFilter = useCallback(
+    (a: string) => {
+      setAccountFilterState(a);
+      localStorage.setItem(`tr-account-${trader}`, a);
+    },
+    [trader],
+  );
 
   /* Membre actif et vue du dashboard mémorisés entre deux visites + couleur d'accent du membre */
   useEffect(() => {

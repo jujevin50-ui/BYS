@@ -18,6 +18,7 @@ import { formatDistanceToNowStrict, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import { useFilteredTrades } from "@/lib/hooks";
 import { MAIN, accountsOf, filterAccount } from "@/lib/accounts";
+import { isStringArray, usePersistentState } from "@/lib/use-persistent-state";
 import { computeMetrics } from "@/lib/stats";
 import { PERIOD_LABELS, SESSION_LABELS, type PeriodFilter } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -35,11 +36,17 @@ function TradesInner() {
     const tr = data.traders.find((t) => t.id === p.traderId);
     return (tr && accountsOf(tr).find((a) => a.id === (p.accountId ?? MAIN))?.name) ?? "—";
   };
-  const [q, setQ] = useState("");
-  const [pairs, setPairs] = useState<string[]>([]);
-  const [setups, setSetups] = useState<string[]>([]);
-  const [results, setResults] = useState<Result[]>([]);
-  const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "date", dir: "desc" });
+  // Filtres et tri mémorisés entre deux visites (par membre)
+  const [q, setQ] = usePersistentState(`tr-trades-q-${trader}`, "", (v): v is string => typeof v === "string");
+  const [pairs, setPairs] = usePersistentState<string[]>(`tr-trades-pairs-${trader}`, [], isStringArray);
+  const [setups, setSetups] = usePersistentState<string[]>(`tr-trades-setups-${trader}`, [], isStringArray);
+  const [results, setResults] = usePersistentState<Result[]>(`tr-trades-results-${trader}`, [], isStringArray as (v: unknown) => v is Result[]);
+  const [sort, setSort] = usePersistentState<{ key: SortKey; dir: "asc" | "desc" }>(
+    "tr-trades-sort",
+    { key: "date", dir: "desc" },
+    (v): v is { key: SortKey; dir: "asc" | "desc" } =>
+      !!v && typeof v === "object" && ["date", "pnl", "r"].includes((v as { key: string }).key) && ["asc", "desc"].includes((v as { dir: string }).dir),
+  );
   const [limit, setLimit] = useState(PAGE);
 
   // Lien « Voir les trades » depuis une stratégie : /trades?setup=Nom

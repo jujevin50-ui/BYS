@@ -2,7 +2,7 @@
 
 import { parseISO, subDays, subMonths } from "date-fns";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Area, AreaChart, CartesianGrid, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ChartTooltipBox, activeDotFx, axisProps, cursorLine, zeroLine } from "@/components/charts/chart-tooltip";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -13,13 +13,14 @@ import { fdate, money } from "@/lib/format";
 import { TRADER_VAR } from "@/lib/hooks";
 import { equityByTrade, filterTrader } from "@/lib/stats";
 import type { TraderFilter, TraderId } from "@/lib/types";
+import { isOneOf, usePersistentState } from "@/lib/use-persistent-state";
 import { cn } from "@/lib/utils";
 
 type Win = "1w" | "1m" | "3m" | "all";
 
 export function EquityCurve({ scope, className }: { scope: TraderFilter; className?: string }) {
   const { data } = useTrackRecord();
-  const [win, setWin] = useState<Win>("3m");
+  const [win, setWin] = usePersistentState<Win>("tr-equity-window", "3m", isOneOf("1w", "1m", "3m", "all"));
   const router = useRouter();
 
   const series = useMemo(() => {
