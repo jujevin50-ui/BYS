@@ -227,3 +227,32 @@
     transform: none;
   }
 }
+
+/* Bilans en mode lecture : mêmes écrans, sans rien de modifiable */
+.review-read [role="radio"],
+.review-read button[aria-pressed] {
+  pointer-events: none;
+}
+.review-read [role="radio"][aria-checked="false"],
+.review-read button[aria-pressed="false"],
+.review-read [data-edit-only] {
+  display: none;
+}
+.review-read textarea {
+  field-sizing: content;
+  min-height: 0;
+  resize: none;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  padding-left: 0;
+  padding-right: 0;
+  cursor: default;
+}
+.review-read textarea::placeholder {
+  color: transparent;
+}
+.review-read button[role="switch"]:disabled {
+  opacity: 1;
+  cursor: default;
+}

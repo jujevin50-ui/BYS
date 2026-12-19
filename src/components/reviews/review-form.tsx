@@ -55,6 +55,7 @@ export function ReviewForm({
   periodKey,
   existing,
   onSaved,
+  readOnly = false,
 }: {
   traderId: TraderId;
   period: ReviewPeriod;
@@ -62,6 +63,8 @@ export function ReviewForm({
   existing: Review | undefined;
   /** Appelé après l'enregistrement (ex. : fermer la fiche et revenir à la liste) */
   onSaved?: () => void;
+  /** Mode lecture : le bilan s'affiche sans pouvoir être modifié */
+  readOnly?: boolean;
 }) {
   const { data, upsertReview: saveReview, deleteReview } = useTrackRecord();
   const upsertReview = (r: Parameters<typeof saveReview>[0]) => {
@@ -110,7 +113,7 @@ export function ReviewForm({
     setF({ ...f, emotions: f.emotions.includes(e) ? f.emotions.filter((x) => x !== e) : [...f.emotions, e] });
   const extraEmotions = f.emotions.filter((e) => !EMOTIONS.some((x) => x.l === e));
 
-  const footer = (
+  const footer = readOnly ? null : (
     <div className="flex justify-between gap-2 pt-1">
       {existing ? (
         <HoldButton variant="ghost" className="text-loss hover:bg-loss/10 hover:text-loss" onConfirm={() => deleteReview(existing.id)}>
@@ -134,6 +137,7 @@ export function ReviewForm({
         setF={setF}
         existing={existing}
         footer={footer}
+        readOnly={readOnly}
         onSave={() => upsertReview({ traderId, period, periodKey, ...f })}
       />
     );
@@ -154,7 +158,7 @@ export function ReviewForm({
         >
           <div className="space-y-1.5">
             <Label htmlFor="rv-day">Ce que j&apos;ai fait aujourd&apos;hui</Label>
-            <Textarea id="rv-day" rows={6} value={f.whatWorked} onChange={(e) => setF({ ...f, whatWorked: e.target.value })} />
+            <Textarea readOnly={readOnly} id="rv-day" rows={6} value={f.whatWorked} onChange={(e) => setF({ ...f, whatWorked: e.target.value })} />
           </div>
 
           <div className="space-y-1.5">
@@ -188,6 +192,7 @@ export function ReviewForm({
           <div className="space-y-1.5">
             <Label>Émotions</Label>
             <div className="flex flex-wrap gap-1.5">
+              {readOnly && f.emotions.length === 0 && <span className="text-[13px] text-muted-foreground">—</span>}
               {[...EMOTIONS, ...extraEmotions.map((l) => ({ l, e: "•", tone: "neutral" as const }))].map((em) => {
                 const on = f.emotions.includes(em.l);
                 return (
@@ -212,6 +217,7 @@ export function ReviewForm({
                 );
               })}
               <input
+                data-edit-only
                 value={custom}
                 onChange={(e) => setCustom(e.target.value)}
                 onKeyDown={(e) => {
@@ -247,11 +253,11 @@ export function ReviewForm({
       >
         <div className="space-y-1.5">
           <Label htmlFor="rv-ok">Ce qui a marché</Label>
-          <Textarea id="rv-ok" rows={3} value={f.whatWorked} onChange={(e) => setF({ ...f, whatWorked: e.target.value })} placeholder="Setups bien exécutés, bonnes décisions…" />
+          <Textarea readOnly={readOnly} id="rv-ok" rows={3} value={f.whatWorked} onChange={(e) => setF({ ...f, whatWorked: e.target.value })} placeholder="Setups bien exécutés, bonnes décisions…" />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="rv-ko">Erreurs</Label>
-          <Textarea id="rv-ko" rows={3} value={f.mistakes} onChange={(e) => setF({ ...f, mistakes: e.target.value })} placeholder="Ce que je ne referai pas…" />
+          <Textarea readOnly={readOnly} id="rv-ko" rows={3} value={f.mistakes} onChange={(e) => setF({ ...f, mistakes: e.target.value })} placeholder="Ce que je ne referai pas…" />
         </div>
 
         <div className="space-y-1.5">
@@ -268,7 +274,7 @@ export function ReviewForm({
             {rules.map((rule) => (
               <label key={rule} className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 text-[13px]">
                 {rule}
-                <Switch checked={!!f.rules[rule]} onCheckedChange={(v) => setF({ ...f, rules: { ...f.rules, [rule]: v } })} />
+                <Switch disabled={readOnly} checked={!!f.rules[rule]} onCheckedChange={(v) => setF({ ...f, rules: { ...f.rules, [rule]: v } })} />
               </label>
             ))}
           </div>
@@ -297,7 +303,7 @@ export function ReviewForm({
 
         <div className="space-y-1.5">
           <Label htmlFor="rv-plan">Plan pour la suite</Label>
-          <Textarea id="rv-plan" rows={2} value={f.nextPlan} onChange={(e) => setF({ ...f, nextPlan: e.target.value })} placeholder="Objectif, focus, limite de risque…" />
+          <Textarea readOnly={readOnly} id="rv-plan" rows={2} value={f.nextPlan} onChange={(e) => setF({ ...f, nextPlan: e.target.value })} placeholder="Objectif, focus, limite de risque…" />
         </div>
 
         {footer}
@@ -340,6 +346,7 @@ function WeeklyReport({
   setF,
   existing,
   footer,
+  readOnly,
   onSave,
 }: {
   period: "week" | "month";
@@ -349,6 +356,7 @@ function WeeklyReport({
   setF: (v: FormValue) => void;
   existing: Review | undefined;
   footer: React.ReactNode;
+  readOnly: boolean;
   onSave: () => void;
 }) {
   const { data } = useTrackRecord();
@@ -444,6 +452,7 @@ function WeeklyReport({
               <div className="space-y-1.5">
                 <Label htmlFor={`wr-${t.id}`}>Note</Label>
                 <Textarea
+                  readOnly={readOnly}
                   id={`wr-${t.id}`}
                   rows={2}
                   value={note}
@@ -462,6 +471,14 @@ function WeeklyReport({
                 </div>
                 <div className="space-y-1.5">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Après · revue</p>
+                  {readOnly ? (
+                    f.tradeShots[t.id] ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={f.tradeShots[t.id]} alt={`Revue ${t.pair}`} className="w-full rounded-lg border object-contain" />
+                    ) : (
+                      <div className="flex h-32 items-center justify-center rounded-lg border border-dashed text-[12px] text-muted-foreground">Pas de capture</div>
+                    )
+                  ) : (
                   <ScreenshotDrop
                     value={f.tradeShots[t.id]}
                     onChange={(v) => {
@@ -471,6 +488,7 @@ function WeeklyReport({
                       setF({ ...f, tradeShots: next });
                     }}
                   />
+                  )}
                 </div>
               </div>
             </article>
@@ -480,18 +498,18 @@ function WeeklyReport({
 
       <section className="space-y-3">
         <H n={3}>Bilan de la période</H>
-        <Textarea rows={3} value={f.whatWorked} onChange={(e) => setF({ ...f, whatWorked: e.target.value })} aria-label="Bilan de la période" />
+        <Textarea readOnly={readOnly} rows={3} value={f.whatWorked} onChange={(e) => setF({ ...f, whatWorked: e.target.value })} aria-label="Bilan de la période" />
       </section>
 
       <section className="space-y-3">
         <H n={4}>Objectifs</H>
         <div className="space-y-1.5">
           <Label htmlFor="wr-main">Objectif principal</Label>
-          <Textarea id="wr-main" rows={2} value={f.nextPlan} onChange={(e) => setF({ ...f, nextPlan: e.target.value })} />
+          <Textarea readOnly={readOnly} id="wr-main" rows={2} value={f.nextPlan} onChange={(e) => setF({ ...f, nextPlan: e.target.value })} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="wr-sec">Objectifs secondaires</Label>
-          <Textarea id="wr-sec" rows={2} value={f.secondaryGoals} onChange={(e) => setF({ ...f, secondaryGoals: e.target.value })} />
+          <Textarea readOnly={readOnly} id="wr-sec" rows={2} value={f.secondaryGoals} onChange={(e) => setF({ ...f, secondaryGoals: e.target.value })} />
         </div>
       </section>
 

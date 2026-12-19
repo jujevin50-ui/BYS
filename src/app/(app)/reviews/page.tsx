@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, Eye, Pencil, Plus } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { PageHeader } from "@/components/app/page-header";
@@ -275,25 +275,47 @@ function ReviewSheet({ open, onClose }: { open: { period: ReviewPeriod; key: str
     [data.trades, trader, open?.key, open?.period],
   );
   const existing = open ? data.reviews.find((r) => r.traderId === trader && r.period === open.period && r.periodKey === open.key) : undefined;
+  // Un bilan déjà rempli s'ouvre en lecture ; « Modifier » passe en édition
+  const [editing, setEditing] = useState(false);
+  const openId = open ? `${open.period}:${open.key}` : "";
+  const [seen, setSeen] = useState(openId);
+  if (seen !== openId) {
+    setSeen(openId);
+    setEditing(false);
+  }
+  const readOnly = !!existing && !editing;
 
   return (
     <Sheet open={!!open} onOpenChange={(o) => !o && onClose()}>
       <SheetContent aria-describedby={undefined} className="max-w-5xl">
         {open && (
           <>
-            <SheetHeader className="py-3.5">
+            <SheetHeader className="flex items-center justify-between gap-3 py-3.5">
               <SheetTitle className="text-[15px] font-semibold first-letter:uppercase">
                 {open.period === "week" ? "Rapport hebdomadaire" : open.period === "month" ? "Rapport mensuel" : `Bilan ${NAME[open.period]}`} · {periodLabel(open.period, date)}
               </SheetTitle>
+              {existing && (
+                <Button size="sm" variant={readOnly ? "secondary" : "ghost"} className="mr-8" onClick={() => setEditing(readOnly)}>
+                  {readOnly ? (
+                    <>
+                      <Pencil /> Modifier
+                    </>
+                  ) : (
+                    <>
+                      <Eye /> Lecture
+                    </>
+                  )}
+                </Button>
+              )}
             </SheetHeader>
             {open.period !== "day" ? (
-              <SheetBody className="mx-auto w-full max-w-4xl">
-                <ReviewForm traderId={trader} period={open.period} periodKey={open.key} existing={existing} onSaved={onClose} />
+              <SheetBody className={cn("mx-auto w-full max-w-4xl", readOnly && "review-read")}>
+                <ReviewForm traderId={trader} period={open.period} periodKey={open.key} existing={existing} onSaved={onClose} readOnly={readOnly} />
               </SheetBody>
             ) : (
-              <SheetBody className="grid gap-4 space-y-0 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
+              <SheetBody className={cn("grid gap-4 space-y-0 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start", readOnly && "review-read")}>
                 <ReviewStats trades={trades} />
-                <ReviewForm traderId={trader} period={open.period} periodKey={open.key} existing={existing} onSaved={onClose} />
+                <ReviewForm traderId={trader} period={open.period} periodKey={open.key} existing={existing} onSaved={onClose} readOnly={readOnly} />
               </SheetBody>
             )}
           </>
