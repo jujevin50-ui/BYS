@@ -4,10 +4,10 @@
 
 @layer base {
   :root {
-    --background: 220 16% 96.5%;
+    --background: 240 7% 96.5%;
     --window: 0 0% 100%;
     --foreground: 222 22% 11%;
-    --sidebar: 220 14% 96%;
+    --sidebar: 240 6% 96%;
     --card: 0 0% 100%;
     --card-foreground: 222 22% 11%;
     --popover: 0 0% 100%;
@@ -21,7 +21,7 @@
     --muted-foreground: 220 9% 40%;
     --accent: 220 14% 94%;
     --accent-foreground: 222 22% 11%;
-    --border: 220 13% 89%;
+    --border: 240 6% 90%;
     --input: 220 13% 87%;
     /* Accent unique (focus, liens, sélection) : bleu */
     --ring: 221 83% 53%;
@@ -40,37 +40,42 @@
     --chart-neutral: 221 83% 58%;
   }
 
+  /*
+   * Thème sombre « terminal » : anthracite neutre (très légèrement froid), trois niveaux de surface
+   * (fond → carte → popover), bordures à peine visibles, un seul accent (bleu) réservé au focus,
+   * aux sélections et aux liens. Gain / perte restent les seules couleurs franches.
+   */
   .dark {
     color-scheme: dark;
-    --background: 226 18% 5%;
-    --window: 226 16% 7%;
-    --foreground: 220 14% 93%;
-    --sidebar: 224 11% 10%;
-    --card: 227 18% 9%;
-    --card-foreground: 220 14% 93%;
-    --popover: 224 11% 12%;
-    --popover-foreground: 220 14% 93%;
-    --primary: 220 14% 93%;
-    --primary-foreground: 224 14% 8%;
-    --secondary: 224 9% 15%;
-    --secondary-foreground: 220 14% 93%;
-    --muted: 224 9% 14%;
-    --muted-foreground: 222 10% 64%;
-    --accent: 224 9% 17%;
-    --accent-foreground: 220 14% 93%;
-    --border: 226 12% 15.5%;
-    --input: 224 9% 21%;
-    --ring: 217 91% 65%;
-    --gain: 170 68% 48%;
-    --loss: 2 88% 70%;
-    --trader-a: 258 85% 74%;
-    --trader-b: 186 65% 52%;
-    --chart-gain: 172 84% 39%;
-    --chart-loss: 1 83% 65%;
-    --chart-a: 258 90% 74%;
-    --chart-b: 186 70% 52%;
-    --chart-total: 172 84% 39%;
-    --chart-neutral: 217 91% 65%;
+    --background: 240 6% 4.2%;
+    --window: 240 6% 4.2%;
+    --foreground: 240 8% 94%;
+    --sidebar: 240 5% 8%;
+    --card: 240 5% 7.2%;
+    --card-foreground: 240 8% 94%;
+    --popover: 240 5% 9.5%;
+    --popover-foreground: 240 8% 94%;
+    --primary: 240 8% 94%;
+    --primary-foreground: 240 6% 6%;
+    --secondary: 240 4% 11%;
+    --secondary-foreground: 240 8% 94%;
+    --muted: 240 4% 11.5%;
+    --muted-foreground: 240 5% 58%;
+    --accent: 240 4% 12.5%;
+    --accent-foreground: 240 8% 94%;
+    --border: 240 4% 13%;
+    --input: 240 4% 17%;
+    --ring: 214 92% 66%;
+    --gain: 168 62% 48%;
+    --loss: 2 82% 68%;
+    --trader-a: 258 70% 74%;
+    --trader-b: 186 58% 54%;
+    --chart-gain: 170 70% 41%;
+    --chart-loss: 1 75% 63%;
+    --chart-a: 258 75% 72%;
+    --chart-b: 186 62% 50%;
+    --chart-total: 170 70% 41%;
+    --chart-neutral: 214 92% 66%;
   }
 
   * {
@@ -116,10 +121,9 @@
 
   /* Variante horizontale (barre de menu centrée) : lueur au centre plutôt qu'en coin */
   .navbar-shell {
-    background:
-      radial-gradient(70% 140% at 50% 0%, hsl(var(--sidebar-tint) / 0.42) 0%, transparent 70%),
-      linear-gradient(180deg, hsl(var(--sidebar-tint) / 0.16) 0%, hsl(228 18% 7%) 80%),
-      hsl(228 18% 7%);
+    background: linear-gradient(180deg, hsl(240 5% 10.5%), hsl(240 5% 8%));
+    border-color: hsl(0 0% 100% / 0.07);
+    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.05), 0 8px 24px -12px rgb(0 0 0 / 0.6);
   }
   .topbar-enter {
     animation: topbar-enter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -150,12 +154,34 @@
 
   /* Carte : liseré lumineux en haut (profondeur discrète en sombre) */
   .card-sheen {
-    background-image: linear-gradient(180deg, hsl(0 0% 100% / 0.025), transparent 40%);
-    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.04);
+    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.035);
+  }
+  /* Surface secondaire dans une carte (tuiles, blocs repliables) */
+  .surface-2 {
+    @apply rounded-lg bg-foreground/[0.025] ring-1 ring-inset ring-foreground/[0.05];
+  }
+  /* Chiffre héros (le résultat d'une page) */
+  .num-hero {
+    @apply tabular font-semibold leading-none tracking-[-0.035em];
   }
   /* Petit libellé de section / KPI */
   .eyebrow {
     @apply text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground;
+  }
+  /* Section repliable : hauteur animée sans JS (grid 0fr → 1fr) */
+  .collapse-grid {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    opacity: 0;
+  }
+  .collapse-grid[data-open="true"] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  .collapse-grid > * {
+    min-height: 0;
+    overflow: hidden;
   }
   .tabular {
     font-variant-numeric: tabular-nums;
@@ -183,7 +209,8 @@
 }
 .recharts-cartesian-grid-horizontal line {
   stroke: hsl(var(--border));
-  stroke-opacity: 0.7;
+  stroke-opacity: 0.55;
+  stroke-dasharray: 2 4;
 }
 .recharts-tooltip-cursor {
   stroke: hsl(var(--foreground) / 0.18);

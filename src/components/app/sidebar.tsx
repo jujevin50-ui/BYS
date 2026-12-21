@@ -65,19 +65,19 @@ export function TopNav() {
 
   let index = 0;
   return (
-    <header className="topbar-enter relative z-20 hidden h-[68px] shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-4 bg-background px-4 md:grid lg:px-6">
+    <header className="topbar-enter relative z-20 hidden h-[64px] shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-4 border-b border-border/60 bg-background/80 px-4 backdrop-blur-xl md:grid lg:px-6">
       <RefreshLogo className="-ml-1.5 justify-self-start text-[17px]" />
 
       <nav
         aria-label="Navigation principale"
-        className="sidebar-shell navbar-shell dark relative flex items-center gap-0.5 rounded-full border p-1.5 shadow-[0_12px_40px_-16px_hsl(var(--sidebar-tint)/0.55),0_2px_6px_-2px_rgb(0_0_0/0.4)] backdrop-blur-xl"
+        className="navbar-shell dark relative flex items-center gap-0.5 rounded-full border p-1"
         onMouseLeave={() => setHover(null)}
       >
         {/* Pastille de survol : suit la souris */}
         <span
           aria-hidden
           className={cn(
-            "pointer-events-none absolute inset-y-1.5 left-0 rounded-full bg-white/[0.07] transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "pointer-events-none absolute inset-y-1 left-0 rounded-full bg-white/[0.05] transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
             hover ? "opacity-100" : "opacity-0",
           )}
           style={
@@ -93,9 +93,9 @@ export function TopNav() {
         <span
           aria-hidden
           className={cn(
-            "pointer-events-none absolute inset-y-1.5 left-0 rounded-full bg-[linear-gradient(180deg,hsl(var(--sidebar-tint)/0.38),hsl(var(--sidebar-tint)/0.16))] shadow-[inset_0_1px_0_rgb(255_255_255/0.18),inset_0_0_0_1px_hsl(var(--sidebar-tint)/0.35),0_6px_18px_-6px_hsl(var(--sidebar-tint)/0.75)]",
+            "pointer-events-none absolute inset-y-1 left-0 rounded-full bg-white/[0.1] shadow-[inset_0_1px_0_rgb(255_255_255/0.08),inset_0_0_0_1px_rgb(255_255_255/0.06)]",
             ready &&
-              "transition-[transform,width] duration-500 ease-[cubic-bezier(0.34,1.36,0.64,1)]",
+              "transition-[transform,width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
             active ? "opacity-100" : "opacity-0",
           )}
           style={{
@@ -127,16 +127,12 @@ export function TopNav() {
                 style={{ animationDelay: `${delay + 120}ms` }}
                 className={cn(
                   "nav-item-enter relative z-10 flex h-9 shrink-0 items-center gap-2 rounded-full px-3 text-[13px] font-medium text-white transition-[color,opacity,transform] duration-200 active:scale-[0.94] focus-visible:outline-none min-[1360px]:px-3.5",
-                  on ? "opacity-100" : "opacity-70 hover:opacity-100",
+                  on ? "opacity-100" : "opacity-55 hover:opacity-90",
                 )}
               >
                 <Icon
-                  key={on ? "on" : "off"}
-                  className={cn(
-                    "size-4 shrink-0 transition-colors duration-300",
-                    on ? "nav-pop text-white" : "text-white",
-                  )}
-                  strokeWidth={2}
+                  className="size-[15px] shrink-0"
+                  strokeWidth={1.8}
                 />
                 <span className="hidden whitespace-nowrap min-[1360px]:inline">
                   {item.label}
@@ -147,7 +143,7 @@ export function TopNav() {
       </nav>
 
       <div className="flex items-center gap-2 justify-self-end">
-        <div className="sidebar-shell navbar-shell dark w-[176px] rounded-full border p-1 [&>div]:rounded-full [&_button]:rounded-full [&_span[aria-hidden]]:rounded-full">
+        <div className="navbar-shell dark w-[176px] rounded-full border p-1 [&>div]:rounded-full [&>div]:bg-transparent [&_button]:rounded-full [&_span[aria-hidden]]:rounded-full [&_span[aria-hidden]]:bg-white/[0.1]">
           <TraderSwitcher />
         </div>
       </div>
