@@ -11,13 +11,14 @@ import { KeyboardShortcuts } from "./shortcuts";
 import { MobileNav, TopNav } from "./sidebar";
 import { MobileTopBar } from "./file-bar";
 import { UIStateProvider } from "./ui-state";
-import { useTrackRecord } from "@/lib/data/store";
+import { useStore, useTrackRecord } from "@/lib/data/store";
 
 /** Coquille de l'app : barre de menu centrée + contenu. */
 export function WindowShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const mainRef = useRef<HTMLElement>(null);
   const { trader } = useTrackRecord();
+  const { refreshKey } = useStore();
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 });
   }, [pathname]);
@@ -30,7 +31,7 @@ export function WindowShell({ children }: { children: React.ReactNode }) {
           <TopNav />
           <div className="flex min-h-0 flex-1 bg-background">
             <main ref={mainRef} className="min-w-0 flex-1 overflow-y-auto bg-background scrollbar-thin">
-              <div key={`${pathname}:${trader}`} className="page-enter mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">{children}</div>
+              <div key={`${pathname}:${trader}:${refreshKey}`} className="page-enter mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">{children}</div>
             </main>
           </div>
         </div>

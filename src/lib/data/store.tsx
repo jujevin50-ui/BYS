@@ -33,6 +33,10 @@ interface StoreValue {
 
   /* Persistance */
   save: () => Promise<void>;
+  /** Actualise : enregistre ce qui est en attente, relit le fichier et réaffiche la page. */
+  refresh: () => Promise<void>;
+  /** Incrémenté à chaque actualisation (sert de clé pour réafficher la page). */
+  refreshKey: number;
   saveAs: () => Promise<void>;
 
   /* Mutations */
@@ -189,6 +193,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       toast.error("Échec de l'enregistrement", { description: String(e) });
     }
   }, []);
+
+  const [refreshKey, setRefreshKey] = useState(0);
+  const refresh = useCallback(async () => {
+    const r = repoRef.current;
+    try {
+      if (r && r.kind !== "memory") {
+        // Rien ne se perd : on écrit d'abord les modifications en attente, puis on relit la source.
+        if (timer.current) {
+          clearTimeout(timer.current);
+          timer.current = null;
+          if (r.canAutoSave) await writeNow(true);
+        }
+        const fresh = await r.load();
+        past.current = [];
+        future.current = [];
+        setData(fresh);
+      }
+      setRefreshKey((k) => k + 1);
+    } catch (e) {
+      toast.error("Impossible d'actualiser", { description: e instanceof Error ? e.message : String(e) });
+    }
+  }, [writeNow]);
 
   const save = useCallback(async () => {
     const r = repoRef.current;
@@ -366,6 +392,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       canAutoSave: repo?.canAutoSave ?? false,
       saveState,
       lastSavedAt,
+      refresh,
+      refreshKey,
       createNew,
       openFile,
       reopenLast,
@@ -430,7 +458,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       accountFilter,
       setAccountFilter,
     }),
-    [data, booting, repo, saveState, lastSavedAt, createNew, openFile, reopenLast, loadDemo, close, save, saveAs, mutate, period, trader, setTrader, dashboardScope, setDashboardScope, accountFilter],
+    [data, booting, repo, saveState, lastSavedAt, refresh, refreshKey, createNew, openFile, reopenLast, loadDemo, close, save, saveAs, mutate, period, trader, setTrader, dashboardScope, setDashboardScope, accountFilter],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
