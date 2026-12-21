@@ -1,9 +1,12 @@
 "use client";
 
-import { accountsOf } from "@/lib/accounts";
+import { accountOptions } from "@/lib/accounts";
+import { readStored, writeStored } from "@/lib/use-persistent-state";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { toast } from "sonner";
+import { PERIOD_LABELS } from "@/lib/types";
 import type { AnalysisInput, ExitType, AnalysisStatus, OpenPositionInput, PeriodFilter, ReviewInput, StrategyInput, TradeInput, Trader, TraderFilter, TraderId, TrackRecord } from "@/lib/types";
 import type { TrackRecordRepository } from "./repository";
 import { FileRepository, MemoryRepository, downloadJson, supportsFileSystemAccess } from "./file-repository";
@@ -12,6 +15,12 @@ import { createDemoTrackRecord } from "./demo";
 import * as M from "./mutations";
 
 const CLOSED_KEY = "tr-closed";
+
+const isPeriod = (v: unknown): v is PeriodFilter => typeof v === "string" && v in PERIOD_LABELS;
+const isRecordOf =
+  <T,>(ok: (v: unknown) => v is T) =>
+  (v: unknown): v is Record<string, T> =>
+    !!v && typeof v === "object" && !Array.isArray(v) && Object.values(v).every(ok);
 
 type SaveState = "idle" | "dirty" | "saving" | "saved" | "error";
 
@@ -61,14 +70,17 @@ interface StoreValue {
   deleteAnalysis: (id: string) => void;
 
   /* Filtres globaux. `trader` = membre actif (choisi dans la sidebar) : toutes les pages sont à son nom. */
+  /** Période de la page affichée (chaque page a la sienne) */
   period: PeriodFilter;
   setPeriod: (p: PeriodFilter) => void;
   trader: TraderId;
   setTrader: (t: TraderId) => void;
-  /** Seul filtre de membre dans une page : celui du Dashboard (binôme, ou un membre) */
-  /** Filtre de compte (Stats, Calendrier, Trade log) */
+  /** Filtre de compte de la page affichée (chaque page a le sien) : « all » ou une valeur de `accountOptions` */
   accountFilter: string;
+  /** Membres dont les comptes sont proposés dans le filtre de la page */
+  accountScope: TraderFilter;
   setAccountFilter: (a: string) => void;
+  /** Seul filtre de membre dans une page : celui du Dashboard (binôme, ou un membre) */
   dashboardScope: TraderFilter;
   setDashboardScope: (t: TraderFilter) => void;
 }
@@ -82,33 +94,32 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [repo, setRepo] = useState<TrackRecordRepository | null>(null);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
-  const [period, setPeriodState] = useState<PeriodFilter>("90d");
+  const [defaultPeriod, setPeriodState] = useState<PeriodFilter>("90d");
   const [trader, setTraderState] = useState<TraderId>("a");
   const [dashboardScope, setDashboardScopeState] = useState<TraderFilter>("all");
-  const [accountFilter, setAccountFilterState] = useState("all");
-  /* Filtres mémorisés entre deux visites : période, et compte choisi par membre */
+  /* Filtres propres à chaque page (période, compte), mémorisés entre deux visites */
+  const page = usePathname().split("/")[1] || "dashboard";
+  const [periods, setPeriods] = useState<Record<string, PeriodFilter>>({});
+  const [accounts, setAccounts] = useState<Record<string, string>>({});
   useEffect(() => {
-    const p = localStorage.getItem("tr-period");
-    if (p === "7d" || p === "30d" || p === "90d" || p === "ytd" || p === "all") setPeriodState(p);
+    const p = localStorage.getItem("tr-period"); // ancien réglage commun : sert de valeur de départ
+    if (isPeriod(p)) setPeriodState(p);
+    setPeriods(readStored("tr-periods", {}, isRecordOf(isPeriod)));
+    setAccounts(readStored("tr-accounts", {}, isRecordOf((v): v is string => typeof v === "string")));
   }, []);
-  useEffect(() => setAccountFilterState(localStorage.getItem(`tr-account-${trader}`) || "all"), [trader]);
-  // Compte mémorisé qui n'existe pas dans le fichier ouvert : retour à « Tous les comptes »
-  useEffect(() => {
-    if (!data || accountFilter === "all") return;
-    const t = data.traders.find((x) => x.id === trader);
-    if (t && !accountsOf(t).some((a) => a.id === accountFilter)) setAccountFilterState("all");
-  }, [data, trader, accountFilter]);
+  const period = periods[page] ?? defaultPeriod;
+  /** Membres visibles sur la page : les deux sur le Desk et le Dashboard en vue binôme */
+  const accountScope: TraderFilter = page === "dashboard" ? dashboardScope : page === "desk" ? "all" : trader;
+  const accountKey = `${page}:${accountScope}`;
+  // Compte mémorisé qui n'existe pas dans le fichier ouvert : « Tous les comptes »
+  const storedAccount = accounts[accountKey] ?? "all";
+  const accountFilter = data && accountOptions(data.traders, accountScope).some((o) => o.value === storedAccount) ? storedAccount : "all";
   const setPeriod = useCallback((p: PeriodFilter) => {
-    setPeriodState(p);
-    localStorage.setItem("tr-period", p);
-  }, []);
-  const setAccountFilter = useCallback(
-    (a: string) => {
-      setAccountFilterState(a);
-      localStorage.setItem(`tr-account-${trader}`, a);
-    },
-    [trader],
-  );
+    setPeriods((prev) => writeStored("tr-periods", { ...prev, [page]: p }));
+  }, [page]);
+  const setAccountFilter = useCallback((a: string) => {
+    setAccounts((prev) => writeStored("tr-accounts", { ...prev, [accountKey]: a }));
+  }, [accountKey]);
 
   /* Membre actif et vue du dashboard mémorisés entre deux visites + couleur d'accent du membre */
   useEffect(() => {
@@ -456,9 +467,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       dashboardScope,
       setDashboardScope,
       accountFilter,
+      accountScope,
       setAccountFilter,
     }),
-    [data, booting, repo, saveState, lastSavedAt, refresh, refreshKey, createNew, openFile, reopenLast, loadDemo, close, save, saveAs, mutate, period, trader, setTrader, dashboardScope, setDashboardScope, accountFilter],
+    [data, booting, repo, saveState, lastSavedAt, refresh, refreshKey, createNew, openFile, reopenLast, loadDemo, close, save, saveAs, mutate, period, setPeriod, trader, setTrader, dashboardScope, setDashboardScope, accountFilter, accountScope, setAccountFilter],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

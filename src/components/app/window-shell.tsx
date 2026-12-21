@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { AnalysisFormDialog } from "@/components/desk/analysis-form-dialog";
 import { ClosePositionDialog } from "@/components/desk/close-position-dialog";
 import { TradeFormDialog } from "@/components/trades/trade-form-dialog";
@@ -11,6 +11,7 @@ import { KeyboardShortcuts } from "./shortcuts";
 import { MobileNav, TopNav } from "./sidebar";
 import { MobileTopBar } from "./file-bar";
 import { UIStateProvider } from "./ui-state";
+import { useScrollMemory } from "./use-scroll-memory";
 import { useStore, useTrackRecord } from "@/lib/data/store";
 
 /** Coquille de l'app : barre de menu centrée + contenu. */
@@ -19,9 +20,7 @@ export function WindowShell({ children }: { children: React.ReactNode }) {
   const mainRef = useRef<HTMLElement>(null);
   const { trader } = useTrackRecord();
   const { refreshKey } = useStore();
-  useEffect(() => {
-    mainRef.current?.scrollTo({ top: 0 });
-  }, [pathname]);
+  useScrollMemory(mainRef, `${pathname}:${trader}`, refreshKey);
   return (
     <UIStateProvider>
       <div className="h-app">

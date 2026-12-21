@@ -9,7 +9,7 @@ export default function DashboardPage() {
   const who = scope === "all" ? `${data.traders[0].name} & ${data.traders[1].name}` : data.traders.find((t) => t.id === scope)!.name;
   return (
     <>
-      <PageHeader title="Dashboard" subtitle={who} scopeMenu />
+      <PageHeader title="Dashboard" subtitle={who} scopeMenu accountMenu />
       <DashboardView scope={scope} />
     </>
   );

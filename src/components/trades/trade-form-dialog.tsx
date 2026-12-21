@@ -16,7 +16,7 @@ import { useTrackRecord } from "@/lib/data/store";
 import { EXIT_LABELS, SESSION_LABELS, type Direction, type ExitType, type TradeAnalysis, type TradeInput, type TradingSession, type TraderId } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { currentBalance, riskAmount } from "@/lib/account";
-import { accountsOf, MAIN, tradesOfAccount, viaAccount } from "@/lib/accounts";
+import { accountsOf, defaultAccountFor, MAIN, tradesOfAccount, viaAccount } from "@/lib/accounts";
 import { money } from "@/lib/format";
 import { TraderAvatar } from "@/components/app/trader-avatar";
 import { Switch } from "@/components/ui/switch";
@@ -135,7 +135,7 @@ export function TradeFormDialog() {
       commission: "",
       followedStrategy: true,
       exitDate: "",
-      accountId: accountFilter !== "all" ? accountFilter : MAIN,
+      accountId: defaultAccountFor(data.traders.find((t) => t.id === traderFilter)!, accountFilter),
     };
   };
 

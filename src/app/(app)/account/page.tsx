@@ -10,9 +10,10 @@ import { accountsOf } from "@/lib/accounts";
 import { useTrackRecord } from "@/lib/data/store";
 
 export default function AccountPage() {
-  const { data, trader } = useTrackRecord();
+  const { data, trader, accountFilter } = useTrackRecord();
   const me = data.traders.find((t) => t.id === trader)!;
   const accounts = accountsOf(me);
+  const shown = accountFilter === "all" ? accounts : accounts.filter((a) => a.id === accountFilter);
   const [adding, setAdding] = useState(false);
   return (
     <>
@@ -20,6 +21,7 @@ export default function AccountPage() {
         title="Comptes"
         subtitle={`${accounts.length} compte${accounts.length > 1 ? "s" : ""} · ${me.name}`}
         period={false}
+        accountMenu
         actions={
           <Button size="sm" onClick={() => setAdding(true)}>
             <Plus /> Compte
@@ -27,7 +29,7 @@ export default function AccountPage() {
         }
       />
       <div className="grid gap-4 xl:grid-cols-2">
-        {accounts.map((a) => (
+        {shown.map((a) => (
           <AccountCard key={a.id} trader={me} accountId={a.id} />
         ))}
       </div>

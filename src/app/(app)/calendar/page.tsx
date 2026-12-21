@@ -14,21 +14,27 @@ import { filterAccount } from "@/lib/accounts";
 import { useTrackRecord } from "@/lib/data/store";
 import { money, pct, pnlClass } from "@/lib/format";
 import { byDay, computeMetrics, filterTrader } from "@/lib/stats";
+import { usePersistentState } from "@/lib/use-persistent-state";
 import { cn } from "@/lib/utils";
+
+const isMonth = (v: unknown): v is string => typeof v === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
 
 function CalendarInner() {
   const { data, trader, accountFilter } = useTrackRecord();
   const params = useSearchParams();
-  const [month, setMonth] = useState(() => new Date());
+  // Mois affiché : retrouvé en revenant sur la page (tant que l'onglet est ouvert)
+  const [monthIso, setMonthIso] = usePersistentState<string>("tr-calendar-month", format(new Date(), "yyyy-MM"), isMonth, "session");
+  const month = useMemo(() => parseISO(`${monthIso}-01`), [monthIso]);
+  const setMonth = (d: Date) => setMonthIso(format(d, "yyyy-MM"));
   const [day, setDay] = useState<string | null>(null);
 
   useEffect(() => {
     const d = params.get("day");
     if (d) {
-      setMonth(parseISO(d));
+      setMonthIso(d.slice(0, 7));
       setDay(d);
     }
-  }, [params]);
+  }, [params, setMonthIso]);
 
   const trades = useMemo(() => filterAccount(filterTrader(data.trades, trader), accountFilter), [data.trades, trader, accountFilter]);
   const days = useMemo(() => byDay(trades), [trades]);
@@ -46,10 +52,10 @@ function CalendarInner() {
           <div className="flex items-center gap-2">
             <h2 className="min-w-[150px] text-lg font-semibold capitalize tracking-tight">{format(month, "MMMM yyyy", { locale: fr })}</h2>
             <div className="flex">
-              <Button variant="ghost" size="icon-sm" aria-label="Mois précédent" onClick={() => setMonth((d) => addMonths(d, -1))}>
+              <Button variant="ghost" size="icon-sm" aria-label="Mois précédent" onClick={() => setMonth(addMonths(month, -1))}>
                 <ChevronLeft />
               </Button>
-              <Button variant="ghost" size="icon-sm" aria-label="Mois suivant" onClick={() => setMonth((d) => addMonths(d, 1))}>
+              <Button variant="ghost" size="icon-sm" aria-label="Mois suivant" onClick={() => setMonth(addMonths(month, 1))}>
                 <ChevronRight />
               </Button>
             </div>

@@ -2,11 +2,18 @@
 
 import { useCallback, useEffect, useState, type SetStateAction } from "react";
 
-/** Lit une valeur mémorisée (localStorage), ou `fallback` si absente / invalide. */
-export function readStored<T>(key: string, fallback: T, valid?: (v: unknown) => v is T): T {
+/**
+ * Où mémoriser : « local » pour les réglages (gardés d'une visite à l'autre),
+ * « session » pour la position dans une page (gardée tant que l'onglet est ouvert).
+ */
+type Area = "local" | "session";
+const area = (a: Area) => (a === "session" ? sessionStorage : localStorage);
+
+/** Lit une valeur mémorisée, ou `fallback` si absente / invalide. */
+export function readStored<T>(key: string, fallback: T, valid?: (v: unknown) => v is T, where: Area = "local"): T {
   if (typeof window === "undefined") return fallback;
   try {
-    const raw = localStorage.getItem(key);
+    const raw = area(where).getItem(key);
     if (raw == null) return fallback;
     const v = JSON.parse(raw) as unknown;
     return valid ? (valid(v) ? v : fallback) : (v as T);
@@ -15,24 +22,30 @@ export function readStored<T>(key: string, fallback: T, valid?: (v: unknown) => 
   }
 }
 
+/** Mémorise une valeur et la renvoie. */
+export function writeStored<T>(key: string, value: T, where: Area = "local"): T {
+  try {
+    area(where).setItem(key, JSON.stringify(value));
+  } catch {
+    /* stockage plein ou indisponible : on garde juste l'état en mémoire */
+  }
+  return value;
+}
+
 /**
  * useState mémorisé entre deux visites (filtres, tris…).
  * La valeur est relue quand `key` change, et réécrite à chaque modification.
  */
-export function usePersistentState<T>(key: string, initial: T, valid?: (v: unknown) => v is T) {
-  const [state, setState] = useState<T>(() => readStored(key, initial, valid));
+export function usePersistentState<T>(key: string, initial: T, valid?: (v: unknown) => v is T, where: Area = "local") {
+  const [state, setState] = useState<T>(() => readStored(key, initial, valid, where));
   const [loadedKey, setLoadedKey] = useState(key);
   if (loadedKey !== key) {
     setLoadedKey(key);
-    setState(readStored(key, initial, valid));
+    setState(readStored(key, initial, valid, where));
   }
   useEffect(() => {
-    try {
-      localStorage.setItem(key, JSON.stringify(state));
-    } catch {
-      /* stockage plein ou indisponible : on garde juste l'état en mémoire */
-    }
-  }, [key, state]);
+    writeStored(key, state, where);
+  }, [key, state, where]);
   const set = useCallback((v: SetStateAction<T>) => setState(v), []);
   return [state, set] as const;
 }

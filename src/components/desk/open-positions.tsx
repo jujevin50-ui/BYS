@@ -13,6 +13,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { EmptyState } from "@/components/ui/empty-state";
 import { Panel } from "@/components/ui/panel";
 import { riskAmount } from "@/lib/account";
+import { filterAccount } from "@/lib/accounts";
 import { useTrackRecord } from "@/lib/data/store";
 import { money } from "@/lib/format";
 import type { TraderFilter } from "@/lib/types";
@@ -22,12 +23,12 @@ import type { TraderFilter } from "@/lib/types";
  * sur le Dashboard en vue binôme. Seul le membre actif peut gérer ses propres positions.
  */
 export function OpenPositions({ compact = false, scope, title, bare = false }: { compact?: boolean; scope?: TraderFilter; title?: string; bare?: boolean }) {
-  const { data, trader: me, deletePosition } = useTrackRecord();
+  const { data, trader: me, accountFilter, deletePosition } = useTrackRecord();
   const trader = scope ?? me;
   const canAdd = trader === me;
   const { setClosingPositionId, openEditPosition, openNewTrade } = useUI();
   const router = useRouter();
-  const list = data.openPositions
+  const list = filterAccount(data.openPositions, accountFilter)
     .filter((p) => trader === "all" || p.traderId === trader)
     .sort((a, b) => b.date.localeCompare(a.date));
   const names = Object.fromEntries(data.traders.map((t) => [t.id, t.name]));

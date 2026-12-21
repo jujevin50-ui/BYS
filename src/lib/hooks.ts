@@ -7,10 +7,9 @@ import { filterTrader } from "@/lib/stats";
 import { filterAccount } from "@/lib/accounts";
 import type { TraderFilter, TraderId } from "@/lib/types";
 
-/** Trades filtrés par la période + le trader de la barre du haut (ou un trader forcé). */
-export function useFilteredTrades(forceTrader?: TraderFilter, opts?: { byAccount?: boolean }) {
-  const { data, period, trader, accountFilter } = useTrackRecord();
-  const acc = opts?.byAccount ? accountFilter : "all";
+/** Trades filtrés par la période et le compte de la page + le membre actif (ou un membre forcé). */
+export function useFilteredTrades(forceTrader?: TraderFilter) {
+  const { data, period, trader, accountFilter: acc } = useTrackRecord();
   const who = forceTrader ?? trader;
   return useMemo(() => {
     const range = rangeFor(period);

@@ -1,7 +1,8 @@
 "use client";
 
 import { CalendarRange, ChevronDown, Plus, Users, Wallet } from "lucide-react";
-import { accountsOf } from "@/lib/accounts";
+import { Fragment } from "react";
+import { accountOptions } from "@/lib/accounts";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -48,32 +49,42 @@ export function PeriodMenu() {
   );
 }
 
-/** Filtre de compte du membre actif (Stats, Calendrier, Trade log) */
-export function AccountMenu() {
-  const { data, trader, accountFilter, setAccountFilter } = useTrackRecord();
-  const me = data.traders.find((t) => t.id === trader)!;
-  const accounts = accountsOf(me);
-  const current = accountFilter === "all" ? "Tous les comptes" : accounts.find((a) => a.id === accountFilter)?.label ?? "Tous les comptes";
+/** Filtre de compte de la page (chaque page garde le sien) */
+export function AccountMenu({ size }: { size?: "sm" }) {
+  const { data, accountFilter, accountScope, setAccountFilter } = useTrackRecord();
+  const options = accountOptions(data.traders, accountScope);
+  const current = options.find((o) => o.value === accountFilter);
+  const both = accountScope === "all";
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="secondary">
-          <Wallet className="text-muted-foreground" />
-          {current}
+        <Button variant="secondary" size={size} aria-label="Filtrer par compte">
+          {both && current ? <TraderDot id={current.trader.id} /> : <Wallet className="text-muted-foreground" />}
+          <span className="max-w-[180px] truncate">{current?.label ?? "Tous les comptes"}</span>
           <ChevronDown className="!size-3.5 text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuLabel>Compte</DropdownMenuLabel>
-        <DropdownMenuCheckItem checked={accountFilter === "all"} onSelect={() => setAccountFilter("all")}>
+        <DropdownMenuCheckItem checked={!current} onSelect={() => setAccountFilter("all")}>
           Tous les comptes
         </DropdownMenuCheckItem>
-        <DropdownMenuSeparator />
-        {accounts.map((a) => (
-          <DropdownMenuCheckItem key={a.id} checked={accountFilter === a.id} onSelect={() => setAccountFilter(a.id)}>
-            {a.label}
-          </DropdownMenuCheckItem>
-        ))}
+        {data.traders.map((t) => {
+          const own = options.filter((o) => o.trader.id === t.id);
+          if (!own.length) return null;
+          return (
+            <Fragment key={t.id}>
+              <DropdownMenuSeparator />
+              {both && <DropdownMenuLabel>{t.name}</DropdownMenuLabel>}
+              {own.map((o) => (
+                <DropdownMenuCheckItem key={o.value} checked={o.value === accountFilter} onSelect={() => setAccountFilter(o.value)}>
+                  {both && <TraderDot id={t.id} />}
+                  {o.label}
+                </DropdownMenuCheckItem>
+              ))}
+            </Fragment>
+          );
+        })}
       </DropdownMenuContent>
     </DropdownMenu>
   );

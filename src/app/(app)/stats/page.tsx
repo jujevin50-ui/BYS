@@ -24,7 +24,7 @@ type Row = { label: string; get: (m: Metrics) => React.ReactNode; tone?: (m: Met
 
 export default function StatsPage() {
   const { data, period, trader } = useTrackRecord();
-  const { trades: scoped, prevTrades } = useFilteredTrades(undefined, { byAccount: true });
+  const { trades: scoped, prevTrades } = useFilteredTrades();
   const prev = useMemo(() => (prevTrades?.length ? computeMetrics(prevTrades) : null), [prevTrades]);
   const reduced = usePrefersReducedMotion();
   const c = data.currency;

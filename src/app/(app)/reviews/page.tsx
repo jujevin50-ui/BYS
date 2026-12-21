@@ -14,6 +14,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Panel } from "@/components/ui/panel";
 import { Segmented } from "@/components/ui/segmented";
 import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { filterAccount } from "@/lib/accounts";
 import { useTrackRecord } from "@/lib/data/store";
 import { money, num, pct, pnlClass, rMultiple } from "@/lib/format";
 import { dateFromPeriodKey, inRange, periodBounds, periodKey, periodLabel } from "@/lib/periods";
@@ -52,7 +53,7 @@ function shortLabel(period: ReviewPeriod, key: string) {
 }
 
 function Reviews() {
-  const { data, trader } = useTrackRecord();
+  const { data, trader, accountFilter } = useTrackRecord();
   const params = useSearchParams();
   const q = params.get("period");
   const [storedPeriod, setPeriod] = usePersistentState<ReviewPeriod>("tr-reviews-period", "day", isOneOf("day", "week", "month"));
@@ -66,7 +67,7 @@ function Reviews() {
       : null;
   });
 
-  const mine = useMemo(() => data.trades.filter((t) => t.traderId === trader), [data.trades, trader]);
+  const mine = useMemo(() => filterAccount(data.trades.filter((t) => t.traderId === trader), accountFilter), [data.trades, trader, accountFilter]);
   const reviews = useMemo(() => data.reviews.filter((r) => r.traderId === trader && r.period === period), [data.reviews, trader, period]);
 
   // Une ligne par période qui a des trades ou un bilan, la plus récente en haut
@@ -125,7 +126,7 @@ function Reviews() {
 
   return (
     <>
-      <PageHeader title="Bilans" period={false} />
+      <PageHeader title="Bilans" period={false} accountMenu />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <Segmented
@@ -266,13 +267,13 @@ function ReviewCell({ review, period }: { review?: Review; period: ReviewPeriod 
 
 /** Panneau d'un bilan : stats de la période + formulaire */
 function ReviewSheet({ open, onClose }: { open: { period: ReviewPeriod; key: string } | null; onClose: () => void }) {
-  const { data, trader } = useTrackRecord();
+  const { data, trader, accountFilter } = useTrackRecord();
   const date = open ? dateFromPeriodKey(open.period, open.key) : new Date();
   const bounds = open ? periodBounds(open.period, date) : null;
   const trades = useMemo(
-    () => (bounds ? data.trades.filter((t) => t.traderId === trader && inRange(t.date, bounds)) : []),
+    () => (bounds ? filterAccount(data.trades, accountFilter).filter((t) => t.traderId === trader && inRange(t.date, bounds)) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data.trades, trader, open?.key, open?.period],
+    [data.trades, trader, accountFilter, open?.key, open?.period],
   );
   const existing = open ? data.reviews.find((r) => r.traderId === trader && r.period === open.period && r.periodKey === open.key) : undefined;
   // Un bilan déjà rempli s'ouvre en lecture ; « Modifier » passe en édition

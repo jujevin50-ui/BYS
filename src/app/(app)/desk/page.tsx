@@ -5,13 +5,14 @@ import { fr } from "date-fns/locale";
 import { ImageOff, MessageSquare, Plus, ThumbsDown, ThumbsUp } from "lucide-react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useState } from "react";
-import { PageHeader } from "@/components/app/page-header";
+import { AccountMenu, PageHeader } from "@/components/app/page-header";
 import { TraderAvatar } from "@/components/app/trader-avatar";
 import { useUI } from "@/components/app/ui-state";
 import { AnalysisSheet } from "@/components/desk/analysis-sheet";
 import { DailyReviews } from "@/components/desk/daily-reviews";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
+import { filterAccount } from "@/lib/accounts";
 import { useTrackRecord } from "@/lib/data/store";
 import { ANALYSIS_STATUS_LABELS, type Analysis, type TraderId } from "@/lib/types";
 import { isOneOf, usePersistentState } from "@/lib/use-persistent-state";
@@ -39,19 +40,21 @@ function SectionHead({ title, count, children }: { title: string; count?: number
 /* ----------------------------- Positions ----------------------------- */
 
 function Positions() {
-  const { data, trader: me } = useTrackRecord();
+  const { data, trader: me, accountFilter } = useTrackRecord();
   const { setClosingPositionId, openEditPosition, openTradeSheet } = useUI();
   const traders = Object.fromEntries(data.traders.map((t) => [t.id, t]));
-  const list = [...data.openPositions].sort(
+  const list = [...filterAccount(data.openPositions, accountFilter)].sort(
     (a, b) => Number(b.traderId === me) - Number(a.traderId === me) || b.date.localeCompare(a.date),
   );
 
   return (
     <section>
-      <SectionHead title="Positions ouvertes" count={list.length} />
+      <SectionHead title="Positions ouvertes" count={list.length}>
+        <AccountMenu size="sm" />
+      </SectionHead>
       <div className="overflow-hidden rounded-xl border bg-card">
         {list.length === 0 ? (
-          <p className="px-4 py-3 text-[13px] text-muted-foreground">Aucune position ouverte. Déclenche une analyse pour en ouvrir une.</p>
+          <p className="px-4 py-3 text-[13px] text-muted-foreground">{accountFilter === "all" ? "Aucune position ouverte. Déclenche une analyse pour en ouvrir une." : "Aucune position ouverte sur ce compte."}</p>
         ) : (
           <table className="w-full text-[13px]">
             <thead className="bg-muted/40 text-[11px] text-muted-foreground">

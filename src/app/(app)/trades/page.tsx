@@ -2,10 +2,11 @@
 
 import { Pencil, Search } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo } from "react";
 import { PageHeader } from "@/components/app/page-header";
 import { useUI } from "@/components/app/ui-state";
 import { FilterPill } from "@/components/trades/filter-pill";
+import { TradeGallery } from "@/components/trades/trade-gallery";
 import { TradeTable, type SortKey } from "@/components/trades/trade-table";
 import { Segmented } from "@/components/ui/segmented";
 import { Button } from "@/components/ui/button";
@@ -27,18 +28,26 @@ import { cn } from "@/lib/utils";
 type Result = "win" | "loss" | "be";
 const RESULT_LABELS: Record<Result, string> = { win: "Gagnants", loss: "Perdants", be: "Break-even" };
 const PAGE = 50;
+const SORTS: { value: `${SortKey}:${"asc" | "desc"}`; label: string }[] = [
+  { value: "date:desc", label: "Plus récents" },
+  { value: "date:asc", label: "Plus anciens" },
+  { value: "pnl:desc", label: "Meilleur P&L" },
+  { value: "pnl:asc", label: "Pire P&L" },
+  { value: "r:desc", label: "Meilleur RR" },
+  { value: "r:asc", label: "Pire RR" },
+];
 
 function TradesInner() {
   const { data, trader, period, setPeriod, accountFilter } = useTrackRecord();
   const params = useSearchParams();
   const { openNewTrade, openEditPosition, setClosingPositionId, openTradeSheet } = useUI();
-  const { trades } = useFilteredTrades(undefined, { byAccount: true });
+  const { trades } = useFilteredTrades();
   const accountName = (p: { traderId: string; accountId?: string }) => {
     const tr = data.traders.find((t) => t.id === p.traderId);
     return (tr && accountsOf(tr).find((a) => a.id === (p.accountId ?? MAIN))?.name) ?? "—";
   };
   // Filtres et tri mémorisés entre deux visites (par membre)
-  const [view, setView] = usePersistentState<"essential" | "detailed">("tr-trades-view", "essential", isOneOf("essential", "detailed"));
+  const [view, setView] = usePersistentState<"essential" | "detailed" | "gallery">("tr-trades-view", "essential", isOneOf("essential", "detailed", "gallery"));
   const [q, setQ] = usePersistentState(`tr-trades-q-${trader}`, "", (v): v is string => typeof v === "string");
   const [pairs, setPairs] = usePersistentState<string[]>(`tr-trades-pairs-${trader}`, [], isStringArray);
   const [setups, setSetups] = usePersistentState<string[]>(`tr-trades-setups-${trader}`, [], isStringArray);
@@ -49,7 +58,8 @@ function TradesInner() {
     (v): v is { key: SortKey; dir: "asc" | "desc" } =>
       !!v && typeof v === "object" && ["date", "pnl", "r"].includes((v as { key: string }).key) && ["asc", "desc"].includes((v as { dir: string }).dir),
   );
-  const [limit, setLimit] = useState(PAGE);
+  // Nombre de trades dépliés : sans lui, on ne pourrait pas revenir au même endroit de la liste
+  const [limit, setLimit] = usePersistentState<number>(`tr-trades-limit-${trader}`, PAGE, (v): v is number => typeof v === "number" && v >= PAGE, "session");
 
   // Lien « Voir les trades » depuis une stratégie : /trades?setup=Nom
   useEffect(() => {
@@ -176,6 +186,20 @@ function TradesInner() {
           onChange={(v) => setPeriod((v[0] as PeriodFilter) ?? "all")}
           isDefault={period === "all"}
         />
+        {/* Le tableau se trie par ses en-têtes ; la galerie n'en a pas */}
+        {view === "gallery" && (
+          <FilterPill
+            label="Tri"
+            single
+            options={SORTS}
+            selected={[`${sort.key}:${sort.dir}`]}
+            onChange={([v]) => {
+              const [key, dir] = v.split(":") as [SortKey, "asc" | "desc"];
+              setSort({ key, dir });
+            }}
+            isDefault={sort.key === "date" && sort.dir === "desc"}
+          />
+        )}
         {activeFilters > 0 && (
           <Button
             variant="ghost"
@@ -192,12 +216,13 @@ function TradesInner() {
         )}
         <Segmented
           className="ml-auto"
-          aria-label="Colonnes du tableau"
+          aria-label="Affichage des trades"
           value={view}
           onChange={setView}
           options={[
             { value: "essential", label: "Essentiel" },
             { value: "detailed", label: "Détaillé" },
+            { value: "gallery", label: "Galerie" },
           ]}
         />
       </div>
@@ -219,7 +244,7 @@ function TradesInner() {
             </span>
           </div>
         )}
-        {filtered.length === 0 && openPos.length === 0 ? (
+        {filtered.length === 0 && (openPos.length === 0 || view === "gallery") ? (
           data.trades.length === 0 ? (
             <EmptyState
               title="Aucun trade pour l'instant"
@@ -231,7 +256,11 @@ function TradesInner() {
           )
         ) : (
           <>
-            <TradeTable trades={filtered.slice(0, limit)} sort={sort} onSort={onSort} detailed={view === "detailed"} />
+            {view === "gallery" ? (
+              <TradeGallery trades={filtered.slice(0, limit)} />
+            ) : (
+              <TradeTable trades={filtered.slice(0, limit)} sort={sort} onSort={onSort} detailed={view === "detailed"} />
+            )}
             {filtered.length > limit && (
               <div className="flex justify-center border-t p-3">
                 <Button variant="ghost" size="sm" onClick={() => setLimit((l) => l + PAGE)}>

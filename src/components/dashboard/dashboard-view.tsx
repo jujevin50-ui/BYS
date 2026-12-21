@@ -8,6 +8,7 @@ import { Panel } from "@/components/ui/panel";
 import { useFilteredTrades } from "@/lib/hooks";
 import type { TraderFilter } from "@/lib/types";
 import { useTrackRecord } from "@/lib/data/store";
+import { filterAccount } from "@/lib/accounts";
 import { OpenPositions } from "@/components/desk/open-positions";
 import { Disclosure } from "@/components/ui/disclosure";
 import { InsightTiles } from "./insights";
@@ -24,9 +25,10 @@ import { SummaryCard } from "./summary-card";
 export function DashboardView({ scope }: { scope?: TraderFilter }) {
   const { trades, prevTrades, all, trader } = useFilteredTrades(scope);
   const router = useRouter();
-  const { data } = useTrackRecord();
+  const { data, accountFilter } = useTrackRecord();
+  const hasOpen = filterAccount(data.openPositions, accountFilter).some((p) => trader === "all" || p.traderId === trader);
 
-  if (all.length === 0) {
+  if (all.length === 0 && accountFilter === "all") {
     return (
       <Panel title="Bienvenue">
         <EmptyState
@@ -44,7 +46,7 @@ export function DashboardView({ scope }: { scope?: TraderFilter }) {
 
       <InsightTiles trades={trades} prevTrades={prevTrades} />
 
-      {data.openPositions.some((p) => trader === "all" || p.traderId === trader) && <OpenPositions compact scope={trader} />}
+      {hasOpen && <OpenPositions compact scope={trader} />}
 
       <Panel
         title="Derniers trades"
@@ -58,7 +60,7 @@ export function DashboardView({ scope }: { scope?: TraderFilter }) {
         {trades.length ? (
           <TradeTable trades={trades.slice(0, 5)} compact showTrader={trader === "all"} />
         ) : (
-          <EmptyState compact title="Aucun trade sur la période" description="Élargis la période dans la barre du haut." />
+          <EmptyState compact title="Aucun trade sur la période" description="Élargis la période ou change de compte en haut de la page." />
         )}
       </Panel>
 
