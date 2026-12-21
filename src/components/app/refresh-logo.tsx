@@ -2,14 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Tooltip } from "@/components/ui/tooltip";
 import { useStore } from "@/lib/data/store";
 import { cn } from "@/lib/utils";
 import { SjLogo } from "./logo";
 
 /** Logo BYS cliquable : actualise la page (données relues, page réaffichée). */
 export function RefreshLogo({ size = 26, className }: { size?: number; className?: string }) {
-  const { refresh, repoLabel } = useStore();
+  const { refresh } = useStore();
   const router = useRouter();
   const [spinning, setSpinning] = useState(false);
 
@@ -24,13 +23,11 @@ export function RefreshLogo({ size = 26, className }: { size?: number; className
   };
 
   return (
-    <Tooltip content="Actualiser la page" side="bottom">
       <button
         type="button"
         onClick={onClick}
         aria-label="Actualiser la page"
         aria-busy={spinning}
-        title={repoLabel || undefined}
         className={cn(
           "group flex items-center gap-2 rounded-xl px-1.5 py-1 font-bold tracking-tight transition-[transform,background-color] duration-200 hover:bg-foreground/[0.05] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
           className,
@@ -41,6 +38,5 @@ export function RefreshLogo({ size = 26, className }: { size?: number; className
         </span>
         BYS
       </button>
-    </Tooltip>
   );
 }

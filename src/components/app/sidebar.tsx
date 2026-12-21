@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { RefreshLogo } from "./refresh-logo";
 import {
@@ -39,7 +38,9 @@ function measure(el: HTMLElement | null | undefined): Box {
  */
 export function TopNav() {
   const pathname = usePathname();
-  const linkRefs = useRef(new Map<string, HTMLAnchorElement>());
+  // Boutons plutôt que liens : pas d'adresse affichée par le navigateur en bas de l'écran au survol
+  const router = useRouter();
+  const linkRefs = useRef(new Map<string, HTMLButtonElement>());
   const [active, setActive] = useState<Box>(null);
   const [hover, setHover] = useState<Box>(null);
   const [ready, setReady] = useState(false);
@@ -108,16 +109,20 @@ export function TopNav() {
           const Icon = item.icon;
           const delay = index++ * 35;
           return (
-            <Tooltip key={item.href} content={item.label} side="bottom">
-              <Link
-                href={item.href}
+            <button
+                key={item.href}
+                type="button"
+                onClick={() => router.push(item.href)}
                 ref={(el) => {
                   if (el) linkRefs.current.set(item.href, el);
                   else linkRefs.current.delete(item.href);
                 }}
                 aria-current={on ? "page" : undefined}
                 aria-label={item.label}
-                onMouseEnter={(e) => setHover(measure(e.currentTarget))}
+                onMouseEnter={(e) => {
+                  router.prefetch(item.href);
+                  setHover(measure(e.currentTarget));
+                }}
                 onFocus={(e) => setHover(measure(e.currentTarget))}
                 style={{ animationDelay: `${delay + 120}ms` }}
                 className={cn(
@@ -136,8 +141,7 @@ export function TopNav() {
                 <span className="hidden whitespace-nowrap min-[1360px]:inline">
                   {item.label}
                 </span>
-              </Link>
-            </Tooltip>
+              </button>
           );
         })}
       </nav>
