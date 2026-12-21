@@ -114,6 +114,20 @@
     --st-l: 52%;
   }
 
+  /* Variante horizontale (barre de menu centrée) : lueur au centre plutôt qu'en coin */
+  .navbar-shell {
+    background:
+      radial-gradient(70% 140% at 50% 0%, hsl(var(--sidebar-tint) / 0.42) 0%, transparent 70%),
+      linear-gradient(180deg, hsl(var(--sidebar-tint) / 0.16) 0%, hsl(228 18% 7%) 80%),
+      hsl(228 18% 7%);
+  }
+  .topbar-enter {
+    animation: topbar-enter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .nav-item-enter {
+    animation: nav-item-enter 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
   /* Apparition des pages (changement de menu ou de trader) */
   .page-enter {
     animation: page-enter 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -123,7 +137,9 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .page-enter,
-    .nav-pop {
+    .nav-pop,
+    .topbar-enter,
+    .nav-item-enter {
       animation: none;
     }
   }
@@ -217,6 +233,26 @@
     opacity: 1;
     transform: none;
     filter: none;
+  }
+}
+@keyframes topbar-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes nav-item-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 @keyframes nav-pop {

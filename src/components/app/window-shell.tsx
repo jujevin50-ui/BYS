@@ -8,12 +8,12 @@ import { TradeFormDialog } from "@/components/trades/trade-form-dialog";
 import { TradeSheet } from "@/components/trades/trade-sheet";
 import { CommandPalette } from "./command-palette";
 import { KeyboardShortcuts } from "./shortcuts";
-import { MobileNav, Sidebar } from "./sidebar";
+import { MobileNav, TopNav } from "./sidebar";
 import { MobileTopBar } from "./file-bar";
 import { UIStateProvider } from "./ui-state";
 import { useTrackRecord } from "@/lib/data/store";
 
-/** Coquille de l'app : sidebar translucide + contenu. */
+/** Coquille de l'app : barre de menu centrée + contenu. */
 export function WindowShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const mainRef = useRef<HTMLElement>(null);
@@ -27,8 +27,8 @@ export function WindowShell({ children }: { children: React.ReactNode }) {
         <div className="flex h-full flex-col overflow-hidden bg-window">
           <MobileTopBar />
           <MobileNav />
+          <TopNav />
           <div className="flex min-h-0 flex-1 bg-background">
-            <Sidebar />
             <main ref={mainRef} className="min-w-0 flex-1 overflow-y-auto bg-background scrollbar-thin">
               <div key={`${pathname}:${trader}`} className="page-enter mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">{children}</div>
             </main>
