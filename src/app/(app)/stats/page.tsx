@@ -9,11 +9,14 @@ import { ChartTooltipBox, RoundedBar, axisProps, zeroLine } from "@/components/c
 import { BreakdownTable } from "@/components/stats/breakdown-table";
 import { SetupBreakdown } from "@/components/stats/setup-breakdown";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Card } from "@/components/ui/card";
+import { Disclosure } from "@/components/ui/disclosure";
+import { Delta, ProgressBar, Ring } from "@/components/ui/metric";
 import { Panel } from "@/components/ui/panel";
 import { useTrackRecord } from "@/lib/data/store";
 import { money, num, pct, pnlClass } from "@/lib/format";
 import { GAIN, LOSS, useFilteredTrades, usePrefersReducedMotion } from "@/lib/hooks";
-import { computeMetrics, pnlBy, rDistribution, type Metrics } from "@/lib/stats";
+import { computeMetrics, delta, pnlBy, rDistribution, type Metrics } from "@/lib/stats";
 import { PERIOD_LABELS } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -21,13 +24,15 @@ type Row = { label: string; get: (m: Metrics) => React.ReactNode; tone?: (m: Met
 
 export default function StatsPage() {
   const { data, period, trader } = useTrackRecord();
-  const { trades: scoped } = useFilteredTrades(undefined, { byAccount: true });
+  const { trades: scoped, prevTrades } = useFilteredTrades(undefined, { byAccount: true });
+  const prev = useMemo(() => (prevTrades?.length ? computeMetrics(prevTrades) : null), [prevTrades]);
   const reduced = usePrefersReducedMotion();
   const c = data.currency;
 
   // Toujours le membre actif seul
   const cols = useMemo(() => [{ id: trader, m: computeMetrics(scoped) }], [scoped, trader]);
   const headTraders = data.traders.filter((t) => t.id === trader);
+  const MM = cols[0].m;
 
   const groups: { title: string; rows: Row[] }[] = [
     {
@@ -98,6 +103,46 @@ export default function StatsPage() {
     <>
       <PageHeader title="Stats" subtitle={PERIOD_LABELS[period]} accountMenu />
       <div className="space-y-4">
+        {/* Lecture rapide : le résultat et quatre repères visuels */}
+        <Card className="grid gap-6 p-6 sm:p-7 lg:grid-cols-[1.2fr_repeat(4,1fr)] lg:items-center">
+          <div>
+            <p className="flex items-center gap-2 text-[13px] text-muted-foreground">
+              {headTraders.map((t) => (
+                <TraderAvatar key={t.id} trader={t} size={16} />
+              ))}
+              Résultat net
+            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-2.5">
+              <p className={cn("num-hero text-[36px]", pnlClass(MM.netPnl))}>{money(MM.netPnl, c, { sign: true })}</p>
+              <Delta value={delta(MM.netPnl, prev?.netPnl)} />
+            </div>
+            <p className="mt-2 text-[12.5px] text-muted-foreground tabular">{MM.count} trades · espérance {money(MM.expectancy, c, { sign: true })}</p>
+          </div>
+          <div className="flex items-center gap-3 lg:border-l lg:pl-6">
+            <Ring value={MM.winrate} size={48} stroke={4}>{Math.round(MM.winrate * 100)}</Ring>
+            <div>
+              <p className="text-[12px] text-muted-foreground">Winrate</p>
+              <Delta value={delta(MM.winrate, prev?.winrate)} className="mt-1" />
+            </div>
+          </div>
+          <div className="lg:border-l lg:pl-6">
+            <p className="text-[12px] text-muted-foreground">Profit factor</p>
+            <p className={cn("num-hero mt-1.5 text-[22px]", MM.profitFactor < 1 && "text-loss")}>{num(MM.profitFactor)}</p>
+            <ProgressBar value={Math.min(MM.profitFactor, 3) / 3} marker={1 / 3} color={MM.profitFactor >= 1 ? "bg-gain/70" : "bg-loss/70"} className="mt-2.5" />
+          </div>
+          <div className="lg:border-l lg:pl-6">
+            <p className="text-[12px] text-muted-foreground">R moyen</p>
+            <p className={cn("num-hero mt-1.5 text-[22px]", pnlClass(MM.avgR))}>{num(MM.avgR)}R</p>
+            <p className="mt-2 text-[11.5px] text-muted-foreground tabular">total {num(MM.totalR, 1)}R</p>
+          </div>
+          <div className="lg:border-l lg:pl-6">
+            <p className="text-[12px] text-muted-foreground">Drawdown max</p>
+            <p className={cn("num-hero mt-1.5 text-[22px]", MM.maxDrawdown && "text-loss")}>{money(-MM.maxDrawdown, c)}</p>
+            <p className="mt-2 text-[11.5px] text-muted-foreground tabular">série perdante max {MM.maxLossStreak}</p>
+          </div>
+        </Card>
+
+        <Disclosure storageKey="stats-metrics" title="Toutes les métriques" hint="Performance, rendement en R, risque et séries">
         <div className="grid gap-4 md:grid-cols-3">
           {groups.map((g, gi) => (
             <Panel
@@ -126,6 +171,7 @@ export default function StatsPage() {
             </Panel>
           ))}
         </div>
+        </Disclosure>
 
         <div className="grid gap-4 lg:grid-cols-2">
           <Panel title="Distribution des R" subtitle="Nombre de trades par tranche de résultat">

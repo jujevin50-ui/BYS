@@ -55,7 +55,10 @@ export function TradeTable({
   sort,
   onSort,
   open = [],
+  detailed = true,
 }: {
+  /** Colonnes secondaires (compte, confluences, frais, swaps, % P&L) : affichées en vue détaillée */
+  detailed?: boolean;
   trades: Trade[];
   /** Positions en cours affichées en tête (Trade log) */
   open?: OpenPosition[];
@@ -70,6 +73,7 @@ export function TradeTable({
   const pct = useMemo(() => pnlPercentMap(data.trades, data.traders), [data.trades, data.traders]);
   const c = data.currency;
   const full = !compact;
+  const det = full && detailed;
   /** Plus gros P&L absolu de la liste : sert à dimensionner les barres de P&L */
   const maxAbs = useMemo(() => Math.max(1, ...trades.map((t) => Math.abs(t.pnl))), [trades]);
   const totals = useMemo(() => {
@@ -102,16 +106,16 @@ export function TradeTable({
             <Th sortKey="date" sort={sort} onSort={onSort}>{full ? "Entrée / Sortie" : "Date"}</Th>
             {full && showTrader && <Th>Trader</Th>}
             <Th>Paire</Th>
-            {full && <Th>Compte</Th>}
+            {det && <Th>Compte</Th>}
             <Th>Position</Th>
-            {full && <Th>Confluences</Th>}
+            {det && <Th>Confluences</Th>}
             {full && <Th className="text-right">Score setup</Th>}
             {full && <Th>Sortie</Th>}
-            {full && <Th className="text-right">Commission</Th>}
-            {full && <Th className="text-right">Swaps</Th>}
+            {det && <Th className="text-right">Commission</Th>}
+            {det && <Th className="text-right">Swaps</Th>}
             <Th sortKey="r" sort={sort} onSort={onSort} className="text-right">RR</Th>
             <Th sortKey="pnl" sort={sort} onSort={onSort} className="text-right">{full ? "Net P&L" : "P&L"}</Th>
-            {full && <Th className="text-right">% P&L</Th>}
+            {det && <Th className="text-right">% P&L</Th>}
             {full && <Th className="text-center">Stratégie</Th>}
             {full && <Th className="w-12"><span className="sr-only">Modifier</span></Th>}
           </tr>
@@ -133,20 +137,20 @@ export function TradeTable({
                 </td>
                 {showTrader && <td className={td}>{names[t.traderId]}</td>}
                 <td className="px-3 font-medium">{t.pair}</td>
-                <td className={cn(td, "max-w-[160px] truncate text-muted-foreground")}>{accName(t)}</td>
+                {det && <td className={cn(td, "max-w-[160px] truncate text-muted-foreground")}>{accName(t)}</td>}
                 <td className="px-3"><Badge variant={t.direction}>{t.direction === "long" ? "Long" : "Short"}</Badge></td>
-                <td className="px-3 text-muted-foreground">{sc.picked.length ? `${sc.picked.length} conf.` : "—"}</td>
+                {det && <td className="px-3 text-muted-foreground">{sc.picked.length ? `${sc.picked.length} conf.` : "—"}</td>}
                 <td className={cn(td, "text-right")}><ScoreRing score={sc.score} ratio={sc.ratio} className="justify-end" /></td>
                 <td className={td}>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-500/15 px-2 py-0.5 text-[11px] font-medium text-orange-600 dark:text-orange-400">
                     <span className="size-1.5 animate-pulse rounded-full bg-orange-500" />En cours
                   </span>
                 </td>
+                {det && <td className={td} />}
+                {det && <td className={td} />}
                 <td className={td} />
                 <td className={td} />
-                <td className={td} />
-                <td className={td} />
-                <td className={td} />
+                {det && <td className={td} />}
                 <td className={cn(td, "text-right")} colSpan={2}>
                   <button
                     type="button"
@@ -194,11 +198,11 @@ export function TradeTable({
                 </td>
               )}
               <td className="px-3 font-medium">{t.pair}</td>
-              {full && <td className={cn(td, "max-w-[160px] truncate text-muted-foreground")}>{accName(t)}</td>}
+              {det && <td className={cn(td, "max-w-[160px] truncate text-muted-foreground")}>{accName(t)}</td>}
               <td className="px-3">
                 <Badge variant={t.direction}>{t.direction === "long" ? "Long" : "Short"}</Badge>
               </td>
-              {full && (
+              {det && (
                 <td className="px-3">
                   {sc.picked.length ? (
                     <span className="flex max-w-[200px] items-center gap-1" title={sc.picked.map((x) => x.label).join(", ")}>
@@ -218,8 +222,8 @@ export function TradeTable({
                 </td>
               )}
               {full && <td className={cn(td, "text-muted-foreground")}>{exitLabel(t)}</td>}
-              {full && <td className={cn(td, "text-right tabular text-muted-foreground")}>{t.commission ? money(-t.commission, c) : "—"}</td>}
-              {full && <td className={cn(td, "text-right tabular text-muted-foreground")}>{t.swap ? money(t.swap, c, { sign: true }) : "—"}</td>}
+              {det && <td className={cn(td, "text-right tabular text-muted-foreground")}>{t.commission ? money(-t.commission, c) : "—"}</td>}
+              {det && <td className={cn(td, "text-right tabular text-muted-foreground")}>{t.swap ? money(t.swap, c, { sign: true }) : "—"}</td>}
               <td className={cn(td, "text-right tabular font-medium", pnlClass(t.r))}>{rMultiple(t.r)}</td>
               <td className={cn(td, "text-right tabular font-semibold last:pr-4", pnlClass(t.pnl))}>
                 {full ? (
@@ -237,7 +241,7 @@ export function TradeTable({
                   money(t.pnl, c, { sign: true })
                 )}
               </td>
-              {full && <td className={cn(td, "text-right tabular text-[12px] text-muted-foreground")}>{signedPct(p)}</td>}
+              {det && <td className={cn(td, "text-right tabular text-[12px] text-muted-foreground")}>{signedPct(p)}</td>}
               {full && (
                 <td className="px-3 text-center">
                   <button
@@ -283,19 +287,19 @@ export function TradeTable({
         {full && trades.length > 1 && (
           <tfoot>
             <tr className="border-t bg-muted/30 text-[12px] font-medium">
-              <td className={cn(td, "py-2.5 pl-4 text-muted-foreground")} colSpan={showTrader ? 5 : 4}>
+              <td className={cn(td, "py-2.5 pl-4 text-muted-foreground")} colSpan={(showTrader ? 1 : 0) + (det ? 4 : 3)}>
                 Σ {trades.length} trades
               </td>
-              <td />
+              {det && <td />}
               <td className={cn(td, "text-right tabular text-muted-foreground")}>
                 moy. {(trades.reduce((s, t) => s + setupScore(t.confluences, traders[t.traderId]).score, 0) / trades.length).toLocaleString("fr-FR", { maximumFractionDigits: 1 })}
               </td>
               <td />
-              <td className={cn(td, "text-right tabular text-muted-foreground")}>{money(-totals.commission, c)}</td>
-              <td className={cn(td, "text-right tabular text-muted-foreground")}>{money(totals.swap, c, { sign: true })}</td>
+              {det && <td className={cn(td, "text-right tabular text-muted-foreground")}>{money(-totals.commission, c)}</td>}
+              {det && <td className={cn(td, "text-right tabular text-muted-foreground")}>{money(totals.swap, c, { sign: true })}</td>}
               <td className={cn(td, "text-right tabular", pnlClass(totals.r))}>{rMultiple(totals.r)}</td>
               <td className={cn(td, "text-right tabular font-semibold", pnlClass(totals.net))}>{money(totals.net, c, { sign: true })}</td>
-              <td className={cn(td, "text-right tabular", pnlClass(totals.p))}>{signedPct(totals.p)}</td>
+              {det && <td className={cn(td, "text-right tabular", pnlClass(totals.p))}>{signedPct(totals.p)}</td>}
               <td className={cn(td, "text-center tabular text-muted-foreground")}>{Math.round((totals.followed / trades.length) * 100)} %</td>
               <td />
             </tr>

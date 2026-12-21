@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { useUI } from "@/components/app/ui-state";
 import { FilterPill } from "@/components/trades/filter-pill";
 import { TradeTable, type SortKey } from "@/components/trades/trade-table";
+import { Segmented } from "@/components/ui/segmented";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -18,7 +19,7 @@ import { formatDistanceToNowStrict, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import { useFilteredTrades } from "@/lib/hooks";
 import { MAIN, accountsOf, filterAccount } from "@/lib/accounts";
-import { isStringArray, usePersistentState } from "@/lib/use-persistent-state";
+import { isOneOf, isStringArray, usePersistentState } from "@/lib/use-persistent-state";
 import { computeMetrics } from "@/lib/stats";
 import { PERIOD_LABELS, SESSION_LABELS, type PeriodFilter } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -37,6 +38,7 @@ function TradesInner() {
     return (tr && accountsOf(tr).find((a) => a.id === (p.accountId ?? MAIN))?.name) ?? "—";
   };
   // Filtres et tri mémorisés entre deux visites (par membre)
+  const [view, setView] = usePersistentState<"essential" | "detailed">("tr-trades-view", "essential", isOneOf("essential", "detailed"));
   const [q, setQ] = usePersistentState(`tr-trades-q-${trader}`, "", (v): v is string => typeof v === "string");
   const [pairs, setPairs] = usePersistentState<string[]>(`tr-trades-pairs-${trader}`, [], isStringArray);
   const [setups, setSetups] = usePersistentState<string[]>(`tr-trades-setups-${trader}`, [], isStringArray);
@@ -112,7 +114,7 @@ function TradesInner() {
                 tabIndex={0}
                 onClick={() => openTradeSheet(p.id)}
                 onKeyDown={(e) => e.key === "Enter" && openTradeSheet(p.id)}
-                className="group flex items-center gap-3 rounded-xl border border-orange-500/40 bg-orange-500/10 p-3.5 shadow-soft transition-all hover:-translate-y-0.5 hover:border-orange-500/70 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                className="group flex items-center gap-3 rounded-xl border border-orange-500/25 bg-card p-3.5 shadow-[inset_3px_0_0_rgb(249_115_22/0.7)] transition-all hover:-translate-y-0.5 hover:border-orange-500/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
@@ -188,6 +190,16 @@ function TradesInner() {
             Réinitialiser
           </Button>
         )}
+        <Segmented
+          className="ml-auto"
+          aria-label="Colonnes du tableau"
+          value={view}
+          onChange={setView}
+          options={[
+            { value: "essential", label: "Essentiel" },
+            { value: "detailed", label: "Détaillé" },
+          ]}
+        />
       </div>
 
       <Card className="overflow-hidden">
@@ -219,7 +231,7 @@ function TradesInner() {
           )
         ) : (
           <>
-            <TradeTable trades={filtered.slice(0, limit)} sort={sort} onSort={onSort} />
+            <TradeTable trades={filtered.slice(0, limit)} sort={sort} onSort={onSort} detailed={view === "detailed"} />
             {filtered.length > limit && (
               <div className="flex justify-center border-t p-3">
                 <Button variant="ghost" size="sm" onClick={() => setLimit((l) => l + PAGE)}>
