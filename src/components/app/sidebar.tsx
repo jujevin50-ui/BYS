@@ -65,7 +65,7 @@ export function TopNav() {
 
   let index = 0;
   return (
-    <header className="topbar-enter relative z-20 hidden h-[64px] shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-4 border-b border-border/60 bg-background/80 px-4 backdrop-blur-xl md:grid lg:px-6">
+    <header className="topbar-enter relative z-20 hidden h-[64px] shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-4 bg-background px-4 md:grid lg:px-6">
       <RefreshLogo className="-ml-1.5 justify-self-start text-[17px]" />
 
       <nav
@@ -155,7 +155,7 @@ export function TopNav() {
 export function MobileNav() {
   const pathname = usePathname();
   return (
-    <div className="space-y-2 border-b bg-window px-3 py-2 md:hidden">
+    <div className="space-y-2 bg-window px-3 py-2 md:hidden">
       <TraderSwitcherCompact />
       <nav className="flex gap-1 overflow-x-auto scrollbar-thin">
         {ALL_NAV.map((i) => (
