@@ -87,6 +87,23 @@
     height: 100%;
   }
 
+  /*
+   * Grands écrans : toute l'interface grandit proportionnellement (texte, cartes, graphiques),
+   * au lieu de rester petite au milieu d'un écran vide. Les tailles sont en px, d'où le zoom.
+   */
+  @media (min-width: 1800px) {
+    html { zoom: 1.12; --app-zoom: 1.12; }
+  }
+  @media (min-width: 2100px) {
+    html { zoom: 1.25; --app-zoom: 1.25; }
+  }
+  @media (min-width: 2500px) {
+    html { zoom: 1.45; --app-zoom: 1.45; }
+  }
+  @media (min-width: 3200px) {
+    html { zoom: 1.8; --app-zoom: 1.8; }
+  }
+
   body {
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "cv11", "ss01";
@@ -99,6 +116,13 @@
 }
 
 @layer utilities {
+  /* Hauteur d'écran corrigée du zoom des grands écrans (100dvh est lui aussi zoomé) */
+  .h-app {
+    height: calc(100dvh / var(--app-zoom, 1));
+  }
+  .min-h-app {
+    min-height: calc(100dvh / var(--app-zoom, 1));
+  }
   /* Bandeau latéral : noir, dégradé à la couleur du trader actif */
   .sidebar-shell {
     /* Teinte animée (propriétés enregistrées → transition fluide au changement de trader) */

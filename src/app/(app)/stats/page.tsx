@@ -104,8 +104,8 @@ export default function StatsPage() {
       <PageHeader title="Stats" subtitle={PERIOD_LABELS[period]} accountMenu />
       <div className="space-y-4">
         {/* Lecture rapide : le résultat et quatre repères visuels */}
-        <Card className="grid gap-6 p-6 sm:p-7 lg:grid-cols-[1.2fr_repeat(4,1fr)] lg:items-center">
-          <div>
+        <Card className="grid grid-cols-2 gap-x-6 gap-y-6 p-5 sm:p-7 md:grid-cols-4 xl:grid-cols-[1.2fr_repeat(4,1fr)] xl:items-center">
+          <div className="col-span-2 md:col-span-4 xl:col-span-1">
             <p className="flex items-center gap-2 text-[13px] text-muted-foreground">
               {headTraders.map((t) => (
                 <TraderAvatar key={t.id} trader={t} size={16} />
@@ -118,24 +118,24 @@ export default function StatsPage() {
             </div>
             <p className="mt-2 text-[12.5px] text-muted-foreground tabular">{MM.count} trades · espérance {money(MM.expectancy, c, { sign: true })}</p>
           </div>
-          <div className="flex items-center gap-3 lg:border-l lg:pl-6">
+          <div className="flex items-center gap-3 xl:border-l xl:pl-6">
             <Ring value={MM.winrate} size={48} stroke={4}>{Math.round(MM.winrate * 100)}</Ring>
             <div>
               <p className="text-[12px] text-muted-foreground">Winrate</p>
               <Delta value={delta(MM.winrate, prev?.winrate)} className="mt-1" />
             </div>
           </div>
-          <div className="lg:border-l lg:pl-6">
+          <div className="xl:border-l xl:pl-6">
             <p className="text-[12px] text-muted-foreground">Profit factor</p>
             <p className={cn("num-hero mt-1.5 text-[22px]", MM.profitFactor < 1 && "text-loss")}>{num(MM.profitFactor)}</p>
             <ProgressBar value={Math.min(MM.profitFactor, 3) / 3} marker={1 / 3} color={MM.profitFactor >= 1 ? "bg-gain/70" : "bg-loss/70"} className="mt-2.5" />
           </div>
-          <div className="lg:border-l lg:pl-6">
+          <div className="xl:border-l xl:pl-6">
             <p className="text-[12px] text-muted-foreground">R moyen</p>
             <p className={cn("num-hero mt-1.5 text-[22px]", pnlClass(MM.avgR))}>{num(MM.avgR)}R</p>
             <p className="mt-2 text-[11.5px] text-muted-foreground tabular">total {num(MM.totalR, 1)}R</p>
           </div>
-          <div className="lg:border-l lg:pl-6">
+          <div className="xl:border-l xl:pl-6">
             <p className="text-[12px] text-muted-foreground">Drawdown max</p>
             <p className={cn("num-hero mt-1.5 text-[22px]", MM.maxDrawdown && "text-loss")}>{money(-MM.maxDrawdown, c)}</p>
             <p className="mt-2 text-[11.5px] text-muted-foreground tabular">série perdante max {MM.maxLossStreak}</p>
@@ -203,7 +203,7 @@ export default function StatsPage() {
               <ResponsiveContainer width="100%" height={220}>
                 <BarChart data={hours} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
                   <CartesianGrid vertical={false} />
-                  <XAxis dataKey="key" {...axisProps} interval={0} />
+                  <XAxis dataKey="key" {...axisProps} interval="preserveStartEnd" minTickGap={6} />
                   <YAxis {...axisProps} width={56} tickCount={5} tickFormatter={(v: number) => money(v, c, { compact: true })} />
                   <ReferenceLine y={0} {...zeroLine} />
                   <Tooltip

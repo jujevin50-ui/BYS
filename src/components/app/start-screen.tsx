@@ -69,7 +69,7 @@ export function StartScreen() {
   // Ouverture automatique du dernier fichier en cours : pas d'écran d'accueil qui clignote
   if (booting || data) {
     return (
-      <main className="flex min-h-dvh items-center justify-center">
+      <main className="flex min-h-app items-center justify-center">
         <div className="flex items-center gap-2.5 text-[13px] text-muted-foreground">
           <span className="size-4 animate-spin rounded-full border-2 border-muted-foreground/25 border-t-primary motion-reduce:animate-none" />
           Ouverture…
@@ -79,7 +79,7 @@ export function StartScreen() {
   }
 
   return (
-    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden p-6">
+    <main className="relative flex min-h-app items-center justify-center overflow-hidden p-6">
       {/* halo discret aux couleurs des 2 traders */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
       </div>

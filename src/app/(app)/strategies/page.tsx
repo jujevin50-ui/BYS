@@ -61,7 +61,7 @@ export default function StrategiesPage() {
 
   return (
     <div
-      className="flex h-[calc(100dvh-7rem)] flex-col"
+      className="flex h-[calc(100dvh/var(--app-zoom,1)-7rem)] flex-col"
       onDragOver={(e) => {
         e.preventDefault();
         setDrag(true);

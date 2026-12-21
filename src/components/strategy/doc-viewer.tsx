@@ -92,7 +92,7 @@ export function DocPreview({ doc }: { doc: StrategyDoc }) {
 export function DocViewer({ doc, onClose }: { doc: StrategyDoc | null; onClose: () => void }) {
   return (
     <Dialog open={!!doc} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="flex h-[92dvh] max-w-6xl flex-col gap-0 overflow-hidden p-0">
+      <DialogContent className="flex h-[calc(92dvh/var(--app-zoom,1))] max-w-6xl flex-col gap-0 overflow-hidden p-0">
         {doc && (
           <>
             <div className="flex items-center gap-3 border-b px-4 py-3 pr-12">
