@@ -23,7 +23,7 @@ export function buildWeeks(month: Date) {
 /** Couleur de fond selon le P&L : l'intensité suit le montant. */
 export function pnlTint(pnl: number, maxAbs: number) {
   if (!pnl || !maxAbs) return undefined;
-  const a = 0.08 + 0.42 * Math.min(1, Math.abs(pnl) / maxAbs);
+  const a = 0.06 + 0.22 * Math.min(1, Math.abs(pnl) / maxAbs);
   return pnl > 0 ? `hsl(var(--gain) / ${a.toFixed(3)})` : `hsl(var(--loss) / ${a.toFixed(3)})`;
 }
 
