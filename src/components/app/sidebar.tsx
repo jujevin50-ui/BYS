@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { SjLogo } from "./logo";
+import { RefreshLogo } from "./refresh-logo";
 import {
   ALL_NAV,
   JOURNAL_NAV,
@@ -15,7 +15,6 @@ import {
   type NavItem,
 } from "./nav";
 import { TraderSwitcher, TraderSwitcherCompact } from "./trader-switcher";
-import { useStore } from "@/lib/data/store";
 
 const isActive = (pathname: string, href: string) =>
   pathname === href || pathname.startsWith(href + "/");
@@ -40,7 +39,6 @@ function measure(el: HTMLElement | null | undefined): Box {
  */
 export function TopNav() {
   const pathname = usePathname();
-  const { repoLabel } = useStore();
   const linkRefs = useRef(new Map<string, HTMLAnchorElement>());
   const [active, setActive] = useState<Box>(null);
   const [hover, setHover] = useState<Box>(null);
@@ -67,13 +65,7 @@ export function TopNav() {
   let index = 0;
   return (
     <header className="topbar-enter relative z-20 hidden h-[68px] shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-4 bg-background px-4 md:grid lg:px-6">
-      <p
-        className="flex items-center gap-2 justify-self-start text-[17px] font-bold tracking-tight"
-        title={repoLabel}
-      >
-        <SjLogo size={26} />
-        BYS
-      </p>
+      <RefreshLogo className="-ml-1.5 justify-self-start text-[17px]" />
 
       <nav
         aria-label="Navigation principale"
