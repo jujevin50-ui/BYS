@@ -103,6 +103,12 @@
   @media (min-width: 3200px) {
     html { zoom: 1.8; --app-zoom: 1.8; }
   }
+  /*
+   * Menus, listes et infobulles flottants : Radix les place en pixels d'écran. Leur conteneur annule
+   * donc le zoom (sinon la position est multipliée et ils sortent de la fenêtre), leur contenu le reprend.
+   */
+  [data-radix-popper-content-wrapper] { zoom: calc(1 / var(--app-zoom, 1)); }
+  [data-radix-popper-content-wrapper] > * { zoom: var(--app-zoom, 1); }
 
   body {
     @apply bg-background text-foreground antialiased;

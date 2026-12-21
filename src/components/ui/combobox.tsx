@@ -71,7 +71,7 @@ export function Combobox({
         <Popover.Content
           align="start"
           sideOffset={4}
-          className="z-[60] w-[var(--radix-popover-trigger-width)] min-w-[200px] overflow-hidden rounded-lg border bg-popover shadow-lg data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
+          className="z-[60] w-[calc(var(--radix-popover-trigger-width)/var(--app-zoom,1))] min-w-[200px] overflow-hidden rounded-lg border bg-popover shadow-lg data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
         >
           <Cmdk loop>
             {(opts.length > 7 || creatable) && (
