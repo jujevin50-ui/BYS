@@ -2,69 +2,139 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Fragment, useCallback, useLayoutEffect, useRef, useState } from "react";
+import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { SidebarFileHeader } from "./file-bar";
+import { SaveButtonConnected } from "./file-bar";
+import { SjLogo } from "./logo";
 import { ALL_NAV, JOURNAL_NAV, MAIN_NAV, MANAGE_NAV, SETTINGS_NAV, type NavItem } from "./nav";
 import { TraderSwitcher, TraderSwitcherCompact } from "./trader-switcher";
-
-function NavLink({ item, active }: { item: NavItem; active: boolean }) {
-  const Icon = item.icon;
-  return (
-    <Link
-      href={item.href}
-      aria-current={active ? "page" : undefined}
-      className={cn(
-        "group relative flex h-9 items-center gap-2.5 rounded-xl px-2.5 text-[13.5px] font-medium transition-all duration-200 ease-out active:scale-[0.97]",
-        "before:absolute before:left-0 before:top-1/2 before:h-4 before:w-[3px] before:translate-x-0 before:-translate-y-1/2 before:rounded-full before:bg-[hsl(var(--sidebar-tint))] before:transition-transform before:duration-300 before:ease-out",
-        active
-          ? "bg-white/[0.14] text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] before:scale-y-100"
-          : "text-white before:scale-y-0 hover:translate-x-0.5 hover:bg-white/[0.07]",
-      )}
-    >
-      <Icon key={active ? "on" : "off"} className={cn("size-4 transition-colors duration-300", active ? "nav-pop text-[hsl(var(--sidebar-tint))]" : "text-white")} strokeWidth={2} />
-      <span className="truncate">{item.label}</span>
-    </Link>
-  );
-}
-
-function Section({ title, children }: { title?: string; children: React.ReactNode }) {
-  return (
-    <div className="space-y-0.5">
-      {title && <p className="px-2 pb-1 pt-3 text-[10.5px] font-semibold uppercase tracking-wider text-white">{title}</p>}
-      {children}
-    </div>
-  );
-}
+import { useStore } from "@/lib/data/store";
 
 const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(href + "/");
 
-export function Sidebar() {
+const GROUPS: NavItem[][] = [MAIN_NAV, JOURNAL_NAV, [...MANAGE_NAV, SETTINGS_NAV]];
+
+type Box = { left: number; width: number } | null;
+
+/** Mesure la position d'un lien dans la barre (pour les pastilles qui glissent). */
+function measure(el: HTMLElement | null | undefined): Box {
+  return el ? { left: el.offsetLeft, width: el.offsetWidth } : null;
+}
+
+/**
+ * Barre de menu centrée (desktop). Une pastille glisse sous la page active,
+ * une seconde, plus légère, suit la souris d'un lien à l'autre.
+ */
+export function TopNav() {
   const pathname = usePathname();
+  const { repoLabel } = useStore();
+  const linkRefs = useRef(new Map<string, HTMLAnchorElement>());
+  const [active, setActive] = useState<Box>(null);
+  const [hover, setHover] = useState<Box>(null);
+  const [ready, setReady] = useState(false);
+
+  const activeHref = ALL_NAV.find((i) => isActive(pathname, i.href))?.href;
+
+  const sync = useCallback(() => {
+    setActive(measure(activeHref ? linkRefs.current.get(activeHref) : null));
+  }, [activeHref]);
+
+  useLayoutEffect(() => {
+    sync();
+    // Pas de glissement à la première mesure : la pastille apparaît directement en place.
+    const id = requestAnimationFrame(() => setReady(true));
+    const ro = new ResizeObserver(sync);
+    linkRefs.current.forEach((el) => ro.observe(el));
+    return () => {
+      cancelAnimationFrame(id);
+      ro.disconnect();
+    };
+  }, [sync]);
+
+  let index = 0;
   return (
-    <aside className="sidebar-shell dark relative hidden w-[216px] shrink-0 flex-col overflow-hidden border-r text-foreground shadow-[4px_0_24px_-12px_rgb(0_0_0/0.35)] md:flex">
-      <SidebarFileHeader />
-      <nav className="flex-1 space-y-1 overflow-y-auto px-2.5 py-2 scrollbar-thin">
-        <Section title="Vue d'ensemble">
-          {MAIN_NAV.map((i) => (
-            <NavLink key={i.href} item={i} active={isActive(pathname, i.href)} />
-          ))}
-        </Section>
-        <Section title="Membre">
-          <TraderSwitcher />
-        </Section>
-        <Section title="Journal">
-          {JOURNAL_NAV.map((i) => (
-            <NavLink key={i.href} item={i} active={isActive(pathname, i.href)} />
-          ))}
-        </Section>
-        <Section title="Gestion">
-          {MANAGE_NAV.map((i) => (
-            <NavLink key={i.href} item={i} active={isActive(pathname, i.href)} />
-          ))}
-          <NavLink item={SETTINGS_NAV} active={isActive(pathname, SETTINGS_NAV.href)} />
-        </Section>
+    <header className="topbar-enter relative z-20 hidden h-[68px] shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-4 border-b bg-window px-4 md:grid lg:px-6">
+      <p className="flex items-center gap-2 justify-self-start text-[17px] font-bold tracking-tight" title={repoLabel}>
+        <SjLogo size={26} />
+        BYS
+      </p>
+
+      <nav
+        aria-label="Navigation principale"
+        className="sidebar-shell navbar-shell dark relative flex items-center gap-0.5 rounded-2xl border p-1 shadow-[0_10px_30px_-14px_rgb(0_0_0/0.55)]"
+        onMouseLeave={() => setHover(null)}
+      >
+        {/* Pastille de survol : suit la souris */}
+        <span
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute inset-y-1 left-0 rounded-xl bg-white/[0.08] transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            hover ? "opacity-100" : "opacity-0",
+          )}
+          style={hover ? { width: hover.width, transform: `translateX(${hover.left}px)` } : { width: active?.width ?? 0, transform: `translateX(${active?.left ?? 0}px)` }}
+        />
+        {/* Pastille active : glisse vers la page ouverte avec un léger rebond */}
+        <span
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute inset-y-1 left-0 rounded-xl bg-white/[0.15] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1),0_4px_14px_-6px_hsl(var(--sidebar-tint)/0.7)]",
+            ready && "transition-[transform,width] duration-500 ease-[cubic-bezier(0.34,1.36,0.64,1)]",
+            active ? "opacity-100" : "opacity-0",
+          )}
+          style={{ width: active?.width ?? 0, transform: `translateX(${active?.left ?? 0}px)` }}
+        >
+          <span className="absolute inset-x-3 -bottom-[3px] h-[3px] rounded-full bg-[hsl(var(--sidebar-tint))] shadow-[0_0_10px_hsl(var(--sidebar-tint))]" />
+        </span>
+
+        {GROUPS.map((group, g) => (
+          <Fragment key={g}>
+            {g > 0 && <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-white/10" />}
+            {group.map((item) => {
+              const on = item.href === activeHref;
+              const Icon = item.icon;
+              const delay = index++ * 35;
+              return (
+                <Tooltip key={item.href} content={item.label} side="bottom">
+                  <Link
+                    href={item.href}
+                    ref={(el) => {
+                      if (el) linkRefs.current.set(item.href, el);
+                      else linkRefs.current.delete(item.href);
+                    }}
+                    aria-current={on ? "page" : undefined}
+                    aria-label={item.label}
+                    onMouseEnter={(e) => setHover(measure(e.currentTarget))}
+                    onFocus={(e) => setHover(measure(e.currentTarget))}
+                    style={{ animationDelay: `${delay + 120}ms` }}
+                    className={cn(
+                      "nav-item-enter relative z-10 flex h-9 shrink-0 items-center gap-2 rounded-xl px-2.5 text-[13px] font-medium text-white transition-[color,opacity,transform] duration-200 active:scale-[0.94] focus-visible:outline-none min-[1360px]:px-3",
+                      on ? "opacity-100" : "opacity-70 hover:opacity-100",
+                    )}
+                  >
+                    <Icon
+                      key={on ? "on" : "off"}
+                      className={cn("size-4 shrink-0 transition-colors duration-300", on ? "nav-pop text-[hsl(var(--sidebar-tint))]" : "text-white")}
+                      strokeWidth={2}
+                    />
+                    <span className="hidden whitespace-nowrap min-[1360px]:inline">{item.label}</span>
+                  </Link>
+                </Tooltip>
+              );
+            })}
+          </Fragment>
+        ))}
       </nav>
-    </aside>
+
+      <div className="flex items-center gap-2 justify-self-end">
+        <div className="sidebar-shell navbar-shell dark w-[176px] rounded-2xl border p-1">
+          <TraderSwitcher />
+        </div>
+        <div className="sidebar-shell navbar-shell dark rounded-2xl border p-1">
+          <SaveButtonConnected />
+        </div>
+      </div>
+    </header>
   );
 }
 

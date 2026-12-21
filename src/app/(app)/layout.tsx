@@ -17,11 +17,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   if (!data) {
     return (
       <div className="h-dvh p-0 lg:p-3">
-        <div className="flex h-full overflow-hidden bg-window lg:rounded-[14px] lg:border">
-          <div className="hidden w-[216px] space-y-2 border-r p-3 md:block">
-            {Array.from({ length: 7 }).map((_, i) => (
-              <Skeleton key={i} className="h-6" />
-            ))}
+        <div className="flex h-full flex-col overflow-hidden bg-window lg:rounded-[14px] lg:border">
+          <div className="hidden h-[68px] items-center justify-between border-b px-6 md:flex">
+            <Skeleton className="h-6 w-20" />
+            <Skeleton className="h-11 w-[520px] rounded-2xl" />
+            <Skeleton className="h-9 w-48 rounded-2xl" />
           </div>
           <div className="flex-1 space-y-4 p-8">
             <Skeleton className="h-7 w-48" />
