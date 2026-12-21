@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { SidebarFileHeader } from "./file-bar";
 import { ALL_NAV, JOURNAL_NAV, MAIN_NAV, MANAGE_NAV, SETTINGS_NAV, type NavItem } from "./nav";
@@ -9,12 +9,16 @@ import { TraderSwitcher, TraderSwitcherCompact } from "./trader-switcher";
 
 function NavLink({ item, active }: { item: NavItem; active: boolean }) {
   const Icon = item.icon;
+  const router = useRouter();
+  // Bouton plutôt que lien : le navigateur n'affiche pas l'adresse en bas de l'écran au survol
   return (
-    <Link
-      href={item.href}
+    <button
+      type="button"
+      onClick={() => router.push(item.href)}
+      onMouseEnter={() => router.prefetch(item.href)}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group relative flex h-9 items-center gap-2.5 rounded-xl px-2.5 text-[13.5px] font-medium transition-all duration-200 ease-out active:scale-[0.97]",
+        "group relative flex h-9 w-full items-center gap-2.5 rounded-xl px-2.5 text-[13.5px] font-medium transition-all duration-200 ease-out active:scale-[0.97]",
         "before:absolute before:left-0 before:top-1/2 before:h-4 before:w-[3px] before:translate-x-0 before:-translate-y-1/2 before:rounded-full before:bg-[hsl(var(--sidebar-tint))] before:transition-transform before:duration-300 before:ease-out",
         active
           ? "bg-white/[0.14] text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] before:scale-y-100"
@@ -23,7 +27,7 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
     >
       <Icon key={active ? "on" : "off"} className={cn("size-4 transition-colors duration-300", active ? "nav-pop text-[hsl(var(--sidebar-tint))]" : "text-white")} strokeWidth={2} />
       <span className="truncate">{item.label}</span>
-    </Link>
+    </button>
   );
 }
 
