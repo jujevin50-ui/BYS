@@ -18,7 +18,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     return (
       <div className="h-dvh p-0 lg:p-3">
         <div className="flex h-full flex-col overflow-hidden bg-window lg:rounded-[14px] lg:border">
-          <div className="hidden h-[68px] items-center justify-between border-b px-6 md:flex">
+          <div className="hidden h-[68px] items-center justify-between px-6 md:flex">
             <Skeleton className="h-6 w-20" />
             <Skeleton className="h-11 w-[520px] rounded-2xl" />
             <Skeleton className="h-9 w-48 rounded-2xl" />
