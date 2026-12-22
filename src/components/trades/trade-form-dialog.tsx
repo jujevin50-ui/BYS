@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { currentBalance, riskAmount } from "@/lib/account";
 import { accountsOf, defaultAccountFor, MAIN, tradesOfAccount, viaAccount } from "@/lib/accounts";
 import { money } from "@/lib/format";
+import { guessSession } from "@/lib/session";
 import { TraderAvatar } from "@/components/app/trader-avatar";
 import { Switch } from "@/components/ui/switch";
 import { ConfluencePicker } from "./confluence-picker";
@@ -49,15 +50,6 @@ interface FormState {
   confluences: string[];
   commission: string;
   followedStrategy: boolean;
-}
-
-
-function guessSession(d: Date): TradingSession {
-  const h = d.getHours();
-  if (h < 7) return "asia";
-  if (h < 13) return "london";
-  if (h < 16) return "overlap";
-  return "newyork";
 }
 
 function Field({ label, htmlFor, children, className, hint }: { label: string; htmlFor?: string; children: React.ReactNode; className?: string; hint?: React.ReactNode }) {

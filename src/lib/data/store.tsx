@@ -59,6 +59,9 @@ interface StoreValue {
   deleteStrategy: (id: string) => void;
   updateSettings: (patch: Partial<Pick<TrackRecord, "name" | "currency" | "pairs">>) => void;
 
+  /** Applique une synchronisation. `undoable` : false quand aucun trade ne change (pas d'étape Ctrl+Z vide). */
+  applySync: (fn: (d: TrackRecord) => TrackRecord, undoable: boolean) => void;
+
   /* Desk : positions en cours et analyses */
   openPosition: (p: OpenPositionInput) => void;
   updatePosition: (id: string, patch: Partial<OpenPositionInput>) => void;
@@ -437,6 +440,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         toast("Stratégie supprimée", { action: { label: "Annuler", onClick: () => undoRef.current() } });
       },
       updateSettings: (patch) => mutate((d) => M.updateSettings(d, patch)),
+      applySync: (fn, undoable) => {
+        if (undoable) mutate(fn);
+        else if (dataRef.current) commit(fn(dataRef.current));
+      },
       openPosition: (p) => {
         mutate((d) => M.openPosition(d, p).data);
         toast.success("Position ouverte", { description: `${p.pair} · ${p.direction === "long" ? "Long" : "Short"}` });
@@ -477,7 +484,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       accountScope,
       setAccountFilter,
     }),
-    [data, booting, repo, saveState, lastSavedAt, refresh, refreshKey, createNew, openFile, reopenLast, loadDemo, close, save, saveAs, mutate, period, setPeriod, trader, setTrader, dashboardScope, setDashboardScope, accountFilter, accountScope, setAccountFilter],
+    [data, booting, repo, saveState, lastSavedAt, refresh, refreshKey, createNew, openFile, reopenLast, loadDemo, close, save, saveAs, mutate, commit, period, setPeriod, trader, setTrader, dashboardScope, setDashboardScope, accountFilter, accountScope, setAccountFilter],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

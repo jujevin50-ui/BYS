@@ -43,7 +43,7 @@ export function AccountDialog({ trader, accountId = MAIN, open, onOpenChange }: 
     const others = trader.otherAccounts ?? [];
     if (accountId === MAIN) updateTrader(trader.id, { account: acc });
     else if (accountId === "new") updateTrader(trader.id, { otherAccounts: [...others, { ...acc, id: crypto.randomUUID() }] });
-    else updateTrader(trader.id, { otherAccounts: others.map((o) => (o.id === accountId ? { ...acc, id: o.id } : o)) });
+    else updateTrader(trader.id, { otherAccounts: others.map((o) => (o.id === accountId ? { ...o, ...acc } : o)) });
     onOpenChange(false);
   };
 

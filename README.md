@@ -19,7 +19,7 @@ Ouvrir http://localhost:3000.
 
 ## Déployer sur Vercel
 
-Aucune variable d'environnement ni base de données n'est nécessaire : tout se passe dans le navigateur.
+Aucune variable d'environnement ni base de données n'est nécessaire : tout se passe dans le navigateur, sauf la synchronisation Myfxbook, qui passe par une petite route serveur (`/api/myfxbook`).
 
 1. Pousser le dépôt sur GitHub.
 2. Sur vercel.com : **Add New → Project**, importer le dépôt. Vercel détecte Next.js tout seul (build `next build`, Node 20+).
@@ -48,6 +48,15 @@ La page **Desk** réunit ce qui se passe *avant*, *pendant* et *après* le trade
 - **Analyses de setups** : une fiche à remplir (paire, biais, timeframe, stratégie, contexte, entrée / SL / TP avec R:R, confluences, invalidation, date de validité, capture). Le partenaire donne son avis (👍 / 👎 + commentaire). « Déclencher la position » ouvre un trade en cours pré-rempli depuis la fiche.
 - **Trades en cours** : positions ouvertes, avec le risque engagé. « Clôturer » demande le prix de sortie ; R et P&L sont calculés automatiquement, puis le trade rejoint le journal. Les positions ouvertes ne comptent jamais dans les stats. Un panneau compact apparaît aussi sur le dashboard.
 - **Bilans journaliers** : les 10 derniers jours ouvrés, les deux traders côte à côte. Pour chaque jour : plan respecté (≥ 80 % des règles cochées), partiel (≥ 50 %), non respecté, ou bilan manquant, avec le P&L et l'état mental. En tête : % moyen de respect du plan, bilans remplis et série de jours « plan respecté ». Un clic sur un jour compare le plan prévu la veille, les règles cochées, ce qui a marché et les erreurs.
+
+## Myfxbook
+
+*Paramètres → Myfxbook* : chaque trader connecte son compte Myfxbook, puis relie un ou plusieurs comptes de trading à ceux de l'app. Les trades clôturés et en cours sont importés à l'ouverture de l'app (au plus une fois par heure) ou avec « Synchroniser ». La saisie manuelle reste disponible partout.
+
+- **Identifiants** : chiffrés sur l'appareil (IndexedDB), jamais écrits dans le fichier `.json`. La route `/api/myfxbook` les transmet à Myfxbook sans les conserver : sa session est liée à l'adresse IP, le serveur peut donc devoir se reconnecter.
+- **Doublons** : un trade saisi à la main et retrouvé chez Myfxbook est relié, jamais recopié ; seuls ses champs vides sont complétés. Un trade importé puis supprimé n'est pas réimporté.
+- **Limite de Myfxbook** : l'API ne donne que les 50 dernières opérations de chaque compte.
+- **Fusion** : `src/lib/myfxbook/merge.ts` (fonctions pures).
 
 ## Raccourcis
 
