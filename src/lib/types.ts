@@ -216,6 +216,10 @@ export interface Analysis {
   validUntil?: string;
   screenshot?: string;
   status: AnalysisStatus;
+  /** Pourquoi l'analyse a été annulée (statut « invalidated ») */
+  cancelReason?: string;
+  /** Date d'annulation, ISO 8601 */
+  cancelledAt?: string;
   /** Position / trade issu de l'analyse */
   tradeId?: string;
   /** Avis de l'autre trader */
@@ -224,12 +228,12 @@ export interface Analysis {
   updatedAt: string;
 }
 
-export type AnalysisInput = Omit<Analysis, "id" | "createdAt" | "updatedAt" | "feedback" | "status" | "tradeId">;
+export type AnalysisInput = Omit<Analysis, "id" | "createdAt" | "updatedAt" | "feedback" | "status" | "tradeId" | "cancelReason" | "cancelledAt">;
 
 export const ANALYSIS_STATUS_LABELS: Record<AnalysisStatus, string> = {
   watching: "En surveillance",
   triggered: "Déclenchée",
-  invalidated: "Invalidée",
+  invalidated: "Annulée",
 };
 
 export type ReviewPeriod = "day" | "week" | "month";

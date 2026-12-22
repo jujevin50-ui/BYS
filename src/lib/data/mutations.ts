@@ -176,6 +176,26 @@ export function setAnalysisStatus(d: TrackRecord, id: string, status: AnalysisSt
   return touch({ ...d, analyses: d.analyses.map((a) => (a.id === id ? { ...a, status, updatedAt: now } : a)) });
 }
 
+/** Annule une analyse avec sa raison ; sur une analyse déjà annulée, ne change que la raison. */
+export function cancelAnalysis(d: TrackRecord, id: string, reason: string): TrackRecord {
+  const now = new Date().toISOString();
+  return touch({
+    ...d,
+    analyses: d.analyses.map((a) =>
+      a.id === id
+        ? {
+            ...a,
+            status: "invalidated" as const,
+            cancelReason: reason.trim() || undefined,
+            // Annulées avant l'ajout de ce champ : leur dernière modification fait foi
+            cancelledAt: a.status === "invalidated" ? (a.cancelledAt ?? a.updatedAt) : now,
+            updatedAt: now,
+          }
+        : a,
+    ),
+  });
+}
+
 /** Avis du binôme : un seul avis par trader, remplacé s'il existe. */
 export function setAnalysisFeedback(d: TrackRecord, id: string, fb: Omit<AnalysisFeedback, "at"> | { traderId: TraderId; remove: true }): TrackRecord {
   const now = new Date().toISOString();
