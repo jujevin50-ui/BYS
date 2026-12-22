@@ -1,5 +1,6 @@
 "use client";
 
+import { CancelAnalysisDialog } from "@/components/desk/cancel-analysis-dialog";
 import { DirectionTag } from "@/components/ui/direction";
 import { HoldMenuItem } from "@/components/ui/hold-button";
 import { formatDistanceToNowStrict, isBefore, parseISO, startOfDay } from "date-fns";
@@ -36,6 +37,7 @@ function Inner({ a, onClose }: { a: Analysis; onClose: () => void }) {
   /** Seul l'auteur gère sa fiche ; seul le partenaire donne son avis. */
   const mine = a.traderId === me;
   const myFeedback = a.feedback.find((f) => f.traderId === partner.id);
+  const [cancelling, setCancelling] = useState(false);
   const [note, setNote] = useState(myFeedback?.note ?? "");
   const cover = a.screenshot ?? a.detail?.cover ?? a.detail?.htf.screenshot ?? a.detail?.ltf.screenshot ?? a.detail?.entry.screenshot;
   const expired = a.status === "watching" && a.validUntil && isBefore(parseISO(a.validUntil), startOfDay(new Date()));
@@ -86,7 +88,7 @@ function Inner({ a, onClose }: { a: Analysis; onClose: () => void }) {
             {a.strategy && <> · <span className="text-cat">{a.strategy}</span></>} · {formatDistanceToNowStrict(parseISO(a.createdAt), { locale: fr, addSuffix: true })}
           </SheetDescription>
           {mine && (
-            <div className="mt-3 flex gap-1.5">
+            <div className="mt-3 flex flex-wrap gap-1.5">
               {a.status === "watching" && (
                 <Button size="sm" onClick={() => { trigger(); onClose(); }}>
                   <Play /> Déclencher la position
@@ -95,14 +97,18 @@ function Inner({ a, onClose }: { a: Analysis; onClose: () => void }) {
               <Button size="sm" variant="secondary" onClick={() => { openAnalysisForm(a); onClose(); }}>
                 Modifier
               </Button>
+              {a.status === "watching" && (
+                <Button size="sm" variant="secondary" onClick={() => setCancelling(true)}>
+                  Annuler l&apos;analyse
+                </Button>
+              )}
               <DropdownMenu>
                 <DropdownMenuTrigger aria-label="Options" className="rounded-md border px-1.5 text-muted-foreground hover:bg-accent hover:text-foreground">
                   <MoreHorizontal className="size-4" strokeWidth={1.75} />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start">
-                  {a.status === "watching" && <DropdownMenuItem onSelect={() => setAnalysisStatus(a.id, "invalidated")}>Marquer invalidée</DropdownMenuItem>}
                   {a.status === "invalidated" && <DropdownMenuItem onSelect={() => setAnalysisStatus(a.id, "watching")}>Remettre en surveillance</DropdownMenuItem>}
-                  <DropdownMenuSeparator />
+                  {a.status === "invalidated" && <DropdownMenuSeparator />}
                   <HoldMenuItem onConfirm={() => { deleteAnalysis(a.id); onClose(); }} />
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -111,6 +117,21 @@ function Inner({ a, onClose }: { a: Analysis; onClose: () => void }) {
         </SheetHeader>
 
         <SheetBody className="space-y-5 p-5">
+          {a.status === "invalidated" && (
+            <section className="rounded-lg border bg-muted/30 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Pourquoi annulée</h4>
+                {mine && (
+                  <Button size="sm" variant="ghost" className="h-6 text-[12px] text-info" onClick={() => setCancelling(true)}>
+                    {a.cancelReason ? "Modifier la raison" : "Ajouter une raison"}
+                  </Button>
+                )}
+              </div>
+              <p className={cn("mt-1 whitespace-pre-line break-words text-[13px] leading-relaxed", !a.cancelReason && "text-muted-foreground")}>
+                {a.cancelReason || "Raison non renseignée."}
+              </p>
+            </section>
+          )}
           {a.context && <p className="text-[13px] leading-relaxed text-foreground/85">{a.context}</p>}
           {(a.confluences.length > 0 || a.invalidation) && (
             <dl className="grid gap-3 rounded-lg border bg-muted/30 p-3 text-[12px] sm:grid-cols-2">
@@ -171,6 +192,7 @@ function Inner({ a, onClose }: { a: Analysis; onClose: () => void }) {
             </div>
           </section>
         </SheetBody>
+        {cancelling && <CancelAnalysisDialog analysis={a} onClose={() => setCancelling(false)} />}
       </SheetContent>
     </Sheet>
   );

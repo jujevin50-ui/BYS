@@ -66,6 +66,7 @@ interface StoreValue {
   deletePosition: (id: string) => void;
   upsertAnalysis: (a: AnalysisInput, id?: string) => void;
   setAnalysisStatus: (id: string, status: AnalysisStatus) => void;
+  cancelAnalysis: (id: string, reason: string) => void;
   setAnalysisFeedback: (id: string, traderId: TraderId, vote: "up" | "down" | null, note?: string) => void;
   deleteAnalysis: (id: string) => void;
 
@@ -454,6 +455,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         toast.success(id ? "Analyse mise à jour" : "Analyse publiée", { description: `${a.pair} · ${a.timeframe}` });
       },
       setAnalysisStatus: (id, status) => mutate((d) => M.setAnalysisStatus(d, id, status)),
+      cancelAnalysis: (id, reason) => {
+        const already = dataRef.current?.analyses.find((a) => a.id === id)?.status === "invalidated";
+        mutate((d) => M.cancelAnalysis(d, id, reason));
+        if (already) toast.success("Raison enregistrée");
+        else toast("Analyse annulée", { description: "Retrouve-la dans l'onglet Annulées", action: { label: "Rétablir", onClick: () => undoRef.current() } });
+      },
       setAnalysisFeedback: (id, traderId, vote, note = "") =>
         mutate((d) => M.setAnalysisFeedback(d, id, vote ? { traderId, vote, note } : { traderId, remove: true })),
       deleteAnalysis: (id) => {
