@@ -38,7 +38,7 @@ export function EquityCurve({
   trades: Trade[];
   scope: TraderFilter;
 }) {
-  const { data } = useTrackRecord();
+  const { data, hideAmounts } = useTrackRecord();
   const key = scope === "all" ? "total" : scope;
   const series = useMemo(() => {
     // Drawdown « underwater » : écart au plus haut atteint (≤ 0)
@@ -53,8 +53,8 @@ export function EquityCurve({
   // Verte ou rouge selon le résultat de la période
   const color = (last?.[key] ?? 0) >= 0 ? GAIN : LOSS;
 
-  const yAxis = useMemo(() => moneyScale([0, ...series.map((p) => p[key])], data.currency), [series, key, data.currency]);
-  const ddAxis = useMemo(() => moneyScale([0, Math.min(maxDd, -1)], data.currency, 2), [maxDd, data.currency]);
+  const yAxis = useMemo(() => moneyScale([0, ...series.map((p) => p[key])], data.currency), [series, key, data.currency, hideAmounts]);
+  const ddAxis = useMemo(() => moneyScale([0, Math.min(maxDd, -1)], data.currency, 2), [maxDd, data.currency, hideAmounts]);
   const xAxis = useMemo(() => dateScale(series.map((p) => String(p.day))), [series]);
 
   if (series.length < 2) {

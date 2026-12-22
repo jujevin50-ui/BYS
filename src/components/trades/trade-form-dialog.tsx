@@ -499,9 +499,9 @@ export function TradeFormDialog() {
           <footer className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-3 border-t px-5 py-3">
             {!isOpen && (
               <>
-                <Computed label="Net P&L" value={money(net, data.currency, { sign: true })} tone={net} />
+                <Computed label="Net P&L" value={money(net, data.currency, { sign: true, reveal: true })} tone={net} />
                 <Computed label="RR" value={risk > 0 ? `${rr > 0 ? "+" : ""}${rr.toFixed(2).replace(".", ",")} R` : "—"} tone={rr} />
-                {f.exits.length > 1 && <Computed label="Résultat total" value={money(gross, data.currency, { sign: true })} tone={gross} />}
+                {f.exits.length > 1 && <Computed label="Résultat total" value={money(gross, data.currency, { sign: true, reveal: true })} tone={gross} />}
               </>
             )}
             <div className="ml-auto flex items-center gap-2">

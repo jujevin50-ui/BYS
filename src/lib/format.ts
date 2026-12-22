@@ -7,11 +7,19 @@ const nf2 = new Intl.NumberFormat("fr-FR", {
   maximumFractionDigits: 2,
 });
 
-export function money(value: number, currency = "USD", opts?: { sign?: boolean; compact?: boolean }) {
+/** Montants masqués à l'écran : réglé par le store, lu par `money` et `moneyScale`. */
+let amountsHidden = false;
+export const setAmountsHidden = (v: boolean) => void (amountsHidden = v);
+export const areAmountsHidden = () => amountsHidden;
+/** Longueur fixe : ne laisse pas deviner l'ordre de grandeur */
+export const AMOUNT_MASK = "••••";
+
+export function money(value: number, currency = "USD", opts?: { sign?: boolean; compact?: boolean; /** Toujours lisible (total d'une saisie en cours) */ reveal?: boolean }) {
   const abs = Math.abs(value);
   const symbol = currency === "EUR" ? "€" : currency === "GBP" ? "£" : "$";
-  const body =
-    opts?.compact && abs >= 10_000
+  const body = amountsHidden && !opts?.reveal
+    ? AMOUNT_MASK
+    : opts?.compact && abs >= 10_000
       ? `${(abs / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })}k`
       : abs >= 1000
         ? nf0.format(abs)
