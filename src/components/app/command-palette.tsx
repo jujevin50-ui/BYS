@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, FilePlus2, FileSearch, FolderOpen, Save, Users, X } from "lucide-react";
+import { Activity, Eye, EyeOff, FilePlus2, FileSearch, FolderOpen, Save, Users, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, Kbd } from "@/components/ui/command";
@@ -13,7 +13,7 @@ import { useUI } from "./ui-state";
 
 export function CommandPalette() {
   const { paletteOpen, setPaletteOpen, openNewTrade, openTradeSheet, openAnalysisForm } = useUI();
-  const { data, save, saveAs, trader, setTrader, close } = useTrackRecord();
+  const { data, save, saveAs, trader, setTrader, close, hideAmounts, setHideAmounts } = useTrackRecord();
   const recent = data.trades.filter((t) => t.traderId === trader).slice(0, 30);
   const router = useRouter();
 
@@ -52,6 +52,9 @@ export function CommandPalette() {
                 </CommandItem>
                 <CommandItem value="enregistrer sous nouveau fichier" onSelect={() => run(() => void saveAs())}>
                   <FilePlus2 /> Enregistrer sous…
+                </CommandItem>
+                <CommandItem value="masquer afficher les montants" onSelect={() => run(() => setHideAmounts(!hideAmounts))}>
+                  {hideAmounts ? <Eye /> : <EyeOff />} {hideAmounts ? "Afficher les montants" : "Masquer les montants"}
                 </CommandItem>
                 {data.traders.map((t) => (
                   <CommandItem key={t.id} value={`espace ${t.name}`} onSelect={() => run(() => setTrader(t.id))}>

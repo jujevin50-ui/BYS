@@ -1,4 +1,4 @@
-import { fdate } from "./format";
+import { AMOUNT_MASK, areAmountsHidden, fdate } from "./format";
 
 /** Graduations rondes (1, 2, 2,5 ou 5 × 10ⁿ) qui encadrent les valeurs. */
 export function niceTicks(values: number[], count = 4, integer = false): number[] {
@@ -20,7 +20,9 @@ export function moneyScale(values: number[], currency: string, count?: number) {
   const ticks = niceTicks(values, count);
   const k = Math.max(...ticks.map(Math.abs)) >= 10_000;
   const symbol = currency === "EUR" ? "€" : currency === "GBP" ? "£" : "$";
+  const hidden = areAmountsHidden();
   const tickFormatter = (v: number) => {
+    if (hidden) return AMOUNT_MASK;
     const n = Math.abs(k ? v / 1000 : v).toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + (k && v ? "k" : "");
     const sign = v < 0 ? "−" : "";
     return currency === "USD" ? `${sign}${symbol}${n}` : `${sign}${n} ${symbol}`;

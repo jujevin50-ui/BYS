@@ -1,6 +1,7 @@
 "use client";
 
 import { accountOptions } from "@/lib/accounts";
+import { setAmountsHidden } from "@/lib/format";
 import { readStored, writeStored } from "@/lib/use-persistent-state";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -84,6 +85,9 @@ interface StoreValue {
   /** Seul filtre de membre dans une page : celui du Dashboard (binôme, ou un membre) */
   dashboardScope: TraderFilter;
   setDashboardScope: (t: TraderFilter) => void;
+  /** Montants remplacés par des points partout (réglage de cet appareil) */
+  hideAmounts: boolean;
+  setHideAmounts: (v: boolean) => void;
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
@@ -98,6 +102,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [defaultPeriod, setPeriodState] = useState<PeriodFilter>("90d");
   const [trader, setTraderState] = useState<TraderId>("a");
   const [dashboardScope, setDashboardScopeState] = useState<TraderFilter>("all");
+  const [hideAmounts, setHideAmountsState] = useState(false);
+  // Pendant le rendu : les composants qui suivent formatent leurs montants avec la bonne valeur
+  setAmountsHidden(hideAmounts);
+  const setHideAmounts = useCallback((v: boolean) => setHideAmountsState(writeStored("tr-hide-amounts", v)), []);
   /* Filtres propres à chaque page (période, compte), mémorisés entre deux visites */
   const page = usePathname().split("/")[1] || "dashboard";
   const [periods, setPeriods] = useState<Record<string, PeriodFilter>>({});
@@ -105,6 +113,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const p = localStorage.getItem("tr-period"); // ancien réglage commun : sert de valeur de départ
     if (isPeriod(p)) setPeriodState(p);
+    setHideAmountsState(readStored("tr-hide-amounts", false, (v): v is boolean => typeof v === "boolean"));
     setPeriods(readStored("tr-periods", {}, isRecordOf(isPeriod)));
     setAccounts(readStored("tr-accounts", {}, isRecordOf((v): v is string => typeof v === "string")));
   }, []);
@@ -485,8 +494,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       accountFilter,
       accountScope,
       setAccountFilter,
+      hideAmounts,
+      setHideAmounts,
     }),
-    [data, booting, repo, saveState, lastSavedAt, refresh, refreshKey, createNew, openFile, reopenLast, loadDemo, close, save, saveAs, mutate, period, setPeriod, trader, setTrader, dashboardScope, setDashboardScope, accountFilter, accountScope, setAccountFilter],
+    [data, booting, repo, saveState, lastSavedAt, refresh, refreshKey, createNew, openFile, reopenLast, loadDemo, close, save, saveAs, mutate, period, setPeriod, trader, setTrader, dashboardScope, setDashboardScope, accountFilter, accountScope, setAccountFilter, hideAmounts, setHideAmounts],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

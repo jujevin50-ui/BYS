@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/command";
 import { Input } from "@/components/ui/input";
 import { ListEditor } from "@/components/ui/list-editor";
+import { Switch } from "@/components/ui/switch";
 import { Segmented } from "@/components/ui/segmented";
 import { ConfluenceEditor } from "@/components/settings/confluence-editor";
 import { SettingsGroup, SettingsRow } from "@/components/ui/settings-group";
@@ -66,7 +67,7 @@ function TraderSettings({ trader }: { trader: Trader }) {
 }
 
 export default function SettingsPage() {
-  const { data, trader, updateSettings, repoLabel, canAutoSave, saveAs, save, close, saveState } = useTrackRecord();
+  const { data, trader, updateSettings, repoLabel, canAutoSave, saveAs, save, close, saveState, hideAmounts, setHideAmounts } = useTrackRecord();
   const { preference, setPreference } = useTheme();
   const router = useRouter();
   const { setPaletteOpen } = useUI();
@@ -92,6 +93,9 @@ export default function SettingsPage() {
                 { value: "GBP", label: "£ GBP" },
               ]}
             />
+          </SettingsRow>
+          <SettingsRow label="Masquer les montants" hint="Remplacés par des points sur toutes les pages ; les % et les R restent visibles">
+            <Switch checked={hideAmounts} onCheckedChange={setHideAmounts} aria-label="Masquer les montants" />
           </SettingsRow>
           <SettingsRow label="Apparence" hint="Préférence enregistrée sur cet appareil">
             <Segmented<ThemePreference>

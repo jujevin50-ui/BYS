@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { AmountsToggle } from "./amounts-toggle";
 import { MAIN_NAV, MANAGE_NAV, type NavItem } from "./nav";
 import { RefreshLogo } from "./refresh-logo";
 import { TraderSwitcher } from "./trader-switcher";
@@ -98,6 +99,7 @@ export function TopNav() {
       </nav>
 
       <div className="ml-auto flex items-center gap-2 lg:gap-4">
+        <AmountsToggle />
         <TraderSwitcher />
         <PagesMenu items={MANAGE_NAV}>
           <button
