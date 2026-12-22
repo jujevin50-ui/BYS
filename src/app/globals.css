@@ -18,13 +18,13 @@
     --secondary: 220 14% 96%;
     --secondary-foreground: 222 22% 11%;
     --muted: 220 14% 95%;
-    --muted-foreground: 220 10% 36%;
+    --muted-foreground: 220 10% 32%;
     --accent: 220 14% 94%;
     --accent-foreground: 222 22% 11%;
     --border: 240 6% 90%;
     --input: 220 13% 87%;
-    --beam: 214 90% 62%;
-    --beam-strength: 0.16;
+    --beam: 216 88% 58%;
+    --beam-strength: 0.38;
     --ring: 221 83% 53%;
     /* Gain / perte : teal & rouge corail, validés daltonisme (ΔE deutan ≥ 9) */
     --gain: 175 84% 26%;
