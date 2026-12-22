@@ -237,9 +237,10 @@
   from { clip-path: inset(-12px 100% -12px -12px); }
   to { clip-path: inset(-12px -12px -12px -12px); }
 }
-.recharts-cartesian-grid-horizontal line {
-  stroke: hsl(var(--border));
-  stroke-opacity: 0.55;
+.recharts-cartesian-grid-horizontal line,
+.recharts-cartesian-grid-vertical line {
+  stroke: hsl(var(--muted-foreground));
+  stroke-opacity: 0.22;
   stroke-dasharray: 2 4;
 }
 .recharts-tooltip-cursor {
@@ -248,7 +249,7 @@
 
 /* Recharts : épuration */
 .recharts-cartesian-axis-tick-value {
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   fill: hsl(var(--muted-foreground));
 }

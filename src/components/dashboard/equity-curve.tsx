@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import {
   Area,
   AreaChart,
+  CartesianGrid,
   ReferenceDot,
   ReferenceLine,
   ResponsiveContainer,
@@ -14,18 +15,20 @@ import {
 import {
   ChartTooltipBox,
   activeDotFx,
+  axisProps,
   cursorLine,
   zeroLine,
 } from "@/components/charts/chart-tooltip";
 import { useTrackRecord } from "@/lib/data/store";
 import { fdate, money } from "@/lib/format";
 import { GAIN, LOSS } from "@/lib/hooks";
+import { dateScale, moneyScale } from "@/lib/scale";
 import { equityByTrade } from "@/lib/stats";
 import { cn } from "@/lib/utils";
 import type { Trade, TraderFilter } from "@/lib/types";
 
 /**
- * Courbe d'equity épurée : une ligne, sans grille, avec le drawdown en dessous.
+ * Courbe d'equity graduée (montants à gauche, dates en bas), avec le drawdown en dessous.
  * Suit la période choisie dans la barre du haut (les trades reçus sont déjà filtrés).
  */
 export function EquityCurve({
@@ -50,15 +53,9 @@ export function EquityCurve({
   // Verte ou rouge selon le résultat de la période
   const color = (last?.[key] ?? 0) >= 0 ? GAIN : LOSS;
 
-  // Pas d'axe visible : le résultat est déjà affiché au-dessus
-  const ticks = useMemo(() => {
-    const vals = series.map((p) => p[key]);
-    const lo = Math.min(0, ...vals),
-      hi = Math.max(0, ...vals);
-    return [...new Set([Math.round(lo), 0, Math.round(hi)])].sort(
-      (a, b) => a - b,
-    );
-  }, [series, key]);
+  const yAxis = useMemo(() => moneyScale([0, ...series.map((p) => p[key])], data.currency), [series, key, data.currency]);
+  const ddAxis = useMemo(() => moneyScale([0, Math.min(maxDd, -1)], data.currency, 2), [maxDd, data.currency]);
+  const xAxis = useMemo(() => dateScale(series.map((p) => String(p.day))), [series]);
 
   if (series.length < 2) {
     return (
@@ -70,12 +67,12 @@ export function EquityCurve({
 
   return (
     <div>
-      <div className="chart-fx h-[240px]">
+      <div className="chart-fx h-[270px]">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart
             data={series}
             syncId="equity"
-            margin={{ top: 12, right: 10, left: 10, bottom: 4 }}
+            margin={{ top: 12, right: 20, left: 0, bottom: 0 }}
           >
             <defs>
               <linearGradient id="eq-fill" x1="0" y1="0" x2="0" y2="1">
@@ -83,8 +80,9 @@ export function EquityCurve({
                 <stop offset="100%" stopColor={color} stopOpacity={0} />
               </linearGradient>
             </defs>
-            <XAxis dataKey="n" hide />
-            <YAxis hide domain={[ticks[0], ticks.at(-1)!]} />
+            <CartesianGrid vertical={false} />
+            <XAxis dataKey="n" {...axisProps} {...xAxis} minTickGap={36} />
+            <YAxis {...axisProps} {...yAxis} />
             <ReferenceLine y={0} {...zeroLine} />
             <Tooltip
               cursor={cursorLine}
@@ -143,12 +141,12 @@ export function EquityCurve({
         <span>Drawdown</span>
         <span className={cn("tabular", maxDd < 0 && "text-loss")}>{money(maxDd, data.currency)}</span>
       </div>
-      <div className="h-[64px]">
+      <div className="h-[96px]">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart
             data={series}
             syncId="equity"
-            margin={{ top: 4, right: 10, left: 10, bottom: 0 }}
+            margin={{ top: 8, right: 20, left: 0, bottom: 8 }}
           >
             <defs>
               <linearGradient id="eq-dd" x1="0" y1="0" x2="0" y2="1">
@@ -156,8 +154,9 @@ export function EquityCurve({
                 <stop offset="100%" stopColor={LOSS} stopOpacity={0.22} />
               </linearGradient>
             </defs>
+            <CartesianGrid vertical={false} />
             <XAxis dataKey="n" hide />
-            <YAxis hide domain={[(m: number) => Math.min(m, -1), 0]} />
+            <YAxis {...axisProps} {...ddAxis} />
             <ReferenceLine y={0} {...zeroLine} />
             <Tooltip cursor={cursorLine} content={() => null} />
             <Area

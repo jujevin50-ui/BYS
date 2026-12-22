@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo } from "react";
-import { Area, AreaChart, ReferenceLine, ResponsiveContainer, Tooltip, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useUI } from "@/components/app/ui-state";
-import { ChartTooltipBox, PAD_DOMAIN } from "@/components/charts/chart-tooltip";
+import { ChartTooltipBox, axisProps, zeroLine } from "@/components/charts/chart-tooltip";
 import { RadialGauge } from "@/components/charts/radial-gauge";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -11,7 +11,8 @@ import { Panel } from "@/components/ui/panel";
 import { useTrackRecord } from "@/lib/data/store";
 import { fdate, money, num, pct, pfClass, pnlClass, rMultiple } from "@/lib/format";
 import { GAIN, LOSS } from "@/lib/hooks";
-import { computeMetrics, cumulative } from "@/lib/stats";
+import { dateScale, moneyScale } from "@/lib/scale";
+import { computeMetrics, equityByTrade } from "@/lib/stats";
 import type { Trade } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -41,7 +42,7 @@ function TradeLine({ label, t }: { label: string; t: Trade | null }) {
 export function ReviewStats({ trades }: { trades: Trade[] }) {
   const { data } = useTrackRecord();
   const m = useMemo(() => computeMetrics(trades), [trades]);
-  const curve = useMemo(() => [{ v: 0 }, ...cumulative(trades)], [trades]);
+  const curve = useMemo(() => equityByTrade(trades), [trades]);
   const color = m.netPnl >= 0 ? GAIN : LOSS;
 
   return (
@@ -69,17 +70,19 @@ export function ReviewStats({ trades }: { trades: Trade[] }) {
             </div>
           </div>
 
-          <div className="chart-fx h-24">
+          <div className="chart-fx h-44">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={curve} margin={{ top: 4, right: 0, bottom: 4, left: 0 }}>
+              <AreaChart data={curve} margin={{ top: 8, right: 20, bottom: 0, left: 0 }}>
                 <defs>
                   <linearGradient id="rv-g" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor={color} stopOpacity={0.18} />
                     <stop offset="100%" stopColor={color} stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <YAxis hide domain={PAD_DOMAIN} />
-                <ReferenceLine y={0} stroke="hsl(var(--border))" />
+                <CartesianGrid vertical={false} />
+                <XAxis dataKey="n" {...axisProps} {...dateScale(curve.map((p) => p.day))} minTickGap={28} />
+                <YAxis {...axisProps} {...moneyScale(curve.map((p) => p.total), data.currency, 3)} />
+                <ReferenceLine y={0} {...zeroLine} />
                 <Tooltip
                   cursor={false}
                   content={({ active, payload }) =>
@@ -88,7 +91,7 @@ export function ReviewStats({ trades }: { trades: Trade[] }) {
                     ) : null
                   }
                 />
-                <Area type="monotone" dataKey="v" stroke={color} strokeWidth={2.25} fill="url(#rv-g)" dot={false} isAnimationActive={false} />
+                <Area type="monotone" dataKey="total" stroke={color} strokeWidth={2.25} fill="url(#rv-g)" dot={false} isAnimationActive={false} />
               </AreaChart>
             </ResponsiveContainer>
           </div>

@@ -8,6 +8,7 @@ import { ChartTooltipBox, activeDotFx, axisProps, cursorLine } from "@/component
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { moneyScale } from "@/lib/scale";
 import { balanceSeries, currentBalance, maxDrawdownPct, monthlyReturns, riskAmount } from "@/lib/account";
 import { useTrackRecord } from "@/lib/data/store";
 import { fdate, money, pct, pnlClass } from "@/lib/format";
@@ -80,9 +81,9 @@ export function AccountCard({ trader: base, accountId = MAIN }: { trader: Trader
           </p>
         </div>
 
-        <div className="chart-fx h-44 [--chart-axis:60px]">
+        <div className="chart-fx h-52 [--chart-axis:60px]">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={series} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
+            <AreaChart data={series} margin={{ top: 8, right: 20, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id={`bal-${gid}`} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor={BALANCE} stopOpacity={0.16} />
@@ -91,7 +92,7 @@ export function AccountCard({ trader: base, accountId = MAIN }: { trader: Trader
               </defs>
               <CartesianGrid vertical={false} />
               <XAxis dataKey="day" {...axisProps} minTickGap={40} tickFormatter={(d: string) => fdate(d, "d MMM")} />
-              <YAxis {...axisProps} width={56} domain={["auto", "auto"]} tickFormatter={(v: number) => money(v, c, { compact: true })} />
+              <YAxis {...axisProps} {...moneyScale([acc.initialBalance, ...series.map((p) => p.balance)], c)} />
               <ReferenceLine y={acc.initialBalance} stroke="hsl(var(--muted-foreground))" strokeOpacity={0.35} strokeDasharray="4 4" />
               <Tooltip
                 cursor={cursorLine}

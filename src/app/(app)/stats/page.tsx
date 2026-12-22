@@ -16,6 +16,7 @@ import { Panel } from "@/components/ui/panel";
 import { useTrackRecord } from "@/lib/data/store";
 import { money, num, pct, pfClass, pnlClass } from "@/lib/format";
 import { GAIN, LOSS, useFilteredTrades, usePrefersReducedMotion } from "@/lib/hooks";
+import { moneyScale, niceTicks } from "@/lib/scale";
 import { computeMetrics, delta, pnlBy, rDistribution, type Metrics } from "@/lib/stats";
 import { PERIOD_LABELS } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -68,6 +69,7 @@ export default function StatsPage() {
   ];
 
   const dist = useMemo(() => rDistribution(scoped), [scoped]);
+  const distTicks = niceTicks([0, ...dist.map((d) => d.count)], 4, true);
   const pairs = useMemo(() => pnlBy(scoped, (t) => t.pair), [scoped]);
   const hours = useMemo(() => {
     const arr = Array.from({ length: 24 }, (_, h) => ({ key: `${h}h`, pnl: 0, count: 0 }));
@@ -176,10 +178,10 @@ export default function StatsPage() {
         <div className="grid gap-4 lg:grid-cols-2">
           <Panel title="Distribution des R" subtitle="Nombre de trades par tranche de résultat">
             <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={dist} margin={{ top: 18, right: 4, left: 4, bottom: 0 }}>
+              <BarChart data={dist} margin={{ top: 18, right: 4, left: 0, bottom: 0 }}>
                 <CartesianGrid vertical={false} />
-                <XAxis dataKey="key" {...axisProps} />
-                <YAxis hide allowDecimals={false} />
+                <XAxis dataKey="key" {...axisProps} interval={0} tickFormatter={(v: string) => v.replaceAll(" ", "")} />
+                <YAxis {...axisProps} width={32} interval={0} ticks={distTicks} domain={[0, distTicks[distTicks.length - 1]]} />
                 <Tooltip
                   cursor={{ fill: "hsl(var(--foreground) / 0.04)" }}
                   content={({ active, payload }) =>
@@ -201,10 +203,10 @@ export default function StatsPage() {
           <Panel title="P&L par heure d'ouverture" subtitle="Heure locale d'entrée en position">
             {hours.length ? (
               <ResponsiveContainer width="100%" height={220}>
-                <BarChart data={hours} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
+                <BarChart data={hours} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
                   <CartesianGrid vertical={false} />
                   <XAxis dataKey="key" {...axisProps} interval="preserveStartEnd" minTickGap={6} />
-                  <YAxis {...axisProps} width={56} tickCount={5} tickFormatter={(v: number) => money(v, c, { compact: true })} />
+                  <YAxis {...axisProps} {...moneyScale([0, ...hours.map((h) => h.pnl)], c)} />
                   <ReferenceLine y={0} {...zeroLine} />
                   <Tooltip
                     cursor={{ fill: "hsl(var(--foreground) / 0.04)" }}

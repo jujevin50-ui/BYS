@@ -30,6 +30,7 @@ export const axisProps = {
   axisLine: false,
   tickLine: false,
   tickMargin: 8,
+  tick: { fontSize: 12, fill: "hsl(var(--muted-foreground))" },
 } as const;
 
 /** Curseur vertical fin + point de survol avec anneau blanc */
