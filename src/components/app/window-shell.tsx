@@ -24,7 +24,7 @@ export function WindowShell({ children }: { children: React.ReactNode }) {
   return (
     <UIStateProvider>
       <div className="h-app">
-        <div className="light-beams relative isolate flex h-full flex-col overflow-hidden bg-background">
+        <div className="light-beams relative isolate flex h-full flex-col overflow-clip bg-background">
           <MobileTopBar />
           <TopNav />
           <div className="flex min-h-0 flex-1">

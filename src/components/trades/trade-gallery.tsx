@@ -7,31 +7,18 @@ import { DirectionTag } from "@/components/ui/direction";
 import { MAIN, accountsOf } from "@/lib/accounts";
 import { useTrackRecord } from "@/lib/data/store";
 import { fdate, pnlClass, rMultiple } from "@/lib/format";
-import { exitLabel, type Analysis, type Trade } from "@/lib/types";
+import { shotsOf } from "@/lib/shots";
+import { exitLabel, type Trade } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Pnl } from "./pnl";
 
-/** Captures d'un trade, la principale en premier (mêmes sources que la fiche du trade). */
-function shotsOf(t: Trade, linked?: Analysis): string[] {
-  const an = t.analysis ?? linked?.detail;
-  const all = [
-    an?.cover,
-    t.screenshot,
-    linked?.screenshot,
-    an?.entry.screenshot,
-    an?.htf.screenshot,
-    an?.ltf.screenshot,
-    ...(an?.managementShots ?? []),
-    an?.close?.screenshot,
-  ];
-  return [...new Set(all.filter((s): s is string => !!s))];
-}
-
 /** Trade log en galerie : une carte par trade, la capture d'abord. Un clic ouvre la fiche. */
 export function TradeGallery({ trades }: { trades: Trade[] }) {
-  const { data } = useTrackRecord();
+  const { data, trader } = useTrackRecord();
   const { openTradeSheet, sheetTradeId } = useUI();
   const linked = useMemo(() => new Map(data.analyses.filter((a) => a.tradeId).map((a) => [a.tradeId!, a])), [data.analyses]);
+  // Captures « après » ajoutées dans ses bilans
+  const reviews = useMemo(() => data.reviews.filter((r) => r.traderId === trader && r.tradeShots), [data.reviews, trader]);
   const accountNames = useMemo(
     () => new Map(data.traders.flatMap((t) => accountsOf(t).map((a) => [`${t.id}:${a.id}`, a.name] as const))),
     [data.traders],
@@ -40,7 +27,7 @@ export function TradeGallery({ trades }: { trades: Trade[] }) {
   return (
     <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-x-5 gap-y-7 pt-5">
       {trades.map((t) => {
-        const shots = shotsOf(t, linked.get(t.id));
+        const shots = shotsOf(t, linked.get(t.id), reviews);
         const account = accountNames.get(`${t.traderId}:${t.accountId ?? MAIN}`);
         return (
           <li key={t.id} className="min-w-0">
@@ -59,7 +46,7 @@ export function TradeGallery({ trades }: { trades: Trade[] }) {
                   // Capture entière, jamais rognée : le bord droit du graphique est le plus utile
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={shots[0]}
+                    src={shots[0].src}
                     alt={`Capture du trade ${t.pair}`}
                     loading="lazy"
                     decoding="async"

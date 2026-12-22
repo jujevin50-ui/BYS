@@ -246,63 +246,6 @@ export function AnalysisTemplate({ value: a, onChange: setA, noShots, preTrade }
   );
 }
 
-/** Lecture seule de l'analyse : seuls les points remplis sont affichés. */
-export function AnalysisView({ value, stacked }: { value?: TradeAnalysis; /** Une seule colonne (fiche étroite) */ stacked?: boolean }) {
-  const a = value ?? emptyAnalysis("");
-  const list = (pts: string[]) => {
-    const filled = pts.filter((x) => x.trim());
-    return filled.length ? (
-      <ul className="space-y-1">
-        {filled.map((x, i) => (
-          <li key={i} className="flex items-start gap-2 text-[13px] leading-relaxed">
-            <ArrowRight className="mt-[3px] size-3.5 shrink-0 text-muted-foreground" strokeWidth={2} />
-            <span className="whitespace-pre-wrap">{x}</span>
-          </li>
-        ))}
-      </ul>
-    ) : (
-      <p className="text-[12.5px] text-muted-foreground">—</p>
-    );
-  };
-  const mgmt = a.management.map((m, i) => ({ m, i })).filter((x) => x.m.trim());
-  return (
-    <div className="space-y-6">
-      <Section title="Technical analysis">
-        <div className="space-y-1.5">
-          <Label>HTF</Label>
-          {list(a.htf.points)}
-        </div>
-        <div className="space-y-1.5 border-t pt-3">
-          <Label>LTF</Label>
-          {list(a.ltf.points)}
-        </div>
-      </Section>
-      <div className={cn("grid gap-x-8 gap-y-6", !stacked && "md:grid-cols-2")}>
-        <Section title="Entry">
-          {list(a.entry.points)}
-        </Section>
-        <Section title="Management">
-          {mgmt.length ? (
-            <ol>
-              {mgmt.map(({ m, i }, k) => (
-                <li key={i} className="relative pb-3 pl-9 last:pb-0">
-                  {k < mgmt.length - 1 && <span aria-hidden className="absolute bottom-0 left-[11px] top-7 w-px bg-border" />}
-                  <span className="absolute left-0 top-0 flex size-6 items-center justify-center rounded-full bg-info/15 text-[11px] font-semibold text-info">
-                    M{i + 1}
-                  </span>
-                  <p className="pt-0.5 text-[13px] leading-relaxed">{m}</p>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="text-[12.5px] text-muted-foreground">—</p>
-          )}
-        </Section>
-      </div>
-    </div>
-  );
-}
-
 /** Fiche d'analyse détaillée d'un trade, en 4 blocs comme un template Notion. */
 export function TradeAnalysisDialog({ trade, open, onOpenChange }: { trade: Trade; open: boolean; onOpenChange: (o: boolean) => void }) {
   const { updateTrade } = useTrackRecord();
