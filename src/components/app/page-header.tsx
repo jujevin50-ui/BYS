@@ -16,6 +16,7 @@ import { Kbd } from "@/components/ui/command";
 import { useTrackRecord } from "@/lib/data/store";
 import { PERIOD_LABELS, type PeriodFilter } from "@/lib/types";
 import { TraderDot } from "./trader-avatar";
+import { filterTriggerClass } from "@/components/trades/filter-pill";
 import { useUI } from "./ui-state";
 
 const PERIOD_SHORT: Record<PeriodFilter, string> = {
@@ -50,7 +51,7 @@ export function PeriodMenu() {
 }
 
 /** Filtre de compte de la page (chaque page garde le sien) */
-export function AccountMenu({ size }: { size?: "sm" }) {
+export function AccountMenu({ size, bar }: { size?: "sm"; /** Intégré à une barre de filtres */ bar?: boolean }) {
   const { data, accountFilter, accountScope, setAccountFilter } = useTrackRecord();
   const options = accountOptions(data.traders, accountScope);
   const current = options.find((o) => o.value === accountFilter);
@@ -58,11 +59,18 @@ export function AccountMenu({ size }: { size?: "sm" }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
+        {bar ? (
+          <button type="button" aria-label="Filtrer par compte" className={filterTriggerClass}>
+            Compte <span className="max-w-[160px] truncate text-foreground">{current?.label ?? "Tous"}</span>
+            <ChevronDown className="size-3" />
+          </button>
+        ) : (
         <Button variant="secondary" size={size} aria-label="Filtrer par compte">
           {both && current ? <TraderDot id={current.trader.id} /> : <Wallet className="text-muted-foreground" />}
           <span className="max-w-[180px] truncate">{current?.label ?? "Tous les comptes"}</span>
           <ChevronDown className="!size-3.5 text-muted-foreground" />
         </Button>
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuLabel>Compte</DropdownMenuLabel>
@@ -127,7 +135,7 @@ export function NewTradeButton({ defaultDate }: { defaultDate?: Date }) {
     <Button onClick={() => openNewTrade(defaultDate)}>
       <Plus />
       Trade
-      <Kbd className="ml-1 border-white/25 bg-white/15 text-primary-foreground">N</Kbd>
+      <Kbd className="ml-1 hidden md:inline-flex border-white/25 bg-white/15 text-primary-foreground">N</Kbd>
     </Button>
   );
 }

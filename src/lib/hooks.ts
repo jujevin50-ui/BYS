@@ -37,15 +37,19 @@ export function useTraders() {
 }
 
 export function usePrefersReducedMotion() {
-  const [reduced, setReduced] = useState(false);
+  return useMediaQuery("(prefers-reduced-motion: reduce)");
+}
+
+export function useMediaQuery(query: string) {
+  const [matches, setMatches] = useState(false);
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReduced(mq.matches);
-    const on = () => setReduced(mq.matches);
+    const mq = window.matchMedia(query);
+    setMatches(mq.matches);
+    const on = () => setMatches(mq.matches);
     mq.addEventListener("change", on);
     return () => mq.removeEventListener("change", on);
-  }, []);
-  return reduced;
+  }, [query]);
+  return matches;
 }
 
 /** Couleurs CSS des traders (pour Recharts qui a besoin de valeurs concrètes). */

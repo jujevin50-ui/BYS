@@ -1,178 +1,150 @@
 "use client";
 
-import Link from "next/link";
+import { ChevronDown, MoreHorizontal, Settings2 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { MAIN_NAV, MANAGE_NAV, type NavItem } from "./nav";
 import { RefreshLogo } from "./refresh-logo";
-import {
-  ALL_NAV,
-  JOURNAL_NAV,
-  MAIN_NAV,
-  MANAGE_NAV,
-  SETTINGS_NAV,
-  type NavItem,
-} from "./nav";
-import { TraderSwitcher, TraderSwitcherCompact } from "./trader-switcher";
+import { TraderSwitcher } from "./trader-switcher";
 
-const isActive = (pathname: string, href: string) =>
-  pathname === href || pathname.startsWith(href + "/");
+const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(href + "/");
 
-const ITEMS: NavItem[] = [
-  ...MAIN_NAV,
-  ...JOURNAL_NAV,
-  ...MANAGE_NAV,
-  SETTINGS_NAV,
-];
-
-type Box = { left: number; width: number } | null;
-
-/** Mesure la position d'un lien dans la barre (pour les pastilles qui glissent). */
-function measure(el: HTMLElement | null | undefined): Box {
-  return el ? { left: el.offsetLeft, width: el.offsetWidth } : null;
+/** Menu de pages secondaires (« Gestion » sur ordinateur, « Plus » sur téléphone). */
+function PagesMenu({ items, children, side }: { items: NavItem[]; children: React.ReactNode; side?: "top" }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
+      <DropdownMenuContent align="end" side={side}>
+        {items.map((i) => (
+          <DropdownMenuItem key={i.href} onSelect={() => router.push(i.href)} className={cn(isActive(pathname, i.href) && "font-semibold")}>
+            <i.icon />
+            {i.label}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }
 
-/**
- * Barre de menu centrée (desktop). Une pastille glisse sous la page active,
- * une seconde, plus légère, suit la souris d'un lien à l'autre.
- */
+/** Barre du haut (ordinateur) : pages du quotidien à gauche, membre et gestion à droite. */
 export function TopNav() {
   const pathname = usePathname();
   // Boutons plutôt que liens : pas d'adresse affichée par le navigateur en bas de l'écran au survol
   const router = useRouter();
-  const linkRefs = useRef(new Map<string, HTMLButtonElement>());
-  const [active, setActive] = useState<Box>(null);
-  const [hover, setHover] = useState<Box>(null);
+  const refs = useRef(new Map<string, HTMLButtonElement>());
+  const [line, setLine] = useState<{ left: number; width: number } | null>(null);
   const [ready, setReady] = useState(false);
 
-  const activeHref = ALL_NAV.find((i) => isActive(pathname, i.href))?.href;
+  const activeHref = MAIN_NAV.find((i) => isActive(pathname, i.href))?.href;
+  const managed = MANAGE_NAV.find((i) => isActive(pathname, i.href));
 
   const sync = useCallback(() => {
-    setActive(measure(activeHref ? linkRefs.current.get(activeHref) : null));
+    const el = activeHref ? refs.current.get(activeHref) : null;
+    setLine(el ? { left: el.offsetLeft, width: el.offsetWidth } : null);
   }, [activeHref]);
 
   useLayoutEffect(() => {
     sync();
-    // Pas de glissement à la première mesure : la pastille apparaît directement en place.
+    // Pas de glissement à la première mesure : le trait apparaît directement en place
     const id = requestAnimationFrame(() => setReady(true));
     const ro = new ResizeObserver(sync);
-    linkRefs.current.forEach((el) => ro.observe(el));
+    refs.current.forEach((el) => ro.observe(el));
     return () => {
       cancelAnimationFrame(id);
       ro.disconnect();
     };
   }, [sync]);
 
-  let index = 0;
   return (
-    <header className="topbar-enter relative z-20 hidden h-[64px] shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-4 bg-background px-4 md:grid lg:px-6">
-      <RefreshLogo className="-ml-1.5 justify-self-start text-[17px]" />
+    <header className="topbar-enter relative z-20 hidden h-[60px] shrink-0 items-center gap-4 border-b bg-background px-4 md:flex lg:gap-8 lg:px-8">
+      <RefreshLogo size={24} className="-ml-1.5 text-[15px]" />
 
-      <nav
-        aria-label="Navigation principale"
-        className="navbar-shell dark relative flex items-center gap-0.5 rounded-full border p-1"
-        onMouseLeave={() => setHover(null)}
-      >
-        {/* Pastille de survol : suit la souris */}
-        <span
-          aria-hidden
-          className={cn(
-            "pointer-events-none absolute inset-y-1 left-0 rounded-full bg-white/[0.05] transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
-            hover ? "opacity-100" : "opacity-0",
-          )}
-          style={
-            hover
-              ? { width: hover.width, transform: `translateX(${hover.left}px)` }
-              : {
-                  width: active?.width ?? 0,
-                  transform: `translateX(${active?.left ?? 0}px)`,
-                }
-          }
-        />
-        {/* Pastille active : glisse vers la page ouverte avec un léger rebond */}
-        <span
-          aria-hidden
-          className={cn(
-            "pointer-events-none absolute inset-y-1 left-0 rounded-full bg-white/[0.1] shadow-[inset_0_1px_0_rgb(255_255_255/0.08),inset_0_0_0_1px_rgb(255_255_255/0.06)]",
-            ready &&
-              "transition-[transform,width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
-            active ? "opacity-100" : "opacity-0",
-          )}
-          style={{
-            width: active?.width ?? 0,
-            transform: `translateX(${active?.left ?? 0}px)`,
-          }}
-        />
-
-        {ITEMS.map((item) => {
+      <nav aria-label="Navigation principale" className="relative flex h-full items-center gap-4 lg:gap-7">
+        {MAIN_NAV.map((item) => {
           const on = item.href === activeHref;
-          const Icon = item.icon;
-          const delay = index++ * 35;
           return (
             <button
-                key={item.href}
-                type="button"
-                onClick={() => router.push(item.href)}
-                ref={(el) => {
-                  if (el) linkRefs.current.set(item.href, el);
-                  else linkRefs.current.delete(item.href);
-                }}
-                aria-current={on ? "page" : undefined}
-                aria-label={item.label}
-                onMouseEnter={(e) => {
-                  router.prefetch(item.href);
-                  setHover(measure(e.currentTarget));
-                }}
-                onFocus={(e) => setHover(measure(e.currentTarget))}
-                style={{ animationDelay: `${delay + 120}ms` }}
-                className={cn(
-                  "nav-item-enter relative z-10 flex h-9 shrink-0 items-center gap-2 rounded-full px-3 text-[13px] font-medium text-white transition-[color,opacity,transform] duration-200 active:scale-[0.94] focus-visible:outline-none min-[1360px]:px-3.5",
-                  on ? "opacity-100" : "opacity-55 hover:opacity-90",
-                )}
-              >
-                <Icon
-                  className="size-[15px] shrink-0"
-                  strokeWidth={1.8}
-                />
-                <span className="hidden whitespace-nowrap min-[1360px]:inline">
-                  {item.label}
-                </span>
-              </button>
+              key={item.href}
+              type="button"
+              onClick={() => router.push(item.href)}
+              onMouseEnter={() => router.prefetch(item.href)}
+              ref={(el) => {
+                if (el) refs.current.set(item.href, el);
+                else refs.current.delete(item.href);
+              }}
+              aria-current={on ? "page" : undefined}
+              className={cn(
+                "h-full whitespace-nowrap text-[13px] font-medium transition-colors focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                on ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {item.label}
+            </button>
           );
         })}
+        <span
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute -bottom-px left-0 h-[2px] bg-foreground",
+            ready && "transition-[transform,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            !line && "opacity-0",
+          )}
+          style={{ width: line?.width ?? 0, transform: `translateX(${line?.left ?? 0}px)` }}
+        />
       </nav>
 
-      <div className="flex items-center gap-2 justify-self-end">
-        <div className="navbar-shell dark w-[176px] rounded-full border p-1 [&>div]:rounded-full [&>div]:bg-transparent [&_button]:rounded-full [&_span[aria-hidden]]:rounded-full [&_span[aria-hidden]]:bg-white/[0.1]">
-          <TraderSwitcher />
-        </div>
+      <div className="ml-auto flex items-center gap-2 lg:gap-4">
+        <TraderSwitcher />
+        <PagesMenu items={MANAGE_NAV}>
+          <button
+            type="button"
+            aria-label="Gestion"
+            className={cn(
+              "inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+              managed ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <Settings2 className="size-4" strokeWidth={1.75} />
+            <span className="hidden lg:inline">{managed?.label ?? "Gestion"}</span>
+            <ChevronDown className="size-3.5" />
+          </button>
+        </PagesMenu>
       </div>
     </header>
   );
 }
 
-/** Navigation compacte pour mobile (sous la barre du haut). */
+const TAB_HREFS = ["/dashboard", "/desk", "/trades", "/reviews"];
+const TABS = MAIN_NAV.filter((i) => TAB_HREFS.includes(i.href));
+const MORE = [...MAIN_NAV.filter((i) => !TAB_HREFS.includes(i.href)), ...MANAGE_NAV];
+
+/** Barre du bas (téléphone) : les quatre pages les plus utilisées, le reste sous « Plus ». */
 export function MobileNav() {
   const pathname = usePathname();
+  const router = useRouter();
+  const more = MORE.find((i) => isActive(pathname, i.href));
+  const tab = "flex min-w-0 flex-1 flex-col items-center gap-1 pb-2 pt-2.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/40";
   return (
-    <div className="space-y-2 bg-window px-3 py-2 md:hidden">
-      <TraderSwitcherCompact />
-      <nav className="flex gap-1 overflow-x-auto scrollbar-thin">
-        {ALL_NAV.map((i) => (
-          <Link
-            key={i.href}
-            href={i.href}
-            className={cn(
-              "shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors",
-              isActive(pathname, i.href)
-                ? "bg-foreground text-background"
-                : "text-muted-foreground hover:bg-accent",
-            )}
-          >
+    <nav aria-label="Navigation principale" className="flex shrink-0 border-t bg-card pb-[env(safe-area-inset-bottom)] md:hidden">
+      {TABS.map((i) => {
+        const on = isActive(pathname, i.href);
+        return (
+          <button key={i.href} type="button" aria-current={on ? "page" : undefined} onClick={() => router.push(i.href)} className={cn(tab, on ? "text-foreground" : "text-muted-foreground")}>
+            <i.icon className="size-5" strokeWidth={1.75} />
             {i.label}
-          </Link>
-        ))}
-      </nav>
-    </div>
+          </button>
+        );
+      })}
+      <PagesMenu items={MORE} side="top">
+        <button type="button" className={cn(tab, more ? "text-foreground" : "text-muted-foreground")}>
+          <MoreHorizontal className="size-5" strokeWidth={1.75} />
+          <span className="max-w-full truncate">{more?.label ?? "Plus"}</span>
+        </button>
+      </PagesMenu>
+    </nav>
   );
 }

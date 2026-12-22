@@ -34,24 +34,17 @@ export function analysisFilled(a?: TradeAnalysis) {
   return all.filter((x) => x.trim()).length + [a.htf, a.ltf, a.entry, a.close ?? { points: [] }].filter((b) => b.screenshot).length + (a.cover ? 1 : 0);
 }
 
-function Section({ title, tone, children }: { title: string; tone: "blue" | "violet"; children: React.ReactNode }) {
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="space-y-3">
-      <h3
-        className={cn(
-          "rounded-md px-2 py-1 text-[15px] font-bold uppercase tracking-tight",
-          tone === "blue" ? "bg-sky-500/15 text-sky-800 dark:text-sky-200" : "bg-violet-500/15 text-violet-800 dark:text-violet-200",
-        )}
-      >
-        {title} :
-      </h3>
-      <div className="space-y-3 border-t pt-3">{children}</div>
+    <section className="space-y-2.5">
+      <h3 className="text-[13px] font-semibold">{title}</h3>
+      <div className="space-y-3">{children}</div>
     </section>
   );
 }
 
 function Label({ children }: { children: React.ReactNode }) {
-  return <p className="text-[13px] font-semibold italic">{children} :</p>;
+  return <p className="text-[12px] font-medium text-muted-foreground">{children}</p>;
 }
 
 /** Liste de points « → » : un champ par défaut, « + » ou Entrée en ajoute. Les champs vides en fin de liste sont masqués. */
@@ -116,7 +109,7 @@ function Block({ label, value, onChange, noShots }: { label?: string; value: Ana
       <Points value={value.points} onChange={(points) => onChange({ ...value, points })} />
       {!noShots && (
         <div className="rounded-lg bg-muted/60 p-3">
-          <p className="mb-2 text-[12px] font-medium italic underline">Screenshot :</p>
+          <p className="mb-2 text-[12px] font-medium text-muted-foreground">Capture</p>
           <ScreenshotDrop value={value.screenshot} onChange={(screenshot) => onChange({ ...value, screenshot })} />
         </div>
       )}
@@ -160,8 +153,8 @@ function ManagementEditor({ value: a, onChange: setA, noShots }: { value: TradeA
         {steps.map((m, i) => (
           <li key={i} className="relative pb-5 pl-9 last:pb-3">
             {/* Ligne de la timeline */}
-            {i < steps.length - 1 && <span aria-hidden className="absolute bottom-0 left-[11px] top-7 w-px bg-violet-500/25" />}
-            <span className="absolute left-0 top-0.5 flex size-6 items-center justify-center rounded-full bg-violet-500/15 text-[11px] font-bold text-violet-700 ring-4 ring-background dark:text-violet-200">
+            {i < steps.length - 1 && <span aria-hidden className="absolute bottom-0 left-[11px] top-7 w-px bg-border" />}
+            <span className="absolute left-0 top-0.5 flex size-6 items-center justify-center rounded-full bg-muted text-[11px] font-semibold text-foreground">
               M{i + 1}
             </span>
             <div className="space-y-2">
@@ -191,7 +184,7 @@ function ManagementEditor({ value: a, onChange: setA, noShots }: { value: TradeA
                       onClick={() => pick(i, act)}
                       className={cn(
                         "rounded-full border px-2 py-0.5 text-[11px] transition-colors",
-                        on ? "border-violet-500/40 bg-violet-500/15 text-violet-800 dark:text-violet-200" : "text-muted-foreground hover:border-foreground/20 hover:text-foreground",
+                        on ? "border-foreground/30 bg-foreground/10 text-foreground" : "text-muted-foreground hover:border-foreground/20 hover:text-foreground",
                       )}
                     >
                       {act}
@@ -207,7 +200,7 @@ function ManagementEditor({ value: a, onChange: setA, noShots }: { value: TradeA
       <button
         type="button"
         onClick={add}
-        className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed py-2 text-[12px] font-medium text-muted-foreground transition-colors hover:border-violet-500/40 hover:bg-violet-500/5 hover:text-violet-700 dark:hover:text-violet-200"
+        className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed py-2 text-[12px] font-medium text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
       >
         <Plus className="size-3.5" /> Ajouter un management (M{steps.length + 1})
       </button>
@@ -224,7 +217,7 @@ export function AnalysisTemplate({ value: a, onChange: setA, noShots, preTrade }
       {/* Capture principale */}
       {!noShots && <ScreenshotDrop value={a.cover} onChange={(cover) => setA({ ...a, cover })} />}
 
-      <Section title="Technical analysis" tone="violet">
+      <Section title="Technical analysis">
         <Block noShots label="HTF" value={a.htf} onChange={(htf) => setA({ ...a, htf })} />
         <div className="border-t pt-3">
           <Block noShots label="LTF" value={a.ltf} onChange={(ltf) => setA({ ...a, ltf })} />
@@ -232,20 +225,20 @@ export function AnalysisTemplate({ value: a, onChange: setA, noShots, preTrade }
       </Section>
 
       {!preTrade && (
-        <Section title="Entry" tone="blue">
+        <Section title="Entry">
           <Block noShots={noShots} value={a.entry} onChange={(entry) => setA({ ...a, entry })} />
         </Section>
       )}
 
       {!preTrade && (
-        <Section title="Management" tone="violet">
+        <Section title="Management">
           <ManagementEditor value={a} onChange={setA} noShots={noShots} />
         </Section>
       )}
 
-      {!noShots && !preTrade && <Section title="Close" tone="blue">
+      {!noShots && !preTrade && <Section title="Close">
         <div className="rounded-lg bg-muted/60 p-3">
-          <p className="mb-2 text-[12px] font-medium italic underline">Screenshot :</p>
+          <p className="mb-2 text-[12px] font-medium text-muted-foreground">Capture</p>
           <ScreenshotDrop value={close.screenshot} onChange={(screenshot) => setA({ ...a, close: { ...close, screenshot } })} />
         </div>
       </Section>}
@@ -254,7 +247,7 @@ export function AnalysisTemplate({ value: a, onChange: setA, noShots, preTrade }
 }
 
 /** Lecture seule de l'analyse : seuls les points remplis sont affichés. */
-export function AnalysisView({ value }: { value?: TradeAnalysis }) {
+export function AnalysisView({ value, stacked }: { value?: TradeAnalysis; /** Une seule colonne (fiche étroite) */ stacked?: boolean }) {
   const a = value ?? emptyAnalysis("");
   const list = (pts: string[]) => {
     const filled = pts.filter((x) => x.trim());
@@ -274,7 +267,7 @@ export function AnalysisView({ value }: { value?: TradeAnalysis }) {
   const mgmt = a.management.map((m, i) => ({ m, i })).filter((x) => x.m.trim());
   return (
     <div className="space-y-6">
-      <Section title="Technical analysis" tone="violet">
+      <Section title="Technical analysis">
         <div className="space-y-1.5">
           <Label>HTF</Label>
           {list(a.htf.points)}
@@ -284,17 +277,17 @@ export function AnalysisView({ value }: { value?: TradeAnalysis }) {
           {list(a.ltf.points)}
         </div>
       </Section>
-      <div className="grid gap-x-8 gap-y-6 md:grid-cols-2">
-        <Section title="Entry" tone="blue">
+      <div className={cn("grid gap-x-8 gap-y-6", !stacked && "md:grid-cols-2")}>
+        <Section title="Entry">
           {list(a.entry.points)}
         </Section>
-        <Section title="Management" tone="violet">
+        <Section title="Management">
           {mgmt.length ? (
             <ol>
               {mgmt.map(({ m, i }, k) => (
                 <li key={i} className="relative pb-3 pl-9 last:pb-0">
-                  {k < mgmt.length - 1 && <span aria-hidden className="absolute bottom-0 left-[11px] top-7 w-px bg-violet-500/25" />}
-                  <span className="absolute left-0 top-0 flex size-6 items-center justify-center rounded-full bg-violet-500/15 text-[11px] font-bold text-violet-700 dark:text-violet-200">
+                  {k < mgmt.length - 1 && <span aria-hidden className="absolute bottom-0 left-[11px] top-7 w-px bg-border" />}
+                  <span className="absolute left-0 top-0 flex size-6 items-center justify-center rounded-full bg-muted text-[11px] font-semibold text-foreground">
                     M{i + 1}
                   </span>
                   <p className="pt-0.5 text-[13px] leading-relaxed">{m}</p>

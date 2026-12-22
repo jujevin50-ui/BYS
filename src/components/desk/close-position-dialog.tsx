@@ -1,9 +1,9 @@
 "use client";
 
+import { DirectionTag } from "@/components/ui/direction";
 import { useEffect, useState } from "react";
 import { TraderAvatar } from "@/components/app/trader-avatar";
 import { useUI } from "@/components/app/ui-state";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -66,7 +66,7 @@ export function ClosePositionDialog() {
               <DialogTitle className="flex items-center gap-2">
                 <TraderAvatar trader={trader} size={20} />
                 Clôturer {pos.pair}
-                <Badge variant={pos.direction}>{pos.direction === "long" ? "Long" : "Short"}</Badge>
+                <DirectionTag value={pos.direction} />
               </DialogTitle>
             </DialogHeader>
 
@@ -94,7 +94,7 @@ export function ClosePositionDialog() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 dark rounded-md bg-[hsl(225_10%_18%)] p-3 text-[13px] text-foreground">
+            <div className="grid grid-cols-2 gap-2 border-t pt-4 text-[15px]">
               <div>
                 <p className="text-[11px] text-muted-foreground">Net P&L</p>
                 <p className={cn("font-semibold tabular", pnl !== null && pnl > 0 && "text-gain", pnl !== null && pnl < 0 && "text-loss")}>{pnl === null ? "—" : money(pnl, data.currency, { sign: true })}</p>

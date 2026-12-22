@@ -39,7 +39,7 @@ export function DaySheet({ day, trades, onClose }: { day: string | null; trades:
             </SheetHeader>
             <SheetBody className="p-0">
               {list.length ? (
-                <TradeTable trades={list} compact />
+                <TradeTable trades={list} />
               ) : (
                 <EmptyState compact title="Aucun trade ce jour-là" />
               )}
