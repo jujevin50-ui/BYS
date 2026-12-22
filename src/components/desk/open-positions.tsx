@@ -42,6 +42,7 @@ export function LiveHead({ title = "Trades en cours", count, hint, children }: {
 
 /**
  * Trades en cours, une carte bleue chacun : ils ressortent du reste de la page, où rien d'autre n'a ce fond.
+ * Largeur plafonnée : une position seule ne s'étire pas sur toute la page.
  * Un clic ouvre la fiche ; seul le membre actif peut modifier ou clôturer ses propres positions.
  */
 export function LiveTrades({ positions, showTrader, deletable }: { positions: OpenPosition[]; showTrader?: boolean; /** Ajoute le menu avec la suppression */ deletable?: boolean }) {
@@ -49,7 +50,7 @@ export function LiveTrades({ positions, showTrader, deletable }: { positions: Op
   const { setClosingPositionId, openEditPosition, openTradeSheet, sheetTradeId } = useUI();
 
   return (
-    <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,320px),1fr))] gap-3">
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),420px))] gap-3">
       {positions.map((p) => {
         const owner = data.traders.find((t) => t.id === p.traderId)!;
         const account = accountsOf(owner).find((a) => a.id === (p.accountId ?? MAIN))?.name;
