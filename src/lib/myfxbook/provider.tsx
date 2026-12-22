@@ -4,7 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { toast } from "sonner";
 import { useTrackRecord } from "@/lib/data/store";
 import type { BrokerZone, TrackRecord } from "@/lib/types";
-import { MFX_ERRORS, type MfxAccount, type MfxErrorCode, type MfxResponse } from "./api";
+import type { MfxAccount, MfxResponse } from "./api";
+import { fetchMyfxbook, MfxError } from "./client";
 import { deleteCredentials, loadCredentials, saveCredentials, type MfxCredentials } from "./credentials";
 import { changesOf, changeZone, createLinkedAccount, emptyReport, linkedAccounts, mergeAccount, setLink, type SyncReport } from "./merge";
 
@@ -29,28 +30,6 @@ interface MyfxbookValue {
 }
 
 const Context = createContext<MyfxbookValue | null>(null);
-
-class SyncError extends Error {
-  constructor(readonly code: MfxErrorCode) {
-    super(MFX_ERRORS[code]);
-  }
-}
-
-async function request(c: MfxCredentials, ids: number[]): Promise<MfxResponse> {
-  let res: Response;
-  try {
-    res = await fetch("/api/myfxbook", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...c, ids }),
-    });
-  } catch {
-    throw new SyncError("unavailable");
-  }
-  const body = await res.json().catch(() => null);
-  if (res.ok && body) return body as MfxResponse;
-  throw new SyncError(body?.code in MFX_ERRORS ? (body.code as MfxErrorCode) : "unavailable");
-}
 
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 
@@ -100,7 +79,7 @@ export function MyfxbookProvider({ children }: { children: ReactNode }) {
       running.current = true;
       setBusy(true);
       try {
-        const res = await request(credentials, ids);
+        const res = await fetchMyfxbook(credentials, ids);
         const next = { ...credentials, session: res.session };
         await saveCredentials(owner, next);
         // Le trader ou le fichier a changé pendant l'attente : ces trades ne sont pas les siens
@@ -122,7 +101,7 @@ export function MyfxbookProvider({ children }: { children: ReactNode }) {
         else if (!quiet && ids.length) toast("Myfxbook : rien de nouveau");
         return true;
       } catch (e) {
-        const message = e instanceof SyncError ? e.message : "La synchronisation a échoué.";
+        const message = e instanceof MfxError ? e.message : "La synchronisation a échoué.";
         setState((s) => (s?.owner === owner ? { ...s, error: message } : s));
         if (!quiet) toast.error("Myfxbook", { description: message });
         return false;

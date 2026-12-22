@@ -19,7 +19,7 @@ Ouvrir http://localhost:3000.
 
 ## Déployer sur Vercel
 
-Aucune variable d'environnement ni base de données n'est nécessaire : tout se passe dans le navigateur, sauf la synchronisation Myfxbook, qui passe par une petite route serveur (`/api/myfxbook`).
+Aucune variable d'environnement ni base de données n'est nécessaire : tout se passe dans le navigateur.
 
 1. Pousser le dépôt sur GitHub.
 2. Sur vercel.com : **Add New → Project**, importer le dépôt. Vercel détecte Next.js tout seul (build `next build`, Node 20+).
@@ -53,7 +53,7 @@ La page **Desk** réunit ce qui se passe *avant*, *pendant* et *après* le trade
 
 *Paramètres → Myfxbook* : chaque trader connecte son compte Myfxbook, puis relie un ou plusieurs comptes de trading à ceux de l'app. Les trades clôturés et en cours sont importés à l'ouverture de l'app (au plus une fois par heure) ou avec « Synchroniser ». La saisie manuelle reste disponible partout.
 
-- **Identifiants** : chiffrés sur l'appareil (IndexedDB), jamais écrits dans le fichier `.json`. La route `/api/myfxbook` les transmet à Myfxbook sans les conserver : sa session est liée à l'adresse IP, le serveur peut donc devoir se reconnecter.
+- **Identifiants** : chiffrés sur l'appareil (IndexedDB), jamais écrits dans le fichier `.json`. Le navigateur appelle Myfxbook directement (`src/lib/myfxbook/client.ts`), sans passer par un serveur de l'app.
 - **Doublons** : un trade saisi à la main et retrouvé chez Myfxbook est relié, jamais recopié ; seuls ses champs vides sont complétés. Un trade importé puis supprimé n'est pas réimporté.
 - **Limite de Myfxbook** : l'API ne donne que les 50 dernières opérations de chaque compte.
 - **Fusion** : `src/lib/myfxbook/merge.ts` (fonctions pures).
