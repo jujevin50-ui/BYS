@@ -30,9 +30,9 @@ interface UIState {
   sheetTradeId: string | null;
   openTradeSheet: (id: string) => void;
   closeTradeSheet: () => void;
-  /** La page affiche elle-même la fiche à côté de sa liste (Trade log, grand écran) */
-  sheetDocked: boolean;
-  setSheetDocked: (v: boolean) => void;
+  /** Trades de la liste affichée, dans son ordre : la fiche passe de l'un à l'autre */
+  sheetOrder: string[];
+  setSheetOrder: (ids: string[]) => void;
 
   /** Fiche d'analyse */
   analysisForm: { open: boolean; editing: Analysis | null };
@@ -55,7 +55,7 @@ const CLOSED_FORM: TradeFormState = { open: false, editing: null, editingPositio
 export function UIStateProvider({ children }: { children: ReactNode }) {
   const [tradeForm, setTradeForm] = useState<TradeFormState>(CLOSED_FORM);
   const [sheetTradeId, setSheetTradeId] = useState<string | null>(null);
-  const [sheetDocked, setSheetDocked] = useState(false);
+  const [sheetOrder, setSheetOrder] = useState<string[]>([]);
   const closeTradeSheet = useCallback(() => setSheetTradeId(null), []);
   const [analysisForm, setAnalysisForm] = useState<UIState["analysisForm"]>({ open: false, editing: null });
   const [closingPositionId, setClosingPositionId] = useState<string | null>(null);
@@ -80,8 +80,8 @@ export function UIStateProvider({ children }: { children: ReactNode }) {
       sheetTradeId,
       openTradeSheet: setSheetTradeId,
       closeTradeSheet,
-      sheetDocked,
-      setSheetDocked,
+      sheetOrder,
+      setSheetOrder,
       analysisForm,
       openAnalysisForm: (a) => setAnalysisForm({ open: true, editing: a ?? null }),
       closeAnalysisForm: () => setAnalysisForm((s) => ({ ...s, open: false })),
@@ -90,7 +90,7 @@ export function UIStateProvider({ children }: { children: ReactNode }) {
       paletteOpen,
       setPaletteOpen,
     }),
-    [tradeForm, openNewTrade, openEditTrade, openEditPosition, closeTradeForm, sheetTradeId, closeTradeSheet, sheetDocked, analysisForm, closingPositionId, paletteOpen],
+    [tradeForm, openNewTrade, openEditTrade, openEditPosition, closeTradeForm, sheetTradeId, closeTradeSheet, sheetOrder, analysisForm, closingPositionId, paletteOpen],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
