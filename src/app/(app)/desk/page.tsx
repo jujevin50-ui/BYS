@@ -19,11 +19,15 @@ import { ANALYSIS_STATUS_LABELS, type Analysis, type TraderId } from "@/lib/type
 import { isOneOf, usePersistentState } from "@/lib/use-persistent-state";
 import { cn } from "@/lib/utils";
 
-type Filter = "active" | "history";
+type Filter = "active" | "cancelled" | "history";
 
 const isExpired = (a: Analysis) =>
   a.status === "watching" && !!a.validUntil && isBefore(parseISO(a.validUntil), startOfDay(new Date()));
 const isActive = (a: Analysis) => a.status === "watching" && !isExpired(a);
+const isCancelled = (a: Analysis) => a.status === "invalidated";
+const cancelledAt = (a: Analysis) => a.cancelledAt ?? a.updatedAt;
+const MATCH: Record<Filter, (a: Analysis) => boolean> = { active: isActive, cancelled: isCancelled, history: (a) => !isActive(a) };
+const SCOPE: Record<Filter, string> = { active: "en surveillance", cancelled: "annulée", history: "dans l'historique" };
 const coverOf = (a: Analysis) =>
   a.screenshot ?? a.detail?.cover ?? a.detail?.htf.screenshot ?? a.detail?.ltf.screenshot ?? a.detail?.entry.screenshot;
 const ago = (iso: string) => formatDistanceToNowStrict(parseISO(iso), { locale: fr });
@@ -115,7 +119,7 @@ function Positions() {
 
 /* ------------------------------ Analyses ----------------------------- */
 
-function Tile({ a, onOpen }: { a: Analysis; onOpen: () => void }) {
+function Tile({ a, dim, onOpen }: { a: Analysis; dim?: boolean; onOpen: () => void }) {
   const cover = coverOf(a);
   const fb = a.feedback[0];
   const expired = isExpired(a);
@@ -126,7 +130,7 @@ function Tile({ a, onOpen }: { a: Analysis; onOpen: () => void }) {
     <div
       className={cn(
         "grid w-full grid-cols-[minmax(0,2fr)_minmax(0,3fr)] overflow-hidden rounded-xl border bg-card text-left transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
-        a.status === "invalidated" && "opacity-60",
+        dim && "opacity-60",
       )}
     >
       {/* Infos à gauche → ouvre l'analyse */}
@@ -147,14 +151,20 @@ function Tile({ a, onOpen }: { a: Analysis; onOpen: () => void }) {
           </span>
         )}
         {a.strategy && <p className="truncate text-[12px] font-medium text-cat">{a.strategy}</p>}
-        <p className="line-clamp-4 text-[12px] leading-snug text-muted-foreground">{a.context || "—"}</p>
+        <p className={cn("text-[12px] leading-snug text-muted-foreground", isCancelled(a) ? "line-clamp-2" : "line-clamp-4")}>{a.context || "—"}</p>
+        {isCancelled(a) && (
+          <div className="text-[12px] leading-snug">
+            <p className="text-[11px] font-medium text-muted-foreground">Pourquoi annulée</p>
+            <p className={cn("line-clamp-4 break-words", !a.cancelReason && "text-muted-foreground")}>{a.cancelReason || "Raison non renseignée"}</p>
+          </div>
+        )}
         <div className="mt-auto flex items-center gap-2 border-t pt-2 text-[11px] text-muted-foreground">
           {fb ? (
             fb.vote === "up" ? <ThumbsUp className="size-3 text-gain" /> : <ThumbsDown className="size-3 text-loss" />
           ) : (
             <MessageSquare className="size-3 opacity-50" />
           )}
-          <span>il y a {ago(a.createdAt)}</span>
+          <span>{isCancelled(a) ? `Annulée il y a ${ago(cancelledAt(a))}` : `il y a ${ago(a.createdAt)}`}</span>
         </div>
       </button>
       {/* Capture à droite → l'ouvre en grand */}
@@ -199,8 +209,8 @@ function TraderColumn({ id, filter, onOpen }: { id: TraderId; filter: Filter; on
   const { openAnalysisForm } = useUI();
   const member = data.traders.find((t) => t.id === id)!;
   const list = data.analyses
-    .filter((a) => a.traderId === id && (filter === "active" ? isActive(a) : !isActive(a)))
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    .filter((a) => a.traderId === id && MATCH[filter](a))
+    .sort((a, b) => (filter === "cancelled" ? cancelledAt(b).localeCompare(cancelledAt(a)) : b.createdAt.localeCompare(a.createdAt)));
   const mine = id === me;
 
   return (
@@ -214,7 +224,7 @@ function TraderColumn({ id, filter, onOpen }: { id: TraderId; filter: Filter; on
             {mine && <span className="ml-1.5 text-[11px] font-normal text-muted-foreground">(moi)</span>}
           </p>
           <p className="text-[11px] text-muted-foreground">
-            {list.length} analyse{list.length > 1 ? "s" : ""} {filter === "active" ? "en surveillance" : "dans l'historique"}
+            {list.length} analyse{list.length > 1 ? "s" : ""} {SCOPE[filter]}{filter === "cancelled" && list.length > 1 ? "s" : ""}
           </p>
         </div>
         {mine && filter === "active" && (
@@ -226,12 +236,12 @@ function TraderColumn({ id, filter, onOpen }: { id: TraderId; filter: Filter; on
       {list.length ? (
         <div className="space-y-3">
           {list.map((a) => (
-            <Tile key={a.id} a={a} onOpen={() => onOpen(a.id)} />
+            <Tile key={a.id} a={a} dim={filter === "history" && isCancelled(a)} onOpen={() => onOpen(a.id)} />
           ))}
         </div>
       ) : (
         <p className="rounded-xl border border-dashed bg-card/60 py-8 text-center text-[13px] text-muted-foreground">
-          {filter === "active" ? (mine ? "Aucune analyse en surveillance." : `${member.name} n'a pas d'analyse en surveillance.`) : "Rien dans l'historique."}
+          {filter === "active" ? (mine ? "Aucune analyse en surveillance." : `${member.name} n'a pas d'analyse en surveillance.`) : filter === "cancelled" ? "Aucune analyse annulée." : "Rien dans l'historique."}
         </p>
       )}
     </div>
@@ -240,7 +250,7 @@ function TraderColumn({ id, filter, onOpen }: { id: TraderId; filter: Filter; on
 
 function Analyses({ onOpen }: { onOpen: (id: string) => void }) {
   const { data, trader: me } = useTrackRecord();
-  const [filter, setFilter] = usePersistentState<Filter>("tr-desk-filter", "active", isOneOf("active", "history"));
+  const [filter, setFilter] = usePersistentState<Filter>("tr-desk-filter", "active", isOneOf("active", "cancelled", "history"));
   const members = [...data.traders].sort((a, b) => Number(b.id === me) - Number(a.id === me));
 
   return (
@@ -253,6 +263,7 @@ function Analyses({ onOpen }: { onOpen: (id: string) => void }) {
           onChange={setFilter}
           options={[
             { value: "active", label: "En surveillance" },
+            { value: "cancelled", label: "Annulées" },
             { value: "history", label: "Historique" },
           ]}
         />
