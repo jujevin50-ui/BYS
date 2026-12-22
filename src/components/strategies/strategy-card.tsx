@@ -92,7 +92,7 @@ export function StrategyCard({
               <ul className="space-y-1">
                 {strategy.checklist.map((c) => (
                   <li key={c} className="flex items-start gap-2 text-xs text-muted-foreground">
-                    <span className="mt-0.5 flex size-3.5 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[9px] text-primary">✓</span>
+                    <span className="mt-0.5 flex size-3.5 shrink-0 items-center justify-center rounded-full bg-info/15 text-[9px] text-info">✓</span>
                     {c}
                   </li>
                 ))}

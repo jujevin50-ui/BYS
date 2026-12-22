@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Panel } from "@/components/ui/panel";
 import { useTrackRecord } from "@/lib/data/store";
-import { fdate, money, num, pct, pnlClass, rMultiple } from "@/lib/format";
+import { fdate, money, num, pct, pfClass, pnlClass, rMultiple } from "@/lib/format";
 import { GAIN, LOSS } from "@/lib/hooks";
 import { computeMetrics, cumulative } from "@/lib/stats";
 import type { Trade } from "@/lib/types";
@@ -64,7 +64,7 @@ export function ReviewStats({ trades }: { trades: Trade[] }) {
             <div className="relative">
               <RadialGauge value={m.winrate} size={64} stroke={6} />
               <span className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="tabular text-[13px] font-semibold">{pct(m.winrate, 0)}</span>
+                <span className="tabular text-[13px] font-semibold text-info">{pct(m.winrate, 0)}</span>
               </span>
             </div>
           </div>
@@ -100,13 +100,13 @@ export function ReviewStats({ trades }: { trades: Trade[] }) {
 
           <dl className="grid grid-cols-3 gap-2 text-center">
             {[
-              { l: "Profit factor", v: num(m.profitFactor) },
-              { l: "R moyen", v: num(m.avgR) },
-              { l: "Drawdown", v: money(-m.maxDrawdown, data.currency, { compact: true }) },
+              { l: "Profit factor", v: num(m.profitFactor), c: pfClass(m.profitFactor) },
+              { l: "R moyen", v: num(m.avgR), c: pnlClass(m.avgR) },
+              { l: "Drawdown", v: money(-m.maxDrawdown, data.currency, { compact: true }), c: m.maxDrawdown ? "text-loss" : "" },
             ].map((s) => (
               <div key={s.l} className="rounded-lg bg-muted/60 py-2">
                 <dt className="text-[10px] text-muted-foreground">{s.l}</dt>
-                <dd className="tabular text-[13px] font-semibold">{s.v}</dd>
+                <dd className={cn("tabular text-[13px] font-semibold", s.c)}>{s.v}</dd>
               </div>
             ))}
           </dl>

@@ -11,6 +11,8 @@ const badgeVariants = cva(
         outline: "border text-muted-foreground",
         gain: "bg-gain/10 text-gain",
         loss: "bg-loss/10 text-loss",
+        info: "bg-info/10 text-info",
+        cat: "bg-cat/10 text-cat",
         a: "bg-traderA/10 text-traderA",
         b: "bg-traderB/10 text-traderB",
       },

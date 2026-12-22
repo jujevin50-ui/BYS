@@ -14,7 +14,7 @@ function Points({ value, onChange }: { value: number; onChange: (v: number) => v
       <button type="button" aria-label="Moins un point" onClick={() => onChange(value - 1)} className="flex h-full w-6 items-center justify-center text-muted-foreground hover:text-foreground">
         <Minus className="size-3" strokeWidth={2} />
       </button>
-      <span className={cn("w-7 text-center text-[12px] font-semibold tabular", value > 0 ? "text-primary" : value < 0 ? "text-loss" : "text-muted-foreground")}>
+      <span className={cn("w-7 text-center text-[12px] font-semibold tabular", value > 0 ? "text-info" : value < 0 ? "text-loss" : "text-muted-foreground")}>
         {value > 0 ? `+${value}` : value}
       </span>
       <button type="button" aria-label="Plus un point" onClick={() => onChange(value + 1)} className="flex h-full w-6 items-center justify-center text-muted-foreground hover:text-foreground">

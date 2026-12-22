@@ -4,9 +4,10 @@ import { TraderDot } from "@/components/app/trader-avatar";
 import { useUI } from "@/components/app/ui-state";
 import { DirectionTag } from "@/components/ui/direction";
 import { useTrackRecord } from "@/lib/data/store";
-import { fdate, money, pnlClass, rMultiple } from "@/lib/format";
+import { fdate, pnlClass, rMultiple } from "@/lib/format";
 import type { Trade } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { Pnl } from "./pnl";
 
 const th = "h-9 px-3 text-left text-[11px] font-medium text-muted-foreground first:pl-4 last:pr-4";
 const td = "whitespace-nowrap px-3 py-2 first:pl-4 last:pr-4";
@@ -45,7 +46,7 @@ export function TradeTable({ trades, showTrader = false }: { trades: Trade[]; /*
               <td className={cn(td, "font-medium")}>{t.pair}</td>
               <td className={td}><DirectionTag value={t.direction} /></td>
               <td className={cn(td, "text-right tabular font-medium", pnlClass(t.r))}>{rMultiple(t.r)}</td>
-              <td className={cn(td, "text-right tabular font-semibold", pnlClass(t.pnl))}>{money(t.pnl, data.currency, { sign: true })}</td>
+              <td className={cn(td, "py-1.5 text-right")}><Pnl value={t.pnl} currency={data.currency} /></td>
             </tr>
           ))}
         </tbody>

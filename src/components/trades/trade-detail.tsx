@@ -118,7 +118,7 @@ export function TradeDetail({ value, onClose }: { value: NonNullable<ReturnType<
       <header className="flex shrink-0 items-center gap-2 border-b py-2.5 pl-5 pr-3">
         <h2 className="text-[15px] font-semibold">{trade.pair}</h2>
         <DirectionTag value={trade.direction} />
-        {trade.timeframe && <span className="text-[12px] text-muted-foreground">{trade.timeframe}</span>}
+        {trade.timeframe && <span className="text-[12px] text-cat">{trade.timeframe}</span>}
         <span className="ml-auto flex items-center gap-1">
           {/* Chacun ne modifie que ses trades : la fiche peut être ouverte depuis la vue binôme */}
           {trade.traderId === activeTrader && (
@@ -134,7 +134,7 @@ export function TradeDetail({ value, onClose }: { value: NonNullable<ReturnType<
 
       <div className="relative min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-5 scrollbar-thin">
         {pos ? (
-          <p className="num-hero flex items-center gap-2 text-[26px] text-warn">En cours</p>
+          <p className="num-hero flex items-center gap-2 text-[26px] text-info">En cours</p>
         ) : (
           <p className="flex items-baseline gap-3">
             <span className={cn("num-hero text-[30px]", pnlClass(trade.pnl))}>{money(trade.pnl, c, { sign: true })}</span>
@@ -157,9 +157,9 @@ export function TradeDetail({ value, onClose }: { value: NonNullable<ReturnType<
           <Fact label="Entrée">{fdate(trade.date, "d MMM · HH:mm")}</Fact>
           <Fact label="Sortie le">{trade.exitDate ? fdate(trade.exitDate, "d MMM · HH:mm") : "—"}</Fact>
           <Fact label="Type de sortie">{exitLabel(trade)}</Fact>
-          <Fact label="Stratégie">{trade.followedStrategy === false ? <span className="text-warn">Hors plan</span> : "Respectée"}</Fact>
-          <Fact label="Risque">{trade.riskPercent != null ? `${String(trade.riskPercent).replace(".", ",")} %` : "—"}</Fact>
-          <Fact label="Timeframe">{trade.timeframe || "—"}</Fact>
+          <Fact label="Stratégie">{trade.followedStrategy === false ? <span className="text-warn">Hors plan</span> : <span className="text-gain">Respectée</span>}</Fact>
+          <Fact label="Risque">{trade.riskPercent != null ? <span className="text-info">{String(trade.riskPercent).replace(".", ",")} %</span> : "—"}</Fact>
+          <Fact label="Timeframe">{trade.timeframe ? <span className="text-cat">{trade.timeframe}</span> : "—"}</Fact>
           <div className="sm:col-span-2">
             <Fact label="Compte">{account}</Fact>
           </div>
@@ -187,7 +187,7 @@ export function TradeDetail({ value, onClose }: { value: NonNullable<ReturnType<
             <ul className="space-y-1.5 text-[13px]">
               {sc.picked.map((x) => (
                 <li key={x.id} className="flex justify-between gap-3">
-                  {x.label}
+                  <span className="text-cat">{x.label}</span>
                   <span className="tabular text-muted-foreground">{x.points > 0 ? `+${x.points}` : x.points}</span>
                 </li>
               ))}

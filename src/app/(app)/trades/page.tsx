@@ -129,8 +129,8 @@ function TradesInner() {
           </div>
           <dl className="flex gap-8">
             <Stat label="Trades">{filtered.length}</Stat>
-            <Stat label="Winrate">{pct(m.winrate)}</Stat>
-            <Stat label="Total R">{num(m.totalR, 1)}R</Stat>
+            <Stat label="Winrate" className="text-info">{pct(m.winrate)}</Stat>
+            <Stat label="Total R" className={pnlClass(m.totalR)}>{num(m.totalR, 1)}R</Stat>
           </dl>
         </section>
 
@@ -147,14 +147,14 @@ function TradesInner() {
                   data-selected={sheetTradeId === p.id || undefined}
                   onClick={() => openTradeSheet(p.id)}
                   onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && openTradeSheet(p.id)}
-                  className="flex cursor-default items-center gap-3 border-b border-border/60 py-2 pl-3 transition-colors hover:bg-accent/40 focus-visible:bg-accent/60 focus-visible:outline-none data-[selected]:bg-accent/70"
+                  className="flex cursor-default items-center gap-3 border-b border-border/60 py-2 pl-3 transition-colors hover:bg-accent/40 focus-visible:bg-accent/60 focus-visible:outline-none data-[selected]:bg-info/[0.09]"
                 >
-                  <span aria-hidden className="size-2 shrink-0 rounded-full bg-warn" />
+                  <span aria-hidden className="size-2 shrink-0 rounded-full bg-info" />
                   <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-0.5 text-[12px] text-muted-foreground">
                     <span className="flex items-center gap-2.5">
                       <span className="text-[13px] font-medium text-foreground">{p.pair}</span>
                       <DirectionTag value={p.direction} />
-                      {p.timeframe}
+                      {p.timeframe && <span className="text-cat">{p.timeframe}</span>}
                     </span>
                     <span>
                       Ouvert {formatDistanceToNowStrict(parseISO(p.date), { locale: fr, addSuffix: true })} · {fdate(p.date, "d MMM · HH:mm")}
@@ -241,7 +241,11 @@ function TradesInner() {
             className="ml-auto max-sm:w-full max-sm:[&>button]:flex-1"
             aria-label="Affichage des trades"
             value={view}
-            onChange={setView}
+            onChange={(v) => {
+              // La vue détaillée prend toute la largeur : la fiche ouverte à côté se ferme au lieu de la recouvrir
+              if (v === "detailed") closeTradeSheet();
+              setView(v);
+            }}
             options={[
               { value: "essential", label: "Essentiel" },
               { value: "detailed", label: "Détaillé" },
@@ -282,11 +286,11 @@ function TradesInner() {
   );
 }
 
-function Stat({ label, children }: { label: string; children: React.ReactNode }) {
+function Stat({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
   return (
     <div>
       <dt className="text-[12px] text-muted-foreground">{label}</dt>
-      <dd className="tabular mt-1 text-[18px] font-medium">{children}</dd>
+      <dd className={cn("tabular mt-1 text-[18px] font-medium", className)}>{children}</dd>
     </div>
   );
 }

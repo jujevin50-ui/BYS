@@ -60,7 +60,7 @@ export function TopNav() {
   }, [sync]);
 
   return (
-    <header className="topbar-enter relative z-20 hidden h-[60px] shrink-0 items-center gap-4 border-b bg-background px-4 md:flex lg:gap-8 lg:px-8">
+    <header className="topbar-enter relative z-20 hidden h-[60px] shrink-0 items-center gap-4 border-b px-4 md:flex lg:gap-8 lg:px-8">
       <RefreshLogo size={24} className="-ml-1.5 text-[15px]" />
 
       <nav aria-label="Navigation principale" className="relative flex h-full items-center gap-4 lg:gap-7">
@@ -89,7 +89,7 @@ export function TopNav() {
         <span
           aria-hidden
           className={cn(
-            "pointer-events-none absolute -bottom-px left-0 h-[2px] bg-foreground",
+            "pointer-events-none absolute -bottom-px left-0 h-[2px] bg-info",
             ready && "transition-[transform,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
             !line && "opacity-0",
           )}
@@ -105,7 +105,7 @@ export function TopNav() {
             aria-label="Gestion"
             className={cn(
               "inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
-              managed ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+              managed ? "text-info" : "text-muted-foreground hover:text-foreground",
             )}
           >
             <Settings2 className="size-4" strokeWidth={1.75} />
@@ -133,14 +133,14 @@ export function MobileNav() {
       {TABS.map((i) => {
         const on = isActive(pathname, i.href);
         return (
-          <button key={i.href} type="button" aria-current={on ? "page" : undefined} onClick={() => router.push(i.href)} className={cn(tab, on ? "text-foreground" : "text-muted-foreground")}>
+          <button key={i.href} type="button" aria-current={on ? "page" : undefined} onClick={() => router.push(i.href)} className={cn(tab, on ? "text-info" : "text-muted-foreground")}>
             <i.icon className="size-5" strokeWidth={1.75} />
             {i.label}
           </button>
         );
       })}
       <PagesMenu items={MORE} side="top">
-        <button type="button" className={cn(tab, more ? "text-foreground" : "text-muted-foreground")}>
+        <button type="button" className={cn(tab, more ? "text-info" : "text-muted-foreground")}>
           <MoreHorizontal className="size-5" strokeWidth={1.75} />
           <span className="max-w-full truncate">{more?.label ?? "Plus"}</span>
         </button>

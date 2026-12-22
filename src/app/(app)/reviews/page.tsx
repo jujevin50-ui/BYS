@@ -16,7 +16,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { filterAccount } from "@/lib/accounts";
 import { useTrackRecord } from "@/lib/data/store";
-import { money, num, pct, pnlClass, rMultiple } from "@/lib/format";
+import { money, num, pct, pfClass, pnlClass, rMultiple } from "@/lib/format";
 import { dateFromPeriodKey, inRange, periodBounds, periodKey, periodLabel } from "@/lib/periods";
 import { computeMetrics, type Metrics } from "@/lib/stats";
 import type { Review, ReviewPeriod, Trade } from "@/lib/types";
@@ -158,16 +158,16 @@ function Reviews() {
         </Panel>
         <div className="grid grid-cols-2 gap-3">
           {[
-            { l: { day: "Jours positifs", week: "Semaines positives", month: "Mois positifs" }[period], v: traded.length ? `${positive}/${traded.length}` : "—", sub: traded.length ? pct(positive / traded.length, 0) : "" },
+            { l: { day: "Jours positifs", week: "Semaines positives", month: "Mois positifs" }[period], v: traded.length ? `${positive}/${traded.length}` : "—", sub: traded.length ? pct(positive / traded.length, 0) : "", cls: "text-info" },
             { l: "Moyenne", v: traded.length ? money(avg, c, { sign: true }) : "—", tone: avg },
             { l: "Meilleur", v: best ? money(best.m.netPnl, c, { sign: true }) : "—", tone: best?.m.netPnl, sub: best ? periodLabel(period, best.date) : "" },
             { l: "Pire", v: worst ? money(worst.m.netPnl, c, { sign: true }) : "—", tone: worst?.m.netPnl, sub: worst ? periodLabel(period, worst.date) : "" },
-            { l: "Bilans remplis", v: `${filled}/${rows.length}`, sub: rows.length ? pct(filled / rows.length, 0) : "" },
+            { l: "Bilans remplis", v: `${filled}/${rows.length}`, sub: rows.length ? pct(filled / rows.length, 0) : "", cls: "text-info" },
             { l: "Trades", v: String(mine.length), sub: traded.length ? `${num(mine.length / traded.length, 1)} / ${COL[period].toLowerCase()}` : "" },
           ].map((s) => (
             <Card key={s.l} className="p-3.5">
               <p className="text-[11px] text-muted-foreground">{s.l}</p>
-              <p className={cn("tabular text-[17px] font-semibold tracking-tight", s.tone !== undefined && pnlClass(s.tone))}>{s.v}</p>
+              <p className={cn("tabular text-[17px] font-semibold tracking-tight", s.cls, s.tone !== undefined && pnlClass(s.tone))}>{s.v}</p>
               {s.sub && <p className="truncate text-[11px] text-muted-foreground first-letter:uppercase">{s.sub}</p>}
             </Card>
           ))}
@@ -205,19 +205,19 @@ function Reviews() {
                     <td className="py-3 pl-4">
                       <span className="flex items-center gap-2 font-medium first-letter:uppercase">
                         {periodLabel(period, r.date)}
-                        {r.key === currentKey && <span className="rounded-full bg-orange-500/15 px-2 py-0.5 text-[11px] font-medium text-orange-600 dark:text-orange-400">en cours</span>}
+                        {r.key === currentKey && <span className="rounded-full bg-info/15 px-2 py-0.5 text-[11px] font-medium text-info">en cours</span>}
                       </span>
                     </td>
                     <td className="px-3 text-right tabular text-muted-foreground">{r.m.count || "—"}</td>
-                    <td className="px-3 text-right tabular">{r.m.count ? pct(r.m.winrate, 0) : "—"}</td>
+                    <td className={cn("px-3 text-right tabular", r.m.count > 0 && "text-info")}>{r.m.count ? pct(r.m.winrate, 0) : "—"}</td>
                     <td className={cn("px-3 text-right tabular font-medium", pnlClass(r.m.totalR))}>{r.m.count ? rMultiple(r.m.totalR) : "—"}</td>
-                    <td className="px-3 text-right tabular text-muted-foreground">{r.m.count ? num(r.m.profitFactor) : "—"}</td>
+                    <td className={cn("px-3 text-right tabular", r.m.count ? pfClass(r.m.profitFactor) : "text-muted-foreground")}>{r.m.count ? num(r.m.profitFactor) : "—"}</td>
                     <td className={cn("px-3 text-right tabular font-semibold", pnlClass(r.m.netPnl))}>{r.m.count ? money(r.m.netPnl, c, { sign: true }) : "—"}</td>
                     <td className="max-w-[320px] px-3">
                       <ReviewCell review={r.review} period={period} />
                     </td>
                     <td className="pr-3">
-                      <ChevronRight className="size-4 text-muted-foreground/60" strokeWidth={1.75} />
+                      <ChevronRight className="size-4 text-muted-foreground" strokeWidth={1.75} />
                     </td>
                   </tr>
                 ))}
@@ -234,12 +234,10 @@ function Reviews() {
 
 function ReviewCell({ review, period }: { review?: Review; period: ReviewPeriod }) {
   if (!review)
-    return period === "day" ? (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-2 py-0.5 text-[11.5px] font-medium text-amber-700 dark:text-amber-300">
-        <span className="size-1.5 rounded-full bg-amber-500" />À faire
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-warn/10 px-2 py-0.5 text-[11.5px] font-medium text-warn">
+        <span className="size-1.5 rounded-full bg-warn" />À faire
       </span>
-    ) : (
-      <span className="text-[12px] text-muted-foreground/70">À faire</span>
     );
   if (period === "day")
     return (
@@ -248,7 +246,7 @@ function ReviewCell({ review, period }: { review?: Review; period: ReviewPeriod 
           <span
             className={cn(
               "shrink-0 rounded-md px-1.5 py-px text-[11px] font-semibold tabular",
-              review.discipline >= 4 ? "bg-gain/10 text-gain" : review.discipline === 3 ? "bg-amber-500/10 text-amber-700 dark:text-amber-300" : "bg-loss/10 text-loss",
+              review.discipline >= 4 ? "bg-gain/10 text-gain" : review.discipline === 3 ? "bg-warn/10 text-warn" : "bg-loss/10 text-loss",
             )}
           >
             {review.discipline}/5

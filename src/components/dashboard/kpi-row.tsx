@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useTrackRecord } from "@/lib/data/store";
-import { money, num, pct, pnlClass } from "@/lib/format";
+import { money, num, pct, pfClass, pnlClass } from "@/lib/format";
 import { GAIN, LOSS } from "@/lib/hooks";
 import { byDay, computeMetrics, delta, sortAsc } from "@/lib/stats";
 import type { Trade } from "@/lib/types";
@@ -69,6 +69,7 @@ export function KpiRow({ trades, prevTrades }: { trades: Trade[]; prevTrades: Tr
       <KpiCard
         label="Winrate"
         value={pct(m.winrate, 0)}
+        valueClass="text-info"
         change={delta(m.winrate, p?.winrate)}
         gauge={m.winrate}
         spark={s.wr}
@@ -77,9 +78,10 @@ export function KpiRow({ trades, prevTrades }: { trades: Trade[]; prevTrades: Tr
       <KpiCard
         label="Profit factor"
         value={num(m.profitFactor)}
-        valueClass={m.profitFactor >= 1 ? "" : "text-loss"}
+        valueClass={pfClass(m.profitFactor)}
         change={delta(m.profitFactor, p?.profitFactor)}
         spark={s.pf}
+        sparkColor={m.profitFactor >= 1 ? GAIN : LOSS}
         hint="Gains bruts ÷ pertes brutes"
       />
       <KpiCard
@@ -88,6 +90,7 @@ export function KpiRow({ trades, prevTrades }: { trades: Trade[]; prevTrades: Tr
         valueClass={pnlClass(m.avgR)}
         change={delta(m.avgR, p?.avgR)}
         spark={s.r}
+        sparkColor={m.avgR >= 0 ? GAIN : LOSS}
         hint={`Total ${num(m.totalR, 1)}R`}
       />
       <KpiCard

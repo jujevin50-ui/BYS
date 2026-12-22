@@ -4,11 +4,11 @@ import { cn } from "@/lib/utils";
 
 const STYLE: Record<PlanVerdict, string> = {
   respected: "bg-gain/10 text-gain",
-  partial: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
+  partial: "bg-warn/15 text-warn",
   broken: "bg-loss/10 text-loss",
   missing: "border border-dashed border-loss/40 text-loss/80",
   pending: "border border-dashed text-muted-foreground",
-  off: "text-muted-foreground/60",
+  off: "text-muted-foreground",
 };
 const ICON: Record<PlanVerdict, LucideIcon> = {
   respected: Check,

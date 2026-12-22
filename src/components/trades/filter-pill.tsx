@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuCheckItem,
@@ -20,16 +21,14 @@ export function FilterPill({
   selected,
   onChange,
   single,
-  isDefault,
 }: {
   label: string;
   options: { value: string; label: string }[];
   selected: string[];
   onChange: (v: string[]) => void;
   single?: boolean;
-  isDefault?: boolean;
 }) {
-  const active = single ? !isDefault : selected.length > 0;
+  const active = !single && selected.length > 0;
   const summary = single
     ? options.find((o) => o.value === selected[0])?.label
     : selected.length === 1
@@ -44,7 +43,7 @@ export function FilterPill({
         className={filterTriggerClass}
       >
         {label}
-        {(single || active) && summary && <span className="max-w-[160px] truncate text-foreground">{summary}</span>}
+        {(single || active) && summary && <span className={cn("max-w-[160px] truncate font-medium", active ? "text-info" : "text-foreground")}>{summary}</span>}
         <ChevronDown className="size-3" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="max-h-72 overflow-y-auto">

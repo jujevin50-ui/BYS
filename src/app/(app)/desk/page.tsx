@@ -85,9 +85,9 @@ function Positions() {
                     <td className="px-3">
                       <DirectionTag value={p.direction} />
                     </td>
-                    <td className="hidden px-3 text-muted-foreground md:table-cell">{p.setup || "—"}</td>
-                    <td className="hidden px-3 text-muted-foreground sm:table-cell">{p.timeframe || "—"}</td>
-                    <td className="whitespace-nowrap px-3 text-right tabular"><span className="inline-flex items-center gap-1.5 text-orange-600 dark:text-orange-400"><span className="size-1.5 animate-pulse rounded-full bg-orange-500" />{ago(p.date)}</span></td>
+                    <td className="hidden px-3 text-cat md:table-cell">{p.setup || "—"}</td>
+                    <td className="hidden px-3 text-cat sm:table-cell">{p.timeframe || "—"}</td>
+                    <td className="whitespace-nowrap px-3 text-right tabular"><span className="inline-flex items-center gap-1.5 text-info"><span className="size-1.5 animate-pulse rounded-full bg-info" />{ago(p.date)}</span></td>
                     <td className="whitespace-nowrap py-1.5 pr-3 text-right">
                       {mine ? (
                         <span className="inline-flex gap-1" onClick={(e) => e.stopPropagation()}>
@@ -99,7 +99,7 @@ function Positions() {
                           </Button>
                         </span>
                       ) : (
-                        <span className="pr-2 text-[11px] text-muted-foreground/70">lecture seule</span>
+                        <span className="pr-2 text-[11px] text-muted-foreground">lecture seule</span>
                       )}
                     </td>
                   </tr>
@@ -134,19 +134,19 @@ function Tile({ a, onOpen }: { a: Analysis; onOpen: () => void }) {
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-[16px] font-semibold tracking-tight">{a.pair}</span>
           <DirectionTag value={a.bias} />
-          {a.timeframe && <span className="rounded border px-1 text-[10px] font-medium text-muted-foreground">{a.timeframe}</span>}
+          {a.timeframe && <span className="rounded bg-cat/10 px-1 text-[10px] font-medium text-cat">{a.timeframe}</span>}
         </div>
         {(expired || a.status !== "watching") && (
           <span
             className={cn(
               "w-fit rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
-              expired ? "bg-amber-500/15 text-amber-700 dark:text-amber-300" : a.status === "triggered" ? "bg-gain/15 text-gain" : "bg-muted text-muted-foreground",
+              expired ? "bg-warn/15 text-warn" : a.status === "triggered" ? "bg-info/15 text-info" : "bg-muted text-muted-foreground",
             )}
           >
             {expired ? "Expirée" : ANALYSIS_STATUS_LABELS[a.status]}
           </span>
         )}
-        {a.strategy && <p className="truncate text-[12px] font-medium">{a.strategy}</p>}
+        {a.strategy && <p className="truncate text-[12px] font-medium text-cat">{a.strategy}</p>}
         <p className="line-clamp-4 text-[12px] leading-snug text-muted-foreground">{a.context || "—"}</p>
         <div className="mt-auto flex items-center gap-2 border-t pt-2 text-[11px] text-muted-foreground">
           {fb ? (
@@ -167,7 +167,7 @@ function Tile({ a, onOpen }: { a: Analysis; onOpen: () => void }) {
           // eslint-disable-next-line @next/next/no-img-element
           <img src={cover} alt="" className="block h-auto w-full transition-transform duration-300 group-hover:scale-[1.02]" />
         ) : (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-gradient-to-br from-muted to-muted/40 text-muted-foreground/60">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-gradient-to-br from-muted to-muted/40 text-muted-foreground">
             <ImageOff className="size-5" strokeWidth={1.5} />
             <span className="text-[11px]">Pas de capture</span>
           </div>

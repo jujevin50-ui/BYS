@@ -11,11 +11,13 @@ import { Card } from "@/components/ui/card";
 import { balanceSeries, currentBalance, maxDrawdownPct, monthlyReturns, riskAmount } from "@/lib/account";
 import { useTrackRecord } from "@/lib/data/store";
 import { fdate, money, pct, pnlClass } from "@/lib/format";
-import { TRADER_VAR } from "@/lib/hooks";
 import { ACCOUNT_TYPE_LABELS, type Trader } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { AccountDialog } from "./account-dialog";
 import { accountsOf, MAIN, tradesOfAccount, viaAccount } from "@/lib/accounts";
+
+/** Solde : valeur de référence, en bleu */
+const BALANCE = "hsl(var(--chart-neutral))";
 
 function Stat({ label, value, className, sub }: { label: string; value: React.ReactNode; className?: string; sub?: React.ReactNode }) {
   return (
@@ -59,7 +61,7 @@ export function AccountCard({ trader: base, accountId = MAIN }: { trader: Trader
             <p className="text-[15px] font-semibold">{accountsOf(base).find((a) => a.id === accountId)?.label}</p>
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               {acc.broker || "Broker non renseigné"}
-              <Badge variant={trader.id}>{ACCOUNT_TYPE_LABELS[acc.type]}</Badge>
+              <Badge variant="cat">{ACCOUNT_TYPE_LABELS[acc.type]}</Badge>
             </p>
           </div>
         </div>
@@ -83,8 +85,8 @@ export function AccountCard({ trader: base, accountId = MAIN }: { trader: Trader
             <AreaChart data={series} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id={`bal-${gid}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={TRADER_VAR[trader.id]} stopOpacity={0.16} />
-                  <stop offset="100%" stopColor={TRADER_VAR[trader.id]} stopOpacity={0} />
+                  <stop offset="0%" stopColor={BALANCE} stopOpacity={0.16} />
+                  <stop offset="100%" stopColor={BALANCE} stopOpacity={0} />
                 </linearGradient>
               </defs>
               <CartesianGrid vertical={false} />
@@ -97,7 +99,7 @@ export function AccountCard({ trader: base, accountId = MAIN }: { trader: Trader
                   active && payload?.length ? (
                     <ChartTooltipBox
                       title={fdate(String(payload[0].payload.day), "d MMMM yyyy")}
-                      rows={[{ label: "Solde", value: money(Number(payload[0].value), c), color: TRADER_VAR[trader.id] }]}
+                      rows={[{ label: "Solde", value: money(Number(payload[0].value), c), color: BALANCE }]}
                     />
                   ) : null
                 }
@@ -105,11 +107,11 @@ export function AccountCard({ trader: base, accountId = MAIN }: { trader: Trader
               <Area
                 type="monotone"
                 dataKey="balance"
-                stroke={TRADER_VAR[trader.id]}
+                stroke={BALANCE}
                 strokeWidth={2.25}
                 fill={`url(#bal-${gid})`}
                 dot={false}
-                activeDot={activeDotFx(TRADER_VAR[trader.id])}
+                activeDot={activeDotFx(BALANCE)}
                 isAnimationActive={false}
               />
             </AreaChart>
@@ -118,7 +120,7 @@ export function AccountCard({ trader: base, accountId = MAIN }: { trader: Trader
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Stat label="Capital de départ" value={money(acc.initialBalance, c)} sub={`depuis le ${fdate(acc.startDate, "d MMM yyyy")}`} />
-          <Stat label="Risque par trade" value={`${acc.riskPercent.toLocaleString("fr-FR")} %`} sub={`1R ≈ ${money(oneR, c)}`} />
+          <Stat label="Risque par trade" value={`${acc.riskPercent.toLocaleString("fr-FR")} %`} className="text-info" sub={`1R ≈ ${money(oneR, c)}`} />
           <Stat label="Drawdown max" value={`−${pct(dd)}`} className={dd ? "text-loss" : ""} sub="du plus haut solde" />
           <Stat label="Rendement" value={`${ret >= 0 ? "+" : "−"}${pct(Math.abs(ret))}`} className={pnlClass(ret)} sub="depuis l'ouverture" />
         </div>

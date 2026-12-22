@@ -69,10 +69,10 @@ function CalendarInner() {
               <span className={cn("tabular text-[13px] font-semibold", pnlClass(m.netPnl))}>{money(m.netPnl, data.currency, { sign: true })}</span>
             </span>
             <span>
-              Jours verts <span className="tabular font-semibold text-foreground">{greenDays}/{tradingDays.length}</span>
+              Jours verts <span className="tabular font-semibold text-gain">{greenDays}/{tradingDays.length}</span>
             </span>
             <span>
-              Winrate <span className="tabular font-semibold text-foreground">{m.count ? pct(m.winrate, 0) : "—"}</span>
+              Winrate <span className="tabular font-semibold text-info">{m.count ? pct(m.winrate, 0) : "—"}</span>
             </span>
             <span>
               Trades <span className="tabular font-semibold text-foreground">{m.count}</span>

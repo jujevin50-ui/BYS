@@ -13,7 +13,7 @@ export interface BreakdownRow {
 }
 
 /** Tableau de répartition avec barre de P&L proportionnelle. */
-export function BreakdownTable({ rows, keyLabel }: { rows: BreakdownRow[]; keyLabel: string }) {
+export function BreakdownTable({ rows, keyLabel, category }: { rows: BreakdownRow[]; keyLabel: string; /** La première colonne est une catégorie (stratégie) */ category?: boolean }) {
   const { data } = useTrackRecord();
   const max = Math.max(1, ...rows.map((r) => Math.abs(r.pnl)));
   return (
@@ -31,9 +31,9 @@ export function BreakdownTable({ rows, keyLabel }: { rows: BreakdownRow[]; keyLa
         <tbody>
           {rows.map((r) => (
             <tr key={r.key} className="border-b border-border/60 last:border-0">
-              <td className="py-2.5 pl-4 font-medium">{r.key}</td>
+              <td className={cn("py-2.5 pl-4 font-medium", category && "text-cat")}>{r.key}</td>
               <td className="px-3 text-right tabular text-muted-foreground">{r.count}</td>
-              <td className="px-3 text-right tabular">{pct(r.winrate, 0)}</td>
+              <td className="px-3 text-right tabular text-info">{pct(r.winrate, 0)}</td>
               <td className={cn("px-3 text-right tabular", pnlClass(r.avgR))}>{num(r.avgR)}R</td>
               <td className="px-3 pr-4">
                 <div className="flex items-center justify-end gap-3">

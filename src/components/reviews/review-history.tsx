@@ -68,7 +68,7 @@ export function ReviewHistory({
                 <Badge variant={pnl > 0 ? "gain" : pnl < 0 ? "loss" : "default"} className="shrink-0">
                   {money(pnl, data.currency, { sign: true, compact: true })}
                 </Badge>
-                <ChevronRight className="size-4 shrink-0 text-muted-foreground/60" strokeWidth={1.75} />
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
               </button>
             </li>
           ))}

@@ -70,7 +70,7 @@ export function Ring({
   value,
   size = 56,
   stroke = 5,
-  color = "hsl(var(--chart-gain))",
+  color = "hsl(var(--info))",
   children,
 }: {
   value: number;
@@ -103,18 +103,18 @@ export function Ring({
   );
 }
 
-/** Pastille d'état (qualitatif) : bon / neutre / vigilance. */
-export function StatusBadge({ tone, children }: { tone: "good" | "neutral" | "warn"; children: React.ReactNode }) {
+/** Pastille d'état (qualitatif) : bon / à titre d'information / vigilance. */
+export function StatusBadge({ tone, children }: { tone: "good" | "info" | "warn"; children: React.ReactNode }) {
   return (
     <span
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium",
         tone === "good" && "bg-gain/10 text-gain",
-        tone === "warn" && "bg-loss/10 text-loss",
-        tone === "neutral" && "bg-muted text-muted-foreground",
+        tone === "warn" && "bg-warn/10 text-warn",
+        tone === "info" && "bg-info/10 text-info",
       )}
     >
-      <span className={cn("size-1.5 rounded-full", tone === "good" ? "bg-gain" : tone === "warn" ? "bg-loss" : "bg-muted-foreground")} />
+      <span className={cn("size-1.5 rounded-full", tone === "good" ? "bg-gain" : tone === "warn" ? "bg-warn" : "bg-info")} />
       {children}
     </span>
   );

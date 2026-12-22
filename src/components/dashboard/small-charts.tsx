@@ -170,7 +170,7 @@ export function WinLossDonut({ trades }: { trades: Trade[] }) {
         <div className="space-y-4">
           <div className="flex items-end justify-between gap-3">
             <div>
-              <p className="tabular text-[32px] font-semibold leading-none tracking-[-0.02em]">{pct(m.winrate, 0)}</p>
+              <p className="tabular text-[32px] font-semibold leading-none text-info tracking-[-0.02em]">{pct(m.winrate, 0)}</p>
               <p className="mt-1 text-[11px] text-muted-foreground">winrate</p>
             </div>
             <div className="text-right">

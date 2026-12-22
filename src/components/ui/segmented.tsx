@@ -32,7 +32,7 @@ export function Segmented<T extends string>({ value, onChange, options, size = "
               "rounded-[7px] px-2.5 font-medium transition-[background-color,box-shadow,color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
               size === "sm" ? "h-6 text-[11px]" : "h-7 text-xs",
               active
-                ? "bg-card text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.08),0_0_0_0.5px_rgb(0_0_0/0.04)] dark:bg-white/15"
+                ? "bg-card text-info shadow-[0_1px_2px_rgb(0_0_0/0.08),0_0_0_0.5px_rgb(0_0_0/0.04)] dark:bg-info/[0.16] dark:shadow-none"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >

@@ -38,18 +38,18 @@ export function OpenPositions({ compact = false, scope, title, bare = false }: {
     return (
       <div>
         <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-          {list.length > 0 && <span className="size-1.5 animate-pulse rounded-full bg-orange-500" />}
+          {list.length > 0 && <span className="size-1.5 animate-pulse rounded-full bg-info" />}
           En cours <span className="tabular font-normal">· {list.length}</span>
         </h3>
         {list.length === 0 ? (
-          <p className="text-[13px] text-muted-foreground/70">Aucune position ouverte</p>
+          <p className="text-[13px] text-muted-foreground">Aucune position ouverte</p>
         ) : (
           <ul className="divide-y rounded-xl border bg-card">
             {list.map((p) => (
               <li key={p.id} className="flex items-center gap-3 px-3 py-2.5 text-[13px]">
                 <span className="font-semibold">{p.pair}</span>
                 <DirectionTag value={p.direction} />
-                <span className="truncate text-xs text-muted-foreground">{p.setup}</span>
+                <span className="truncate text-xs text-cat">{p.setup}</span>
                 <span className="ml-auto whitespace-nowrap text-xs text-muted-foreground">
                   {formatDistanceToNowStrict(parseISO(p.date), { locale: fr })}
                 </span>
@@ -72,8 +72,8 @@ export function OpenPositions({ compact = false, scope, title, bare = false }: {
           {title ?? "Trades en cours"}
           {list.length > 0 && (
             <span className="relative flex size-2">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-orange-500 opacity-60 motion-reduce:hidden" />
-              <span className="relative inline-flex size-2 rounded-full bg-orange-500" />
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-info opacity-60 motion-reduce:hidden" />
+              <span className="relative inline-flex size-2 rounded-full bg-info" />
             </span>
           )}
         </span>
@@ -134,7 +134,7 @@ export function OpenPositions({ compact = false, scope, title, bare = false }: {
                   <td className="px-3">
                     <DirectionTag value={p.direction} />
                   </td>
-                  {!compact && <td className="hidden px-3 text-muted-foreground md:table-cell">{p.setup || "—"}</td>}
+                  {!compact && <td className="hidden px-3 text-cat md:table-cell">{p.setup || "—"}</td>}
                   <td className="whitespace-nowrap px-3 text-right text-xs text-muted-foreground">
                     {formatDistanceToNowStrict(parseISO(p.date), { locale: fr })}
                   </td>

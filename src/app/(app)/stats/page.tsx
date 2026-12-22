@@ -14,7 +14,7 @@ import { Disclosure } from "@/components/ui/disclosure";
 import { Delta, ProgressBar, Ring } from "@/components/ui/metric";
 import { Panel } from "@/components/ui/panel";
 import { useTrackRecord } from "@/lib/data/store";
-import { money, num, pct, pnlClass } from "@/lib/format";
+import { money, num, pct, pfClass, pnlClass } from "@/lib/format";
 import { GAIN, LOSS, useFilteredTrades, usePrefersReducedMotion } from "@/lib/hooks";
 import { computeMetrics, delta, pnlBy, rDistribution, type Metrics } from "@/lib/stats";
 import { PERIOD_LABELS } from "@/lib/types";
@@ -40,8 +40,8 @@ export default function StatsPage() {
       rows: [
         { label: "P&L net", get: (m) => money(m.netPnl, c, { sign: true }), tone: (m) => pnlClass(m.netPnl) },
         { label: "Trades", get: (m) => m.count },
-        { label: "Winrate", get: (m) => pct(m.winrate) },
-        { label: "Profit factor", get: (m) => num(m.profitFactor) },
+        { label: "Winrate", get: (m) => pct(m.winrate), tone: () => "text-info" },
+        { label: "Profit factor", get: (m) => num(m.profitFactor), tone: (m) => pfClass(m.profitFactor) },
         { label: "Espérance / trade", get: (m) => money(m.expectancy, c, { sign: true }), tone: (m) => pnlClass(m.expectancy) },
       ],
     },
@@ -50,7 +50,7 @@ export default function StatsPage() {
       rows: [
         { label: "R total", get: (m) => `${num(m.totalR, 1)}R`, tone: (m) => pnlClass(m.totalR) },
         { label: "R moyen", get: (m) => `${num(m.avgR)}R`, tone: (m) => pnlClass(m.avgR) },
-        { label: "Ratio gain / perte", get: (m) => (m.avgLoss ? `${num(m.avgWin / m.avgLoss)}×` : "—") },
+        { label: "Ratio gain / perte", get: (m) => (m.avgLoss ? `${num(m.avgWin / m.avgLoss)}×` : "—"), tone: () => "text-info" },
         { label: "Gain moyen", get: (m) => money(m.avgWin, c), tone: () => "text-gain" },
         { label: "Perte moyenne", get: (m) => money(-m.avgLoss, c), tone: () => "text-loss" },
       ],
@@ -61,8 +61,8 @@ export default function StatsPage() {
         { label: "Meilleur trade", get: (m) => (m.best ? money(m.best.pnl, c, { sign: true }) : "—"), tone: () => "text-gain" },
         { label: "Pire trade", get: (m) => (m.worst ? money(m.worst.pnl, c, { sign: true }) : "—"), tone: () => "text-loss" },
         { label: "Drawdown max", get: (m) => money(-m.maxDrawdown, c), tone: (m) => (m.maxDrawdown ? "text-loss" : "") },
-        { label: "Série gagnante max", get: (m) => m.maxWinStreak },
-        { label: "Série perdante max", get: (m) => m.maxLossStreak },
+        { label: "Série gagnante max", get: (m) => m.maxWinStreak, tone: () => "text-gain" },
+        { label: "Série perdante max", get: (m) => m.maxLossStreak, tone: () => "text-loss" },
       ],
     },
   ];
@@ -116,7 +116,7 @@ export default function StatsPage() {
               <p className={cn("num-hero text-[36px]", pnlClass(MM.netPnl))}>{money(MM.netPnl, c, { sign: true })}</p>
               <Delta value={delta(MM.netPnl, prev?.netPnl)} />
             </div>
-            <p className="mt-2 text-[12.5px] text-muted-foreground tabular">{MM.count} trades · espérance {money(MM.expectancy, c, { sign: true })}</p>
+            <p className="mt-2 text-[12.5px] text-muted-foreground tabular">{MM.count} trades · espérance <span className={pnlClass(MM.expectancy)}>{money(MM.expectancy, c, { sign: true })}</span></p>
           </div>
           <div className="flex items-center gap-3 xl:border-l xl:pl-6">
             <Ring value={MM.winrate} size={48} stroke={4}>{Math.round(MM.winrate * 100)}</Ring>
@@ -127,7 +127,7 @@ export default function StatsPage() {
           </div>
           <div className="xl:border-l xl:pl-6">
             <p className="text-[12px] text-muted-foreground">Profit factor</p>
-            <p className={cn("num-hero mt-1.5 text-[22px]", MM.profitFactor < 1 && "text-loss")}>{num(MM.profitFactor)}</p>
+            <p className={cn("num-hero mt-1.5 text-[22px]", pfClass(MM.profitFactor))}>{num(MM.profitFactor)}</p>
             <ProgressBar value={Math.min(MM.profitFactor, 3) / 3} marker={1 / 3} color={MM.profitFactor >= 1 ? "bg-gain/70" : "bg-loss/70"} className="mt-2.5" />
           </div>
           <div className="xl:border-l xl:pl-6">

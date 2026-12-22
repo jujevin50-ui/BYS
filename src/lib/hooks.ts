@@ -52,10 +52,6 @@ export function useMediaQuery(query: string) {
   return matches;
 }
 
-/** Couleurs CSS des traders (pour Recharts qui a besoin de valeurs concrètes). */
-export const TRADER_VAR: Record<TraderId, string> = {
-  a: "hsl(var(--chart-a))",
-  b: "hsl(var(--chart-b))",
-};
+/** Couleurs concrètes pour Recharts */
 export const GAIN = "hsl(var(--chart-gain))";
 export const LOSS = "hsl(var(--chart-loss))";

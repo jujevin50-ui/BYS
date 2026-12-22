@@ -12,40 +12,43 @@
     --card-foreground: 222 22% 11%;
     --popover: 0 0% 100%;
     --popover-foreground: 222 22% 11%;
-    /* Boutons principaux : quasi-noir, sobre */
-    --primary: 222 22% 13%;
+    /* Action principale : bleu */
+    --primary: 221 70% 47%;
     --primary-foreground: 0 0% 100%;
     --secondary: 220 14% 96%;
     --secondary-foreground: 222 22% 11%;
     --muted: 220 14% 95%;
-    --muted-foreground: 220 9% 40%;
+    --muted-foreground: 220 10% 36%;
     --accent: 220 14% 94%;
     --accent-foreground: 222 22% 11%;
     --border: 240 6% 90%;
     --input: 220 13% 87%;
-    /* Accent unique (focus, liens, sélection) : bleu */
+    --beam: 214 90% 62%;
+    --beam-strength: 0.16;
     --ring: 221 83% 53%;
     /* Gain / perte : teal & rouge corail, validés daltonisme (ΔE deutan ≥ 9) */
     --gain: 175 84% 26%;
     --loss: 4 72% 45%;
-    /* Attention : ce qui attend une action ou sort du plan */
-    --warn: 30 92% 34%;
+    /*
+     * Un rôle par couleur, le même sur toutes les pages :
+     * gain (vert) favorable · loss (rouge) défavorable · info (bleu) actif, en cours, valeur de référence ·
+     * warn (ambre) à faire ou à surveiller · cat (violet) catégorie : stratégie, confluence, unité de temps.
+     */
+    --info: 221 72% 45%;
+    --warn: 30 92% 32%;
+    --cat: 268 46% 46%;
     /* Traders : tons froids et désaturés */
     --trader-a: 258 62% 58%;
     --trader-b: 186 72% 34%;
     /* Graphiques : couleurs vives */
     --chart-gain: 175 82% 32%;
     --chart-loss: 4 73% 55%;
-    --chart-a: 258 80% 64%;
-    --chart-b: 186 75% 42%;
-    --chart-total: 175 82% 32%;
     --chart-neutral: 221 83% 58%;
   }
 
   /*
    * Thème sombre « terminal » : anthracite neutre (très légèrement froid), trois niveaux de surface
-   * (fond → carte → popover), bordures à peine visibles, un seul accent (bleu) réservé au focus,
-   * aux sélections et aux liens. Gain / perte restent les seules couleurs franches.
+   * (fond → carte → popover), bordures discrètes. La couleur vient des cinq rôles définis plus haut, jamais du décor.
    */
   .dark {
     color-scheme: dark;
@@ -57,27 +60,28 @@
     --card-foreground: 240 8% 94%;
     --popover: 240 5% 9.5%;
     --popover-foreground: 240 8% 94%;
-    --primary: 240 8% 94%;
-    --primary-foreground: 240 6% 6%;
+    --primary: 217 66% 50%;
+    --primary-foreground: 0 0% 100%;
     --secondary: 240 4% 11%;
     --secondary-foreground: 240 8% 94%;
     --muted: 240 4% 11.5%;
-    --muted-foreground: 240 5% 58%;
+    --muted-foreground: 240 6% 66%;
     --accent: 240 4% 12.5%;
     --accent-foreground: 240 8% 94%;
-    --border: 240 4% 13%;
-    --input: 240 4% 17%;
+    --border: 240 4% 16%;
+    --input: 240 4% 22%;
+    --beam: 214 70% 78%;
+    --beam-strength: 0.15;
     --ring: 214 92% 66%;
     --gain: 168 62% 48%;
     --loss: 2 82% 68%;
-    --warn: 35 78% 62%;
+    --info: 213 84% 70%;
+    --warn: 36 80% 62%;
+    --cat: 268 62% 78%;
     --trader-a: 258 70% 74%;
     --trader-b: 186 58% 54%;
     --chart-gain: 170 70% 41%;
     --chart-loss: 1 75% 63%;
-    --chart-a: 258 75% 72%;
-    --chart-b: 186 62% 50%;
-    --chart-total: 170 70% 41%;
     --chart-neutral: 214 92% 66%;
   }
 
@@ -131,6 +135,33 @@
   }
   .min-h-app {
     min-height: calc(100dvh / var(--app-zoom, 1));
+  }
+  /*
+   * Faisceaux de lumière : ils partent du haut de l'écran, en diagonale, et s'estompent vers le bas.
+   * Fixes et derrière le contenu ; les cartes, opaques, passent devant.
+   */
+  .light-beams::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -60% -30% 0;
+    pointer-events: none;
+    transform: rotate(26deg);
+    background:
+      linear-gradient(90deg, transparent 22%, hsl(var(--beam) / 0.5) 27%, transparent 31%),
+      linear-gradient(90deg, transparent 33%, hsl(var(--beam)) 41%, transparent 47%),
+      linear-gradient(90deg, transparent 49%, hsl(var(--beam) / 0.6) 52%, transparent 56%),
+      linear-gradient(90deg, transparent 60%, hsl(var(--beam) / 0.85) 67%, transparent 76%);
+    opacity: var(--beam-strength);
+  }
+  /* Fondu vers le bas, dans l'axe de l'écran */
+  .light-beams::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(180deg, transparent, hsl(var(--background)) 78%);
   }
   .topbar-enter {
     animation: topbar-enter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;

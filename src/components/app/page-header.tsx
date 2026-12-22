@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Kbd } from "@/components/ui/command";
 import { useTrackRecord } from "@/lib/data/store";
+import { cn } from "@/lib/utils";
 import { PERIOD_LABELS, type PeriodFilter } from "@/lib/types";
 import { TraderDot } from "./trader-avatar";
 import { filterTriggerClass } from "@/components/trades/filter-pill";
@@ -61,7 +62,7 @@ export function AccountMenu({ size, bar }: { size?: "sm"; /** Intégré à une b
       <DropdownMenuTrigger asChild>
         {bar ? (
           <button type="button" aria-label="Filtrer par compte" className={filterTriggerClass}>
-            Compte <span className="max-w-[160px] truncate text-foreground">{current?.label ?? "Tous"}</span>
+            Compte <span className={cn("max-w-[160px] truncate font-medium", current ? "text-info" : "text-foreground")}>{current?.label ?? "Tous"}</span>
             <ChevronDown className="size-3" />
           </button>
         ) : (

@@ -54,6 +54,8 @@ const config: Config = {
         },
         gain: "hsl(var(--gain) / <alpha-value>)",
         loss: "hsl(var(--loss) / <alpha-value>)",
+        info: "hsl(var(--info) / <alpha-value>)",
+        cat: "hsl(var(--cat) / <alpha-value>)",
         warn: "hsl(var(--warn) / <alpha-value>)",
         traderA: "hsl(var(--trader-a) / <alpha-value>)",
         traderB: "hsl(var(--trader-b) / <alpha-value>)",
