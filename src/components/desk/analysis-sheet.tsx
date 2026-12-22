@@ -1,5 +1,6 @@
 "use client";
 
+import { DirectionTag } from "@/components/ui/direction";
 import { HoldMenuItem } from "@/components/ui/hold-button";
 import { formatDistanceToNowStrict, isBefore, parseISO, startOfDay } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -71,7 +72,7 @@ function Inner({ a, onClose }: { a: Analysis; onClose: () => void }) {
         <SheetHeader className="border-b pb-4">
           <div className="flex items-center gap-2 pr-8">
             <SheetTitle className="text-lg font-semibold tracking-tight">{a.pair}</SheetTitle>
-            <Badge variant={a.bias}>{a.bias === "long" ? "▲ Haussier" : "▼ Baissier"}</Badge>
+            <DirectionTag value={a.bias} label={a.bias === "long" ? "Haussier" : "Baissier"} />
             {a.timeframe && <Badge variant="outline">{a.timeframe}</Badge>}
             {(expired || a.status !== "watching") && (
               <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", expired ? "bg-amber-500/15 text-amber-600" : STATUS_STYLE[a.status])}>

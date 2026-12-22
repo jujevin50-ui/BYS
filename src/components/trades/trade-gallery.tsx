@@ -3,7 +3,7 @@
 import { ImageOff, Images } from "lucide-react";
 import { useMemo } from "react";
 import { useUI } from "@/components/app/ui-state";
-import { Badge } from "@/components/ui/badge";
+import { DirectionTag } from "@/components/ui/direction";
 import { MAIN, accountsOf } from "@/lib/accounts";
 import { useTrackRecord } from "@/lib/data/store";
 import { fdate, money, pnlClass, rMultiple } from "@/lib/format";
@@ -29,7 +29,7 @@ function shotsOf(t: Trade, linked?: Analysis): string[] {
 /** Trade log en galerie : une carte par trade, la capture d'abord. Un clic ouvre la fiche. */
 export function TradeGallery({ trades }: { trades: Trade[] }) {
   const { data } = useTrackRecord();
-  const { openTradeSheet } = useUI();
+  const { openTradeSheet, sheetTradeId } = useUI();
   const linked = useMemo(() => new Map(data.analyses.filter((a) => a.tradeId).map((a) => [a.tradeId!, a])), [data.analyses]);
   const accountNames = useMemo(
     () => new Map(data.traders.flatMap((t) => accountsOf(t).map((a) => [`${t.id}:${a.id}`, a.name] as const))),
@@ -37,7 +37,7 @@ export function TradeGallery({ trades }: { trades: Trade[] }) {
   );
 
   return (
-    <ul className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-x-5 gap-y-7 pt-5">
       {trades.map((t) => {
         const shots = shotsOf(t, linked.get(t.id));
         const account = accountNames.get(`${t.traderId}:${t.accountId ?? MAIN}`);
@@ -46,9 +46,14 @@ export function TradeGallery({ trades }: { trades: Trade[] }) {
             <button
               type="button"
               onClick={() => openTradeSheet(t.id)}
-              className="group flex h-full w-full flex-col overflow-hidden rounded-xl border bg-card text-left transition-[border-color,box-shadow] hover:border-foreground/20 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+              className="group flex h-full w-full flex-col rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
             >
-              <span className="relative block aspect-video w-full overflow-hidden border-b bg-muted">
+              <span
+                className={cn(
+                  "relative block aspect-video w-full overflow-hidden rounded-lg border bg-muted transition-colors group-hover:border-foreground/25",
+                  sheetTradeId === t.id && "border-foreground/50 group-hover:border-foreground/50",
+                )}
+              >
                 {shots.length ? (
                   // Capture entière, jamais rognée : le bord droit du graphique est le plus utile
                   // eslint-disable-next-line @next/next/no-img-element
@@ -57,7 +62,7 @@ export function TradeGallery({ trades }: { trades: Trade[] }) {
                     alt={`Capture du trade ${t.pair}`}
                     loading="lazy"
                     decoding="async"
-                    className="size-full object-contain transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transition-none"
+                    className="size-full object-contain"
                   />
                 ) : (
                   <span className="flex size-full flex-col items-center justify-center gap-1 text-muted-foreground/60">
@@ -71,17 +76,17 @@ export function TradeGallery({ trades }: { trades: Trade[] }) {
                   </span>
                 )}
               </span>
-              <span className="flex flex-1 flex-col gap-2 p-3.5">
+              <span className="flex flex-1 flex-col gap-1.5 pt-3">
                 <span className="flex items-center gap-2">
                   <span className="text-[14px] font-semibold">{t.pair}</span>
-                  <Badge variant={t.direction}>{t.direction === "long" ? "Long" : "Short"}</Badge>
+                  <DirectionTag value={t.direction} />
                   <span className={cn("ml-auto text-[14px] font-semibold tabular", pnlClass(t.pnl))}>{money(t.pnl, data.currency, { sign: true })}</span>
                 </span>
                 <span className="flex items-center justify-between gap-2 text-[12px] text-muted-foreground">
                   <span className="tabular">{fdate(t.date, "d MMM yy · HH:mm")}</span>
                   <span className={cn("font-medium tabular", pnlClass(t.r))}>{rMultiple(t.r)}</span>
                 </span>
-                <span className="mt-auto flex items-center justify-between gap-3 border-t pt-2 text-[11.5px] text-muted-foreground">
+                <span className="flex items-center justify-between gap-3 text-[12px] text-muted-foreground">
                   <span className="truncate">{account ?? "—"}</span>
                   <span className="shrink-0">{exitLabel(t)}</span>
                 </span>

@@ -1,5 +1,6 @@
 "use client";
 
+import { DirectionTag } from "@/components/ui/direction";
 import { useEffect, useMemo, useState } from "react";
 import { TraderAvatar, TraderDot } from "@/components/app/trader-avatar";
 import { useUI } from "@/components/app/ui-state";
@@ -134,8 +135,8 @@ export function AnalysisFormDialog() {
                 value={f.bias}
                 onChange={(bias) => setF({ ...f, bias })}
                 options={[
-                  { value: "long", label: <span className={f.bias === "long" ? "text-gain" : ""}>▲ Haussier</span> },
-                  { value: "short", label: <span className={f.bias === "short" ? "text-loss" : ""}>▼ Baissier</span> },
+                  { value: "long", label: <DirectionTag value="long" label="Haussier" className="text-current" /> },
+                  { value: "short", label: <DirectionTag value="short" label="Baissier" className="text-current" /> },
                 ]}
               />
             </Field>

@@ -2,12 +2,13 @@
 
 import { HoldButton } from "@/components/ui/hold-button";
 import { format } from "date-fns";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import { useUI } from "@/components/app/ui-state";
 import { TraderDot } from "@/components/app/trader-avatar";
+import { DirectionTag } from "@/components/ui/direction";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/segmented";
@@ -71,11 +72,15 @@ function Field({ label, htmlFor, children, className, hint }: { label: string; h
   );
 }
 
-function Section({ title, children, muted, first }: { title: string; children: React.ReactNode; muted?: boolean; first?: boolean }) {
+/** Sections du formulaire, dans l'ordre : servent aussi de raccourcis en haut de la fenêtre */
+const SECTIONS = { trade: "Trade", result: "Résultat", execution: "Exécution", notes: "Notes", analysis: "Analyse du trade" };
+type SectionId = keyof typeof SECTIONS;
+
+function Section({ id, children }: { id: SectionId; children: React.ReactNode }) {
   return (
-    <section className={cn(!first && "border-t", muted ? "dark -mx-5 bg-[hsl(225_10%_18%)] px-5 py-5 text-foreground" : first ? "pb-5" : "py-5")}>
-      <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{title}</h3>
-      <div className="grid gap-x-4 gap-y-3.5 sm:grid-cols-3">{children}</div>
+    <section data-section={id} className="border-t py-6 first:border-t-0 first:pt-5">
+      <h3 className="mb-4 text-[15px] font-semibold">{SECTIONS[id]}</h3>
+      <div className="grid gap-x-4 gap-y-4 sm:grid-cols-3">{children}</div>
     </section>
   );
 }
@@ -90,11 +95,12 @@ export function MinusInput({ id, value, onChange }: { id: string; value: string;
   );
 }
 
+/** Chiffre calculé, toujours visible en bas du formulaire */
 function Computed({ label, value, tone }: { label: string; value: string; tone: number }) {
   return (
-    <div className="space-y-1.5">
-      <Label>{label}</Label>
-      <div className={cn("flex h-8 items-center text-[15px] font-semibold tabular", tone > 0 && "text-gain", tone < 0 && "text-loss")}>{value}</div>
+    <div>
+      <p className="text-[12px] text-muted-foreground">{label}</p>
+      <p className={cn("whitespace-nowrap text-[15px] font-semibold tabular", tone > 0 && "text-gain", tone < 0 && "text-loss")}>{value}</p>
     </div>
   );
 }
@@ -145,6 +151,7 @@ export function TradeFormDialog() {
   useEffect(() => {
     if (!tradeForm.open) return;
     setMode(tradeForm.mode);
+    setSection("trade");
     {
       // Une seule capture principale : celle de l'analyse (reprend l'ancienne capture du trade)
       const an = editing?.analysis ?? editingPosition?.analysis ?? tradeForm.prefill?.analysis;
@@ -303,31 +310,68 @@ export function TradeFormDialog() {
   };
 
 
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [section, setSection] = useState<SectionId>("trade");
+  const sectionEls = () => [...(bodyRef.current?.querySelectorAll<HTMLElement>("[data-section]") ?? [])];
+  const goTo = (id: SectionId) => {
+    const el = sectionEls().find((x) => x.dataset.section === id);
+    // Fait défiler le corps du formulaire seul (scrollIntoView déplacerait aussi la fenêtre)
+    if (el && bodyRef.current) bodyRef.current.scrollTop = el.offsetTop;
+  };
+  /** Section en cours de lecture : la dernière passée en haut (ou la toute dernière, en fin de formulaire) */
+  const syncSection = () => {
+    const body = bodyRef.current;
+    if (!body) return;
+    const els = sectionEls();
+    const atEnd = body.scrollTop > 0 && body.scrollTop + body.clientHeight >= body.scrollHeight - 4;
+    const current = atEnd ? els.at(-1) : els.findLast((el) => el.offsetTop <= body.scrollTop + 40);
+    setSection((current?.dataset.section as SectionId) ?? "trade");
+  };
+
   return (
     <Dialog open={tradeForm.open} onOpenChange={(o) => !o && closeTradeForm()}>
-      <DialogContent className="max-w-4xl">
-        <form onSubmit={submit}>
-          <DialogHeader className="mb-4">
-            <DialogTitle className="flex items-center gap-2">
-              <TraderAvatar trader={formTrader} size={20} />
-              {editingPosition ? "Modifier la position" : editing ? "Modifier le trade" : isOpen ? "Ouvrir une position" : "Nouveau trade"}
-            </DialogTitle>
+      <DialogContent aria-describedby={undefined} className="flex h-[calc(90dvh/var(--app-zoom,1))] max-w-3xl flex-col gap-0 overflow-hidden p-0">
+        <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+          <DialogHeader className="shrink-0 gap-3 border-b px-5 pb-0 pr-12 pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <DialogTitle className="flex items-center gap-2">
+                <TraderAvatar trader={formTrader} size={20} />
+                {editingPosition ? "Modifier la position" : editing ? "Modifier le trade" : isOpen ? "Ouvrir une position" : "Nouveau trade"}
+              </DialogTitle>
+              {!editing && !editingPosition && (
+                <Segmented
+                  aria-label="Statut du trade"
+                  value={mode}
+                  onChange={setMode}
+                  options={[
+                    { value: "closed", label: "Trade clôturé" },
+                    { value: "open", label: "En cours" },
+                  ]}
+                />
+              )}
+            </div>
+            <nav aria-label="Sections du formulaire" className="-mr-8 flex gap-5 overflow-x-auto [scrollbar-width:none]">
+              {(Object.keys(SECTIONS) as SectionId[])
+                .filter((id) => !isOpen || id !== "result")
+                .map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-current={section === id ? "true" : undefined}
+                    onClick={() => goTo(id)}
+                    className={cn(
+                      "-mb-px whitespace-nowrap border-b-2 pb-2.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                      section === id ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {SECTIONS[id]}
+                  </button>
+                ))}
+            </nav>
           </DialogHeader>
 
-          {!editing && !editingPosition && (
-            <Segmented
-              aria-label="Statut du trade"
-              className="mb-5 w-full [&>button]:flex-1"
-              value={mode}
-              onChange={setMode}
-              options={[
-                { value: "closed", label: "Trade clôturé" },
-                { value: "open", label: "En cours" },
-              ]}
-            />
-          )}
-
-          <Section title="Trade" first>
+          <div ref={bodyRef} onScroll={syncSection} className="relative min-h-0 flex-1 overflow-y-auto px-5 scrollbar-thin">
+          <Section id="trade">
             <Field label="Paire" htmlFor="tf-pair">
               <Combobox id="tf-pair" upper required creatable={false} value={f.pair} onChange={(v) => set("pair", v)} placeholder="Choisir une paire" options={data.pairs} />
             </Field>
@@ -338,8 +382,8 @@ export function TradeFormDialog() {
                 value={f.direction}
                 onChange={(v) => set("direction", v)}
                 options={[
-                  { value: "long", label: <span className={f.direction === "long" ? "text-gain" : ""}>▲ Long</span> },
-                  { value: "short", label: <span className={f.direction === "short" ? "text-loss" : ""}>▼ Short</span> },
+                  { value: "long", label: <DirectionTag value="long" className="text-current" /> },
+                  { value: "short", label: <DirectionTag value="short" className="text-current" /> },
                 ]}
               />
             </Field>
@@ -366,8 +410,8 @@ export function TradeFormDialog() {
           </Section>
 
           {!isOpen && (
-            <Section title="Résultat" muted>
-              <div className="grid gap-x-4 gap-y-3.5 sm:col-span-2 sm:grid-cols-2">
+            <Section id="result">
+              <div className="grid gap-x-4 gap-y-4 sm:col-span-3 sm:grid-cols-2">
                 {f.exits.map((x, i) => {
                   const multi = f.exits.length > 1;
                   const v = num(x.pnl);
@@ -378,11 +422,11 @@ export function TradeFormDialog() {
                         htmlFor={`tf-pnl-${i}`}
                         hint={
                           i === 0 ? (
-                            <button type="button" onClick={() => setF((st) => ({ ...st, exits: [...st.exits, { pnl: "", exit: "" }] }))} className="inline-flex items-center gap-0.5 rounded px-1 font-medium text-foreground/80 hover:bg-white/10 hover:text-foreground" aria-label="Ajouter une sortie">
+                            <button type="button" onClick={() => setF((st) => ({ ...st, exits: [...st.exits, { pnl: "", exit: "" }] }))} className="inline-flex items-center gap-0.5 rounded px-1 font-medium text-foreground/80 hover:bg-accent hover:text-foreground" aria-label="Ajouter une sortie">
                               <Plus className="size-3" /> sortie
                             </button>
                           ) : (
-                            <button type="button" onClick={() => setF((st) => ({ ...st, exits: st.exits.filter((_, j) => j !== i) }))} className="rounded p-0.5 text-muted-foreground hover:bg-white/10 hover:text-foreground" aria-label={`Retirer la sortie ${i + 1}`}>
+                            <button type="button" onClick={() => setF((st) => ({ ...st, exits: st.exits.filter((_, j) => j !== i) }))} className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label={`Retirer la sortie ${i + 1}`}>
                               <X className="size-3" />
                             </button>
                           )
@@ -418,19 +462,14 @@ export function TradeFormDialog() {
                   <Input id="tf-swap" inputMode="decimal" placeholder="0" value={f.swap} onChange={(e) => set("swap", e.target.value)} className="tabular" />
                 </Field>
               </div>
-              <div className="flex flex-col justify-end gap-3.5 sm:border-l sm:border-white/10 sm:pl-4">
-                {f.exits.length > 1 && <Computed label="Résultat total" value={money(gross, data.currency, { sign: true })} tone={gross} />}
-                <Computed label="Net P&L" value={money(net, data.currency, { sign: true })} tone={net} />
-                <Computed label="RR" value={risk > 0 ? `${rr > 0 ? "+" : ""}${rr.toFixed(2).replace(".", ",")} R` : "—"} tone={rr} />
-              </div>
             </Section>
           )}
 
-          <Section title="Exécution">
+          <Section id="execution">
             <Field label="Stratégie respectée">
               <label className="flex h-8 cursor-pointer items-center gap-2.5 rounded-md border bg-card px-2.5 text-[13px]">
                 <Switch checked={f.followedStrategy} onCheckedChange={(v) => set("followedStrategy", v)} aria-label="Stratégie respectée" />
-                {f.followedStrategy ? "Oui, plan suivi" : <span className="text-loss">Non, hors plan</span>}
+                {f.followedStrategy ? "Oui, plan suivi" : <span className="text-warn">Non, hors plan</span>}
               </label>
             </Field>
             {!isOpen ? (
@@ -445,21 +484,31 @@ export function TradeFormDialog() {
             </Field>
           </Section>
 
-          <Section title="Notes">
+          <Section id="notes">
             <Field label="Notes" htmlFor="tf-notes" className="sm:col-span-3">
               <Textarea id="tf-notes" rows={3} value={f.notes} onChange={(e) => set("notes", e.target.value)} />
             </Field>
           </Section>
 
-          <Section title="Analyse du trade">
+          <Section id="analysis">
             <div className="sm:col-span-3"><AnalysisTemplate value={analysis ?? emptyAnalysis(f.pair)} onChange={setAnalysis} /></div>
           </Section>
 
-          <DialogFooter className="border-t pt-4">
+          </div>
+
+          <footer className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-3 border-t px-5 py-3">
+            {!isOpen && (
+              <>
+                <Computed label="Net P&L" value={money(net, data.currency, { sign: true })} tone={net} />
+                <Computed label="RR" value={risk > 0 ? `${rr > 0 ? "+" : ""}${rr.toFixed(2).replace(".", ",")} R` : "—"} tone={rr} />
+                {f.exits.length > 1 && <Computed label="Résultat total" value={money(gross, data.currency, { sign: true })} tone={gross} />}
+              </>
+            )}
+            <div className="ml-auto flex items-center gap-2">
             {editing && (
               <HoldButton
                 variant="ghost"
-                className="mr-auto text-loss hover:bg-loss/10 hover:text-loss"
+                className="text-loss hover:bg-loss/10 hover:text-loss"
                 onConfirm={() => {
                   deleteTrade(editing.id);
                   closeTradeForm();
@@ -473,7 +522,8 @@ export function TradeFormDialog() {
               Annuler
             </Button>
             <Button type="submit">{editing || editingPosition ? "Enregistrer" : isOpen ? "Ouvrir la position" : "Ajouter le trade"}</Button>
-          </DialogFooter>
+            </div>
+          </footer>
         </form>
       </DialogContent>
     </Dialog>

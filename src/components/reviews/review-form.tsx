@@ -126,6 +126,29 @@ export function ReviewForm({
     </div>
   );
 
+  // Règles personnelles (Paramètres) : c'est ce que le Desk lit pour dire si le plan est respecté
+  const rulesField = (
+    <div className="space-y-1.5">
+      <div className="flex items-baseline justify-between">
+        <Label>Règles respectées</Label>
+        <span className="tabular text-[11px] text-muted-foreground">
+          {respected}/{rules.length}
+        </span>
+      </div>
+      <div className="divide-y rounded-lg border bg-card">
+        {rules.length === 0 && (
+          <p className="px-3 py-2.5 text-[13px] text-muted-foreground">Aucune règle. Ajoute-les dans Paramètres.</p>
+        )}
+        {rules.map((rule) => (
+          <label key={rule} className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 text-[13px]">
+            {rule}
+            <Switch disabled={readOnly} checked={!!f.rules[rule]} onCheckedChange={(v) => setF({ ...f, rules: { ...f.rules, [rule]: v } })} />
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+
   // Revue de la semaine / du mois : rapport trade par trade
   if (period === "week" || period === "month")
     return (
@@ -188,6 +211,8 @@ export function ReviewForm({
               })}
             </div>
           </div>
+
+          {rulesField}
 
           <div className="space-y-1.5">
             <Label>Émotions</Label>
@@ -260,25 +285,7 @@ export function ReviewForm({
           <Textarea readOnly={readOnly} id="rv-ko" rows={3} value={f.mistakes} onChange={(e) => setF({ ...f, mistakes: e.target.value })} placeholder="Ce que je ne referai pas…" />
         </div>
 
-        <div className="space-y-1.5">
-          <div className="flex items-baseline justify-between">
-            <Label>Règles respectées</Label>
-            <span className="tabular text-[11px] text-muted-foreground">
-              {respected}/{rules.length}
-            </span>
-          </div>
-          <div className="divide-y rounded-lg border bg-card">
-            {rules.length === 0 && (
-              <p className="px-3 py-2.5 text-[13px] text-muted-foreground">Aucune règle. Ajoute-les dans Paramètres.</p>
-            )}
-            {rules.map((rule) => (
-              <label key={rule} className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 text-[13px]">
-                {rule}
-                <Switch disabled={readOnly} checked={!!f.rules[rule]} onCheckedChange={(v) => setF({ ...f, rules: { ...f.rules, [rule]: v } })} />
-              </label>
-            ))}
-          </div>
-        </div>
+        {rulesField}
 
         <div className="space-y-1.5">
           <Label>État mental</Label>

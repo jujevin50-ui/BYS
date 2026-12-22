@@ -9,9 +9,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { cn } from "@/lib/utils";
+/** Déclencheur d'un filtre de barre : libellé discret, valeur choisie en clair */
+export const filterTriggerClass =
+  "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-[13px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
 
-/** Filtre en pilule : multi-sélection (ou simple avec `single`). */
+/** Filtre de barre : multi-sélection (ou simple avec `single`). */
 export function FilterPill({
   label,
   options,
@@ -39,13 +41,10 @@ export function FilterPill({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className={cn(
-          "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
-          active ? "border-primary/30 bg-primary/10 text-primary" : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
-        )}
+        className={filterTriggerClass}
       >
         {label}
-        {active && summary && <span className="max-w-[120px] truncate font-semibold">: {summary}</span>}
+        {(single || active) && summary && <span className="max-w-[160px] truncate text-foreground">{summary}</span>}
         <ChevronDown className="size-3" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="max-h-72 overflow-y-auto">

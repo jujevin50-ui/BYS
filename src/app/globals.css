@@ -28,6 +28,8 @@
     /* Gain / perte : teal & rouge corail, validés daltonisme (ΔE deutan ≥ 9) */
     --gain: 175 84% 26%;
     --loss: 4 72% 45%;
+    /* Attention : ce qui attend une action ou sort du plan */
+    --warn: 30 92% 34%;
     /* Traders : tons froids et désaturés */
     --trader-a: 258 62% 58%;
     --trader-b: 186 72% 34%;
@@ -68,6 +70,7 @@
     --ring: 214 92% 66%;
     --gain: 168 62% 48%;
     --loss: 2 82% 68%;
+    --warn: 35 78% 62%;
     --trader-a: 258 70% 74%;
     --trader-b: 186 58% 54%;
     --chart-gain: 170 70% 41%;
@@ -129,55 +132,21 @@
   .min-h-app {
     min-height: calc(100dvh / var(--app-zoom, 1));
   }
-  /* Bandeau latéral : noir, dégradé à la couleur du trader actif */
-  .sidebar-shell {
-    /* Teinte animée (propriétés enregistrées → transition fluide au changement de trader) */
-    --st-h: 258;
-    --st-s: 85%;
-    --st-l: 74%;
-    --sidebar-tint: var(--st-h) var(--st-s) var(--st-l);
-    transition: --st-h 0.7s cubic-bezier(0.22, 1, 0.36, 1), --st-s 0.7s ease, --st-l 0.7s ease;
-    background:
-      radial-gradient(120% 55% at 0% 0%, hsl(var(--sidebar-tint) / 0.55) 0%, transparent 70%),
-      linear-gradient(180deg, hsl(var(--sidebar-tint) / 0.22) 0%, hsl(228 18% 6%) 55%),
-      hsl(228 18% 6%);
-    border-color: hsl(0 0% 100% / 0.06);
-  }
-  [data-trader="b"] .sidebar-shell {
-    --st-h: 186;
-    --st-s: 65%;
-    --st-l: 52%;
-  }
-
-  /* Variante horizontale (barre de menu centrée) : lueur au centre plutôt qu'en coin */
-  .navbar-shell {
-    background: linear-gradient(180deg, hsl(240 5% 10.5%), hsl(240 5% 8%));
-    border-color: hsl(0 0% 100% / 0.07);
-    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.05), 0 8px 24px -12px rgb(0 0 0 / 0.6);
-  }
   .topbar-enter {
     animation: topbar-enter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   .logo-refresh {
     animation: logo-refresh 0.65s cubic-bezier(0.34, 1.3, 0.64, 1);
   }
-  .nav-item-enter {
-    animation: nav-item-enter 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  }
 
   /* Apparition des pages (changement de menu ou de trader) */
   .page-enter {
     animation: page-enter 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
-  .nav-pop {
-    animation: nav-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
   @media (prefers-reduced-motion: reduce) {
     .page-enter,
-    .nav-pop,
     .topbar-enter,
-    .logo-refresh,
-    .nav-item-enter {
+    .logo-refresh {
       animation: none;
     }
   }
@@ -269,21 +238,6 @@
   }
 }
 
-@property --st-h {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 258;
-}
-@property --st-s {
-  syntax: "<percentage>";
-  inherits: true;
-  initial-value: 85%;
-}
-@property --st-l {
-  syntax: "<percentage>";
-  inherits: true;
-  initial-value: 74%;
-}
 @keyframes page-enter {
   from {
     opacity: 0;
@@ -314,24 +268,6 @@
   }
   to {
     opacity: 1;
-    transform: none;
-  }
-}
-@keyframes nav-item-enter {
-  from {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.92);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes nav-pop {
-  0% {
-    transform: scale(0.7) rotate(-8deg);
-  }
-  100% {
     transform: none;
   }
 }

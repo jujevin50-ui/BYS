@@ -1,5 +1,6 @@
 "use client";
 
+import { DirectionTag } from "@/components/ui/direction";
 import { HoldMenuItem } from "@/components/ui/hold-button";
 import { formatDistanceToNowStrict, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -7,7 +8,6 @@ import { MoreHorizontal, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { TraderDot } from "@/components/app/trader-avatar";
 import { useUI } from "@/components/app/ui-state";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -48,7 +48,7 @@ export function OpenPositions({ compact = false, scope, title, bare = false }: {
             {list.map((p) => (
               <li key={p.id} className="flex items-center gap-3 px-3 py-2.5 text-[13px]">
                 <span className="font-semibold">{p.pair}</span>
-                <Badge variant={p.direction}>{p.direction === "long" ? "Long" : "Short"}</Badge>
+                <DirectionTag value={p.direction} />
                 <span className="truncate text-xs text-muted-foreground">{p.setup}</span>
                 <span className="ml-auto whitespace-nowrap text-xs text-muted-foreground">
                   {formatDistanceToNowStrict(parseISO(p.date), { locale: fr })}
@@ -132,7 +132,7 @@ export function OpenPositions({ compact = false, scope, title, bare = false }: {
                     </span>
                   </td>
                   <td className="px-3">
-                    <Badge variant={p.direction}>{p.direction === "long" ? "Long" : "Short"}</Badge>
+                    <DirectionTag value={p.direction} />
                   </td>
                   {!compact && <td className="hidden px-3 text-muted-foreground md:table-cell">{p.setup || "—"}</td>}
                   <td className="whitespace-nowrap px-3 text-right text-xs text-muted-foreground">

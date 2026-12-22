@@ -4,7 +4,7 @@ import Link from "next/link";
 import { setupScore } from "@/lib/score";
 import type { Trader } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { ScoreRing } from "./score-ring";
+import { ScoreBar } from "./score-bar";
 
 /** Coche les confluences du trader (définies dans ses paramètres) ; le score se met à jour en direct. */
 export function ConfluencePicker({ trader, value, onChange }: { trader: Trader; value: string[]; onChange: (ids: string[]) => void }) {
@@ -45,8 +45,7 @@ export function ConfluencePicker({ trader, value, onChange }: { trader: Trader; 
       </div>
       <div className="flex items-center gap-2 text-[12px] text-muted-foreground">
         Score du setup
-        <ScoreRing score={score} ratio={ratio} className="text-foreground" />
-        <span className="tabular">/ {max}</span>
+        <ScoreBar score={score} max={max} ratio={ratio} className="text-foreground" />
       </div>
     </div>
   );

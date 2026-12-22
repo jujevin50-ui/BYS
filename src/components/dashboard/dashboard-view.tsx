@@ -58,7 +58,7 @@ export function DashboardView({ scope }: { scope?: TraderFilter }) {
         }
       >
         {trades.length ? (
-          <TradeTable trades={trades.slice(0, 5)} compact showTrader={trader === "all"} />
+          <TradeTable trades={trades.slice(0, 5)} showTrader={trader === "all"} />
         ) : (
           <EmptyState compact title="Aucun trade sur la période" description="Élargis la période ou change de compte en haut de la page." />
         )}

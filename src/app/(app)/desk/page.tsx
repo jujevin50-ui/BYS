@@ -1,5 +1,6 @@
 "use client";
 
+import { DirectionTag } from "@/components/ui/direction";
 import { formatDistanceToNowStrict, isBefore, parseISO, startOfDay } from "date-fns";
 import { fr } from "date-fns/locale";
 import { ImageOff, MessageSquare, Plus, ThumbsDown, ThumbsUp } from "lucide-react";
@@ -82,9 +83,7 @@ function Positions() {
                     </td>
                     <td className="px-3 font-semibold">{p.pair}</td>
                     <td className="px-3">
-                      <span className={cn("text-[12px] font-medium", p.direction === "long" ? "text-gain" : "text-loss")}>
-                        {p.direction === "long" ? "▲ Long" : "▼ Short"}
-                      </span>
+                      <DirectionTag value={p.direction} />
                     </td>
                     <td className="hidden px-3 text-muted-foreground md:table-cell">{p.setup || "—"}</td>
                     <td className="hidden px-3 text-muted-foreground sm:table-cell">{p.timeframe || "—"}</td>
@@ -134,9 +133,7 @@ function Tile({ a, onOpen }: { a: Analysis; onOpen: () => void }) {
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-col gap-2 p-3.5 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-[16px] font-semibold tracking-tight">{a.pair}</span>
-          <span className={cn("rounded-md px-1.5 py-px text-[11px] font-semibold", a.bias === "long" ? "bg-gain/10 text-gain" : "bg-loss/10 text-loss")}>
-            {a.bias === "long" ? "▲ Long" : "▼ Short"}
-          </span>
+          <DirectionTag value={a.bias} />
           {a.timeframe && <span className="rounded border px-1 text-[10px] font-medium text-muted-foreground">{a.timeframe}</span>}
         </div>
         {(expired || a.status !== "watching") && (
