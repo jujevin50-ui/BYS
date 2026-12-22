@@ -359,7 +359,6 @@ export function TradeDetail({ value, onClose }: { value: SheetTrade; onClose: ()
               <Fact label="Risque">{trade.riskPercent != null ? <span className="text-info">{String(trade.riskPercent).replace(".", ",")} %</span> : "—"}</Fact>
               <Fact label="Timeframe">{trade.timeframe ? <span className="text-cat">{trade.timeframe}</span> : "—"}</Fact>
               <Fact label="Compte">{account}</Fact>
-              {trade.externalId && <Fact label="Source">Myfxbook</Fact>}
             </dl>
             {!pos && (
               <Fold id="result" title="Résultat et frais" hint={exits ? `${exits.length} sorties` : undefined}>
