@@ -154,7 +154,7 @@ function ManagementEditor({ value: a, onChange: setA, noShots }: { value: TradeA
           <li key={i} className="relative pb-5 pl-9 last:pb-3">
             {/* Ligne de la timeline */}
             {i < steps.length - 1 && <span aria-hidden className="absolute bottom-0 left-[11px] top-7 w-px bg-border" />}
-            <span className="absolute left-0 top-0.5 flex size-6 items-center justify-center rounded-full bg-muted text-[11px] font-semibold text-foreground">
+            <span className="absolute left-0 top-0.5 flex size-6 items-center justify-center rounded-full bg-info/15 text-[11px] font-semibold text-info">
               M{i + 1}
             </span>
             <div className="space-y-2">
@@ -184,7 +184,7 @@ function ManagementEditor({ value: a, onChange: setA, noShots }: { value: TradeA
                       onClick={() => pick(i, act)}
                       className={cn(
                         "rounded-full border px-2 py-0.5 text-[11px] transition-colors",
-                        on ? "border-foreground/30 bg-foreground/10 text-foreground" : "text-muted-foreground hover:border-foreground/20 hover:text-foreground",
+                        on ? "border-cat/40 bg-cat/10 text-cat" : "text-muted-foreground hover:border-foreground/20 hover:text-foreground",
                       )}
                     >
                       {act}
@@ -261,7 +261,7 @@ export function AnalysisView({ value, stacked }: { value?: TradeAnalysis; /** Un
         ))}
       </ul>
     ) : (
-      <p className="text-[12.5px] text-muted-foreground/70">—</p>
+      <p className="text-[12.5px] text-muted-foreground">—</p>
     );
   };
   const mgmt = a.management.map((m, i) => ({ m, i })).filter((x) => x.m.trim());
@@ -287,7 +287,7 @@ export function AnalysisView({ value, stacked }: { value?: TradeAnalysis; /** Un
               {mgmt.map(({ m, i }, k) => (
                 <li key={i} className="relative pb-3 pl-9 last:pb-0">
                   {k < mgmt.length - 1 && <span aria-hidden className="absolute bottom-0 left-[11px] top-7 w-px bg-border" />}
-                  <span className="absolute left-0 top-0 flex size-6 items-center justify-center rounded-full bg-muted text-[11px] font-semibold text-foreground">
+                  <span className="absolute left-0 top-0 flex size-6 items-center justify-center rounded-full bg-info/15 text-[11px] font-semibold text-info">
                     M{i + 1}
                   </span>
                   <p className="pt-0.5 text-[13px] leading-relaxed">{m}</p>
@@ -295,7 +295,7 @@ export function AnalysisView({ value, stacked }: { value?: TradeAnalysis; /** Un
               ))}
             </ol>
           ) : (
-            <p className="text-[12.5px] text-muted-foreground/70">—</p>
+            <p className="text-[12.5px] text-muted-foreground">—</p>
           )}
         </Section>
       </div>

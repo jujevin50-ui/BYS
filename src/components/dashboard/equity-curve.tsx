@@ -19,8 +19,9 @@ import {
 } from "@/components/charts/chart-tooltip";
 import { useTrackRecord } from "@/lib/data/store";
 import { fdate, money } from "@/lib/format";
-import { TRADER_VAR } from "@/lib/hooks";
+import { GAIN, LOSS } from "@/lib/hooks";
 import { equityByTrade } from "@/lib/stats";
+import { cn } from "@/lib/utils";
 import type { Trade, TraderFilter } from "@/lib/types";
 
 /**
@@ -36,7 +37,6 @@ export function EquityCurve({
 }) {
   const { data } = useTrackRecord();
   const key = scope === "all" ? "total" : scope;
-  const color = scope === "all" ? "hsl(var(--chart-total))" : TRADER_VAR[scope];
   const series = useMemo(() => {
     // Drawdown « underwater » : écart au plus haut atteint (≤ 0)
     let peak = 0;
@@ -46,8 +46,9 @@ export function EquityCurve({
     });
   }, [trades, key]);
   const maxDd = series.reduce((m, p) => Math.min(m, p.dd), 0);
-  const DD = "hsl(var(--chart-loss))";
   const last = series.at(-1);
+  // Verte ou rouge selon le résultat de la période
+  const color = (last?.[key] ?? 0) >= 0 ? GAIN : LOSS;
 
   // Pas d'axe visible : le résultat est déjà affiché au-dessus
   const ticks = useMemo(() => {
@@ -140,7 +141,7 @@ export function EquityCurve({
       </div>
       <div className="mt-3 flex items-center justify-between px-2.5 text-xs text-muted-foreground">
         <span>Drawdown</span>
-        <span className="tabular">{money(maxDd, data.currency)}</span>
+        <span className={cn("tabular", maxDd < 0 && "text-loss")}>{money(maxDd, data.currency)}</span>
       </div>
       <div className="h-[64px]">
         <ResponsiveContainer width="100%" height="100%">
@@ -151,8 +152,8 @@ export function EquityCurve({
           >
             <defs>
               <linearGradient id="eq-dd" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={DD} stopOpacity={0.04} />
-                <stop offset="100%" stopColor={DD} stopOpacity={0.22} />
+                <stop offset="0%" stopColor={LOSS} stopOpacity={0.04} />
+                <stop offset="100%" stopColor={LOSS} stopOpacity={0.22} />
               </linearGradient>
             </defs>
             <XAxis dataKey="n" hide />
@@ -162,13 +163,13 @@ export function EquityCurve({
             <Area
               type="stepAfter"
               dataKey="dd"
-              stroke={DD}
+              stroke={LOSS}
               strokeOpacity={0.7}
               strokeWidth={1.25}
               fill="url(#eq-dd)"
               baseValue={0}
               dot={false}
-              activeDot={activeDotFx(DD)}
+              activeDot={activeDotFx(LOSS)}
               isAnimationActive={false}
             />
           </AreaChart>

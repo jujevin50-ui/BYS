@@ -11,7 +11,7 @@ import { Panel } from "@/components/ui/panel";
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useTrackRecord } from "@/lib/data/store";
 import { dailyDiscipline, summarize, type DayRow, type TraderDay } from "@/lib/discipline";
-import { money, pct } from "@/lib/format";
+import { money, pct, planClass } from "@/lib/format";
 import { useTraders } from "@/lib/hooks";
 import type { Trader, TraderId } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -77,7 +77,7 @@ export function DailyReviews({ days = 10, compact = false }: { days?: number; co
                   <span className="font-medium first-letter:uppercase">
                     {format(parseISO(row.day), "EEE d MMM", { locale: fr })}
                   </span>
-                  {isToday(parseISO(row.day)) && <span className="ml-1.5 text-[11px] text-primary">aujourd&apos;hui</span>}
+                  {isToday(parseISO(row.day)) && <span className="ml-1.5 text-[11px] text-info">aujourd&apos;hui</span>}
                 </td>
                 {shown.map((t) => (
                   <td key={t.id} className={cn("px-4", compact ? "py-1.5" : "py-2.5")}>
@@ -97,7 +97,7 @@ export function DailyReviews({ days = 10, compact = false }: { days?: number; co
 
 function SummaryCell({ trader, rows, compact }: { trader: Trader; rows: DayRow[]; compact?: boolean }) {
   const s = summarize(rows, trader.id);
-  const tone = s.adherence === null ? "" : s.adherence >= 0.8 ? "text-gain" : s.adherence >= 0.5 ? "text-amber-600 dark:text-amber-400" : "text-loss";
+  const tone = s.adherence === null ? "" : planClass(s.adherence);
   return (
     <div className={cn("flex items-center gap-3 bg-card px-4", compact ? "py-2" : "py-3")}>
       <TraderAvatar trader={trader} size={compact ? 22 : 30} />
@@ -112,7 +112,7 @@ function SummaryCell({ trader, rows, compact }: { trader: Trader; rows: DayRow[]
         <div className="text-[11px] text-muted-foreground">plan respecté</div>
       </div>
       <div
-        className={cn("flex items-center gap-1 rounded-full px-2 py-1 text-[12px] font-medium tabular", s.streak > 0 ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")}
+        className={cn("flex items-center gap-1 rounded-full px-2 py-1 text-[12px] font-medium tabular", s.streak > 0 ? "bg-gain/10 text-gain" : "bg-muted text-muted-foreground")}
         title="Jours d'affilée avec le plan respecté"
       >
         <Flame className="size-3.5" strokeWidth={2} /> {s.streak}
@@ -126,7 +126,7 @@ function DayCell({ d, currency }: { d: TraderDay; currency: string }) {
     <div className="flex items-center gap-2.5">
       <VerdictBadge verdict={d.verdict} short />
       {d.review && d.total > 0 && (
-        <span className="text-[12px] text-muted-foreground tabular">
+        <span className={cn("text-[12px] tabular", planClass(d.respected / d.total))}>
           {d.respected}/{d.total}
         </span>
       )}

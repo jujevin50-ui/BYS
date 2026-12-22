@@ -13,7 +13,7 @@ export function SetupBreakdown({ scope }: { scope?: TraderFilter }) {
   const rows = useMemo(() => pnlBy(trades, (t) => t.setup || "Sans setup"), [trades]);
   return (
     <Panel title="Performance par stratégie" contentClassName="px-0 pb-1">
-      {rows.length ? <BreakdownTable rows={rows} keyLabel="Stratégie" /> : <EmptyState compact title="Aucun trade sur la période" />}
+      {rows.length ? <BreakdownTable rows={rows} keyLabel="Stratégie" category /> : <EmptyState compact title="Aucun trade sur la période" />}
     </Panel>
   );
 }

@@ -44,6 +44,16 @@ export function fdate(iso: string | Date, pattern = "d MMM yyyy") {
   return dfFormat(d, pattern, { locale: fr });
 }
 
+/** Profit factor : favorable à partir de 1 (les gains couvrent les pertes) */
+export function pfClass(v: number) {
+  return v >= 1 ? "text-gain" : "text-loss";
+}
+
+/** Part de plan respecté : mêmes seuils que le verdict du Desk (≥ 80 %, ≥ 50 %) */
+export function planClass(ratio: number) {
+  return ratio >= 0.8 ? "text-gain" : ratio >= 0.5 ? "text-warn" : "text-loss";
+}
+
 export function pnlClass(v: number) {
   return v > 0 ? "text-gain" : v < 0 ? "text-loss" : "text-muted-foreground";
 }

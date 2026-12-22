@@ -18,8 +18,8 @@ import { ANALYSIS_STATUS_LABELS, type Analysis, type TraderId } from "@/lib/type
 import { cn } from "@/lib/utils";
 
 const STATUS_STYLE: Record<Analysis["status"], string> = {
-  watching: "bg-primary/10 text-primary",
-  triggered: "bg-gain/10 text-gain",
+  watching: "bg-info/10 text-info",
+  triggered: "bg-info/10 text-info",
   invalidated: "bg-muted text-muted-foreground",
 };
 
@@ -73,9 +73,9 @@ function Inner({ a, onClose }: { a: Analysis; onClose: () => void }) {
           <div className="flex items-center gap-2 pr-8">
             <SheetTitle className="text-lg font-semibold tracking-tight">{a.pair}</SheetTitle>
             <DirectionTag value={a.bias} label={a.bias === "long" ? "Haussier" : "Baissier"} />
-            {a.timeframe && <Badge variant="outline">{a.timeframe}</Badge>}
+            {a.timeframe && <Badge variant="cat">{a.timeframe}</Badge>}
             {(expired || a.status !== "watching") && (
-              <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", expired ? "bg-amber-500/15 text-amber-600" : STATUS_STYLE[a.status])}>
+              <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", expired ? "bg-warn/15 text-warn" : STATUS_STYLE[a.status])}>
                 {expired ? "Expirée" : ANALYSIS_STATUS_LABELS[a.status]}
               </span>
             )}
@@ -83,7 +83,7 @@ function Inner({ a, onClose }: { a: Analysis; onClose: () => void }) {
           <SheetDescription className="mt-1 flex items-center gap-1.5 text-xs">
             <TraderAvatar trader={author} size={16} />
             {author.name}
-            {a.strategy && <> · {a.strategy}</>} · {formatDistanceToNowStrict(parseISO(a.createdAt), { locale: fr, addSuffix: true })}
+            {a.strategy && <> · <span className="text-cat">{a.strategy}</span></>} · {formatDistanceToNowStrict(parseISO(a.createdAt), { locale: fr, addSuffix: true })}
           </SheetDescription>
           {mine && (
             <div className="mt-3 flex gap-1.5">
@@ -117,7 +117,7 @@ function Inner({ a, onClose }: { a: Analysis; onClose: () => void }) {
               {a.confluences.length > 0 && (
                 <div>
                   <dt className="mb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Confluences</dt>
-                  <dd className="space-y-0.5">{a.confluences.map((c) => <p key={c}>✓ {c}</p>)}</dd>
+                  <dd className="space-y-0.5">{a.confluences.map((c) => <p key={c} className="text-cat">✓ {c}</p>)}</dd>
                 </div>
               )}
               {a.invalidation && (

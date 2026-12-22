@@ -361,7 +361,7 @@ export function TradeFormDialog() {
                     onClick={() => goTo(id)}
                     className={cn(
                       "-mb-px whitespace-nowrap border-b-2 pb-2.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
-                      section === id ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+                      section === id ? "border-info text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
                     )}
                   >
                     {SECTIONS[id]}
@@ -468,8 +468,8 @@ export function TradeFormDialog() {
           <Section id="execution">
             <Field label="Stratégie respectée">
               <label className="flex h-8 cursor-pointer items-center gap-2.5 rounded-md border bg-card px-2.5 text-[13px]">
-                <Switch checked={f.followedStrategy} onCheckedChange={(v) => set("followedStrategy", v)} aria-label="Stratégie respectée" />
-                {f.followedStrategy ? "Oui, plan suivi" : <span className="text-warn">Non, hors plan</span>}
+                <Switch className="data-[state=checked]:bg-gain" checked={f.followedStrategy} onCheckedChange={(v) => set("followedStrategy", v)} aria-label="Stratégie respectée" />
+                {f.followedStrategy ? <span className="text-gain">Oui, plan suivi</span> : <span className="text-warn">Non, hors plan</span>}
               </label>
             </Field>
             {!isOpen ? (

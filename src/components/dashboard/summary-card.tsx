@@ -46,7 +46,7 @@ export function SummaryCard({
             {p && (
               <>
                 <span className="mx-2 text-foreground/20">/</span>
-                période précédente <span className="tabular text-foreground/80">{money(p.netPnl, data.currency, { sign: true })}</span>
+                période précédente <span className={cn("tabular", pnlClass(p.netPnl))}>{money(p.netPnl, data.currency, { sign: true })}</span>
               </>
             )}
           </p>

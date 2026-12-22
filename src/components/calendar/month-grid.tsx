@@ -23,7 +23,7 @@ export function buildWeeks(month: Date) {
 /** Couleur de fond selon le P&L : l'intensité suit le montant. */
 export function pnlTint(pnl: number, maxAbs: number) {
   if (!pnl || !maxAbs) return undefined;
-  const a = 0.06 + 0.22 * Math.min(1, Math.abs(pnl) / maxAbs);
+  const a = 0.09 + 0.23 * Math.min(1, Math.abs(pnl) / maxAbs);
   return pnl > 0 ? `hsl(var(--gain) / ${a.toFixed(3)})` : `hsl(var(--loss) / ${a.toFixed(3)})`;
 }
 
@@ -86,7 +86,7 @@ export function MonthGrid({
                 mini ? "flex aspect-square items-center justify-center text-[11px]" : "flex min-h-[84px] flex-col p-2 sm:min-h-[96px]",
                 inMonth ? (tint ? "" : "bg-muted/40") : "opacity-35",
                 onDayClick && inMonth && "hover:ring-1 hover:ring-foreground/15 active:scale-[0.98]",
-                selected === key && "ring-2 ring-primary",
+                selected === key && "ring-2 ring-info",
               )}
             >
               <span

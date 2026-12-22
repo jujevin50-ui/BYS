@@ -6,11 +6,12 @@ import { useUI } from "@/components/app/ui-state";
 import { DirectionTag } from "@/components/ui/direction";
 import { MAIN, accountsOf } from "@/lib/accounts";
 import { useTrackRecord } from "@/lib/data/store";
-import { fdate, money, pct as fpct, pnlClass, rMultiple } from "@/lib/format";
+import { fdate, money, pct as fpct, planClass, pnlClass, rMultiple } from "@/lib/format";
 import { pnlPercentMap, setupScore } from "@/lib/score";
 import { localDayKey } from "@/lib/stats";
 import { exitLabel, type Trade, type Trader } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { Pnl } from "./pnl";
 import { ScoreBar } from "./score-bar";
 
 export type SortKey = "date" | "pnl" | "r";
@@ -49,7 +50,7 @@ function PlanToggle({ trade }: { trade: Trade }) {
       onKeyDown={(e) => e.stopPropagation()}
       className={cn(
         "inline-flex h-7 min-w-7 items-center justify-center rounded-md px-1.5 text-[12px] transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
-        followed ? "text-muted-foreground" : "text-warn",
+        followed ? "text-gain" : "bg-warn/10 font-medium text-warn",
       )}
     >
       {followed ? <Check className="size-3.5" strokeWidth={2.2} /> : "Hors plan"}
@@ -132,7 +133,7 @@ export function TradeList({
       r,
       net,
       p,
-      followed: `${Math.round((followed / n) * 100)} %`,
+      followed: followed / n,
       score: (score / n).toLocaleString("fr-FR", { maximumFractionDigits: 1 }),
     };
   }, [all, pct, traders]);
@@ -146,7 +147,7 @@ export function TradeList({
     "data-selected": sheetTradeId === t.id || undefined,
   });
   const rowClass =
-    "cursor-default border-b border-border/60 transition-colors duration-100 hover:bg-accent/40 focus-visible:bg-accent/60 focus-visible:outline-none data-[selected]:bg-accent/70";
+    "cursor-default border-b border-border/60 transition-colors duration-100 hover:bg-accent/40 focus-visible:bg-accent/60 focus-visible:outline-none data-[selected]:bg-info/[0.09]";
 
   return (
     <>
@@ -184,7 +185,7 @@ export function TradeList({
                   </td>
                   {detailed && <td className={cn(td, "max-w-[160px] truncate text-muted-foreground")}>{accountName(t)}</td>}
                   {detailed && (
-                    <td className={cn(td, "max-w-[200px] truncate text-muted-foreground")} title={sc.picked.map((x) => x.label).join(", ")}>
+                    <td className={cn(td, "max-w-[200px] truncate", sc.picked.length ? "text-cat" : "text-muted-foreground")} title={sc.picked.map((x) => x.label).join(", ")}>
                       {sc.picked.length ? `${sc.picked[0].label}${sc.picked.length > 1 ? ` +${sc.picked.length - 1}` : ""}` : "—"}
                     </td>
                   )}
@@ -194,7 +195,7 @@ export function TradeList({
                   {detailed && <td className={cn(td, "text-right tabular text-muted-foreground")}>{t.commission ? money(-t.commission, c) : "—"}</td>}
                   {detailed && <td className={cn(td, "text-right tabular text-muted-foreground")}>{t.swap ? money(t.swap, c, { sign: true }) : "—"}</td>}
                   <td className={cn(td, "text-right tabular", pnlClass(t.r))}>{rMultiple(t.r)}</td>
-                  <td className={cn(td, "text-right tabular text-[14px] font-semibold", pnlClass(t.pnl))}>{money(t.pnl, c, { sign: true })}</td>
+                  <td className={cn(td, "py-1.5 text-right")}><Pnl value={t.pnl} currency={c} className="text-[14px]" /></td>
                   {detailed && <td className={cn(td, "text-right tabular text-muted-foreground")}>{signedPct(pct.get(t.id) ?? 0)}</td>}
                   <td className="py-1 pr-2 text-right"><EditButton trade={t} /></td>
                 </tr>
@@ -207,7 +208,7 @@ export function TradeList({
                 <td className={cn(td, "py-3 text-muted-foreground")} colSpan={detailed ? 4 : 2}>Total · {all.length} trades</td>
                 <td className={cn(td, "tabular text-muted-foreground")}>moy. {totals.score}</td>
                 <td />
-                <td className={cn(td, "text-center tabular text-muted-foreground")}>{totals.followed}</td>
+                <td className={cn(td, "text-center tabular", planClass(totals.followed))}>{fpct(totals.followed, 0)}</td>
                 {detailed && <td className={cn(td, "text-right tabular text-muted-foreground")}>{money(-totals.commission, c)}</td>}
                 {detailed && <td className={cn(td, "text-right tabular text-muted-foreground")}>{money(totals.swap, c, { sign: true })}</td>}
                 <td className={cn(td, "text-right tabular", pnlClass(totals.r))}>{rMultiple(totals.r)}</td>
@@ -230,7 +231,7 @@ export function TradeList({
                 <div className="flex items-center gap-2">
                   <span className="text-[14px] font-medium">{t.pair}</span>
                   <DirectionTag value={t.direction} />
-                  <span className={cn("ml-auto tabular text-[14px] font-semibold", pnlClass(t.pnl))}>{money(t.pnl, c, { sign: true })}</span>
+                  <Pnl value={t.pnl} currency={c} className="ml-auto text-[14px]" />
                 </div>
                 <div className="mt-1 flex items-center justify-between gap-2">
                   <Times trade={t} />
@@ -251,7 +252,7 @@ export function TradeList({
                     <Fact label="Commission">{t.commission ? money(-t.commission, c) : "—"}</Fact>
                     <Fact label="Swaps">{t.swap ? money(t.swap, c, { sign: true }) : "—"}</Fact>
                     <div className="col-span-2">
-                      <Fact label="Confluences">{sc.picked.map((x) => x.label).join(", ") || "—"}</Fact>
+                      <Fact label="Confluences" className={sc.picked.length ? "text-cat" : ""}>{sc.picked.map((x) => x.label).join(", ") || "—"}</Fact>
                     </div>
                   </dl>
                 )}
@@ -262,10 +263,10 @@ export function TradeList({
         {all.length > 1 && (
           <dl className="grid grid-cols-2 gap-x-4 gap-y-1 py-4 text-[12px]">
             <dt className="col-span-2 pb-1 font-medium text-muted-foreground">Total · {all.length} trades</dt>
-            <Fact label="Net P&L">{money(totals.net, c, { sign: true })}</Fact>
-            <Fact label="RR">{rMultiple(totals.r)}</Fact>
+            <Fact label="Net P&L" className={pnlClass(totals.net)}>{money(totals.net, c, { sign: true })}</Fact>
+            <Fact label="RR" className={pnlClass(totals.r)}>{rMultiple(totals.r)}</Fact>
             <Fact label="Score moyen">{totals.score}</Fact>
-            <Fact label="Stratégie">{totals.followed}</Fact>
+            <Fact label="Stratégie" className={planClass(totals.followed)}>{fpct(totals.followed, 0)}</Fact>
             {detailed && (
               <>
                 <Fact label="Commission">{money(-totals.commission, c)}</Fact>
@@ -280,11 +281,11 @@ export function TradeList({
   );
 }
 
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+function Fact({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
   return (
     <div className="flex min-w-0 justify-between gap-2">
       <dt className="shrink-0 text-muted-foreground">{label}</dt>
-      <dd className="tabular truncate">{children}</dd>
+      <dd className={cn("tabular truncate", className)}>{children}</dd>
     </div>
   );
 }

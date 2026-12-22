@@ -108,7 +108,7 @@ export function Combobox({
                 </Cmdk.Group>
               ))}
               {creatable && typed && !exists && (
-                <Cmdk.Item value={`__create ${typed}`} onSelect={() => pick(typed)} className="flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-primary data-[selected=true]:bg-accent">
+                <Cmdk.Item value={`__create ${typed}`} onSelect={() => pick(typed)} className="flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-info data-[selected=true]:bg-accent">
                   <Plus className="size-3.5" /> Ajouter « {typed} »
                 </Cmdk.Item>
               )}

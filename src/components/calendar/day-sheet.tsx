@@ -27,7 +27,7 @@ export function DaySheet({ day, trades, onClose }: { day: string | null; trades:
                 {[
                   { l: "P&L", v: money(m.netPnl, data.currency, { sign: true }), c: pnlClass(m.netPnl) },
                   { l: "Trades", v: m.count },
-                  { l: "Winrate", v: m.count ? pct(m.winrate, 0) : "—" },
+                  { l: "Winrate", v: m.count ? pct(m.winrate, 0) : "—", c: "text-info" },
                   { l: "R total", v: rMultiple(m.totalR), c: pnlClass(m.totalR) },
                 ].map((s) => (
                   <div key={s.l} className="rounded-lg bg-muted/60 px-2.5 py-2">

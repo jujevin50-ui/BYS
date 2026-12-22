@@ -101,14 +101,14 @@ export default function StrategiesPage() {
           onClick={() => input.current?.click()}
           className={cn(
             "flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-[13px] text-muted-foreground transition-colors hover:bg-accent/40",
-            drag && "border-primary bg-primary/5",
+            drag && "border-info bg-info/5",
           )}
         >
           <Paperclip className="size-6" strokeWidth={1.5} />
           Glisse tes PDF, Word ou HTML ici, ou clique pour importer
         </button>
       ) : (
-        <div className={cn("flex min-h-0 flex-1 overflow-hidden rounded-xl border bg-card", drag && "ring-2 ring-primary")}>
+        <div className={cn("flex min-h-0 flex-1 overflow-hidden rounded-xl border bg-card", drag && "ring-2 ring-info")}>
           {/* Liste */}
           <ul className="w-[280px] shrink-0 space-y-1 overflow-y-auto border-r p-2 scrollbar-thin">
             {docs.map((d) => {
@@ -119,14 +119,14 @@ export default function StrategiesPage() {
                     onClick={() => setSelectedId(d.id)}
                     className={cn(
                       "group flex w-full items-center gap-3 rounded-lg border-l-[3px] px-3 py-2.5 text-left transition-colors",
-                      active ? "border-primary bg-primary/10" : "border-transparent hover:bg-accent/60",
+                      active ? "border-info bg-info/10" : "border-transparent hover:bg-accent/60",
                     )}
                   >
                     <FileText className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13px] font-medium">{d.name}</span>
                       <span className="block text-[11px] text-muted-foreground">
-                        {KIND_LABEL[kindOf(d)]} · {size(d.size)}
+                        <span className="text-cat">{KIND_LABEL[kindOf(d)]}</span> · {size(d.size)}
                       </span>
                     </span>
                   </button>

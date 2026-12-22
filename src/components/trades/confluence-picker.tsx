@@ -13,7 +13,7 @@ export function ConfluencePicker({ trader, value, onChange }: { trader: Trader; 
     return (
       <p className="rounded-md border border-dashed px-3 py-2 text-[12px] text-muted-foreground">
         Aucune confluence définie.{" "}
-        <Link href="/settings" className="text-primary hover:underline">
+        <Link href="/settings" className="text-info hover:underline">
           Les ajouter dans Paramètres
         </Link>
       </p>
@@ -32,11 +32,11 @@ export function ConfluencePicker({ trader, value, onChange }: { trader: Trader; 
               onClick={() => onChange(on ? value.filter((x) => x !== c.id) : [...value, c.id])}
               className={cn(
                 "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
-                on ? "border-primary/40 bg-primary/10 text-primary" : "bg-card text-muted-foreground hover:text-foreground",
+                on ? "border-cat/40 bg-cat/10 text-cat" : "bg-card text-muted-foreground hover:text-foreground",
               )}
             >
               {on ? "✓" : "+"} {c.label}
-              <span className={cn("rounded-full px-1 text-[10px] tabular", on ? "bg-primary/15" : "bg-muted")}>
+              <span className={cn("rounded-full px-1 text-[10px] tabular", on ? "bg-cat/15" : "bg-muted")}>
                 {c.points > 0 ? `+${c.points}` : c.points}
               </span>
             </button>

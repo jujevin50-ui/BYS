@@ -87,7 +87,7 @@ export function ScreenshotDrop({ value, onChange }: { value?: string; onChange: 
       }}
       className={cn(
         "flex w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed px-4 py-6 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
-        over ? "border-primary bg-primary/5" : "border-input hover:bg-accent/50",
+        over ? "border-info bg-info/5" : "border-input hover:bg-accent/50",
       )}
     >
       <ImagePlus className="size-6 text-muted-foreground" strokeWidth={1.5} />

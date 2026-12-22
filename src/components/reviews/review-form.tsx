@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Panel } from "@/components/ui/panel";
 import { Switch } from "@/components/ui/switch";
 import { useTrackRecord } from "@/lib/data/store";
-import { fdate, money, pct, pnlClass, rMultiple } from "@/lib/format";
+import { fdate, money, pct, planClass, pnlClass, rMultiple } from "@/lib/format";
 import { accountsOf } from "@/lib/accounts";
 import { dateFromPeriodKey, inRange, periodBounds } from "@/lib/periods";
 import { ScreenshotDrop } from "@/components/trades/screenshot-drop";
@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 const DISCIPLINE = [
   { v: 1, l: "Aucune", on: "border-loss/40 bg-loss/10 text-loss" },
   { v: 2, l: "Faible", on: "border-loss/30 bg-loss/[0.07] text-loss" },
-  { v: 3, l: "Moyenne", on: "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300" },
+  { v: 3, l: "Moyenne", on: "border-warn/40 bg-warn/10 text-warn" },
   { v: 4, l: "Bonne", on: "border-gain/30 bg-gain/[0.07] text-gain" },
   { v: 5, l: "Parfaite", on: "border-gain/40 bg-gain/10 text-gain" },
 ];
@@ -142,7 +142,7 @@ export function ReviewForm({
         {rules.map((rule) => (
           <label key={rule} className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 text-[13px]">
             {rule}
-            <Switch disabled={readOnly} checked={!!f.rules[rule]} onCheckedChange={(v) => setF({ ...f, rules: { ...f.rules, [rule]: v } })} />
+            <Switch className="data-[state=checked]:bg-gain" disabled={readOnly} checked={!!f.rules[rule]} onCheckedChange={(v) => setF({ ...f, rules: { ...f.rules, [rule]: v } })} />
           </label>
         ))}
       </div>
@@ -233,7 +233,7 @@ export function ReviewForm({
                           ? "border-gain/40 bg-gain/10 text-gain"
                           : em.tone === "bad"
                             ? "border-loss/40 bg-loss/10 text-loss"
-                            : "border-foreground/30 bg-foreground/5 text-foreground"
+                            : "border-info/40 bg-info/10 text-info"
                         : "text-muted-foreground hover:border-foreground/20 hover:text-foreground",
                     )}
                   >
@@ -299,7 +299,7 @@ export function ReviewForm({
                 onClick={() => setF({ ...f, mentalState: m.v })}
                 className={cn(
                   "flex flex-col items-center gap-0.5 rounded-lg border py-2 transition-[background-color,border-color,transform] duration-150 active:scale-95",
-                  f.mentalState === m.v ? "border-primary/40 bg-primary/10" : "hover:bg-accent/60",
+                  f.mentalState === m.v ? "border-info/40 bg-info/10" : "hover:bg-accent/60",
                 )}
               >
                 <span className="text-[12px] font-medium">{m.l}</span>
@@ -338,7 +338,7 @@ function emptyShape() {
 function H({ n, children }: { n: number; children: React.ReactNode }) {
   return (
     <h3 className="flex items-center gap-2 border-b pb-2 text-[14px] font-semibold">
-      <span className="flex size-5 items-center justify-center rounded-md bg-foreground text-[11px] font-bold text-background">{n}</span>
+      <span className="flex size-5 items-center justify-center rounded-md bg-info/15 text-[11px] font-bold text-info">{n}</span>
       {children}
     </h3>
   );
@@ -381,8 +381,8 @@ function WeeklyReport({
   const kpis = [
     { l: "Résultat net", v: money(net, c, { sign: true }), tone: net },
     { l: "Trades", v: String(trades.length) },
-    { l: "Win rate", v: trades.length ? pct(wins / trades.length, 0) : "—" },
-    { l: "Stratégie", v: trades.length ? pct(followed / trades.length, 0) : "—" },
+    { l: "Win rate", v: trades.length ? pct(wins / trades.length, 0) : "—", cls: "text-info" },
+    { l: "Stratégie", v: trades.length ? pct(followed / trades.length, 0) : "—", cls: trades.length ? planClass(followed / trades.length) : "" },
   ];
 
   return (
@@ -402,7 +402,7 @@ function WeeklyReport({
           {kpis.map((k) => (
             <div key={k.l} className="rounded-xl border bg-muted/40 p-3.5">
               <p className="text-[10.5px] font-medium uppercase tracking-wider text-muted-foreground">{k.l}</p>
-              <p className={cn("mt-1 tabular text-[19px] font-bold tracking-tight", k.tone !== undefined && pnlClass(k.tone))}>{k.v}</p>
+              <p className={cn("mt-1 tabular text-[19px] font-bold tracking-tight", k.cls, k.tone !== undefined && pnlClass(k.tone))}>{k.v}</p>
             </div>
           ))}
         </div>
@@ -447,7 +447,7 @@ function WeeklyReport({
                 </div>
                 <div>
                   <dt className="inline text-muted-foreground">Stratégie respectée : </dt>
-                  <dd className={cn("inline font-medium", t.followedStrategy === false ? "text-loss" : "text-gain")}>
+                  <dd className={cn("inline font-medium", t.followedStrategy === false ? "text-warn" : "text-gain")}>
                     {t.followedStrategy === false ? "non" : "oui"}
                   </dd>
                 </div>

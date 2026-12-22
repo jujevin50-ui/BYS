@@ -6,9 +6,10 @@ import { useUI } from "@/components/app/ui-state";
 import { DirectionTag } from "@/components/ui/direction";
 import { MAIN, accountsOf } from "@/lib/accounts";
 import { useTrackRecord } from "@/lib/data/store";
-import { fdate, money, pnlClass, rMultiple } from "@/lib/format";
+import { fdate, pnlClass, rMultiple } from "@/lib/format";
 import { exitLabel, type Analysis, type Trade } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { Pnl } from "./pnl";
 
 /** Captures d'un trade, la principale en premier (mêmes sources que la fiche du trade). */
 function shotsOf(t: Trade, linked?: Analysis): string[] {
@@ -51,7 +52,7 @@ export function TradeGallery({ trades }: { trades: Trade[] }) {
               <span
                 className={cn(
                   "relative block aspect-video w-full overflow-hidden rounded-lg border bg-muted transition-colors group-hover:border-foreground/25",
-                  sheetTradeId === t.id && "border-foreground/50 group-hover:border-foreground/50",
+                  sheetTradeId === t.id && "border-info group-hover:border-info",
                 )}
               >
                 {shots.length ? (
@@ -65,7 +66,7 @@ export function TradeGallery({ trades }: { trades: Trade[] }) {
                     className="size-full object-contain"
                   />
                 ) : (
-                  <span className="flex size-full flex-col items-center justify-center gap-1 text-muted-foreground/60">
+                  <span className="flex size-full flex-col items-center justify-center gap-1 text-muted-foreground">
                     <ImageOff className="size-5" strokeWidth={1.5} />
                     <span className="text-[11px]">Pas de capture</span>
                   </span>
@@ -80,7 +81,7 @@ export function TradeGallery({ trades }: { trades: Trade[] }) {
                 <span className="flex items-center gap-2">
                   <span className="text-[14px] font-semibold">{t.pair}</span>
                   <DirectionTag value={t.direction} />
-                  <span className={cn("ml-auto text-[14px] font-semibold tabular", pnlClass(t.pnl))}>{money(t.pnl, data.currency, { sign: true })}</span>
+                  <Pnl value={t.pnl} currency={data.currency} className="ml-auto text-[14px]" />
                 </span>
                 <span className="flex items-center justify-between gap-2 text-[12px] text-muted-foreground">
                   <span className="tabular">{fdate(t.date, "d MMM yy · HH:mm")}</span>

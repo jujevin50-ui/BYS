@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { Delta, ProgressBar, Ring, StatusBadge } from "@/components/ui/metric";
 import { useTrackRecord } from "@/lib/data/store";
-import { money, num, pct, pnlClass, rMultiple } from "@/lib/format";
+import { money, num, pct, pfClass, pnlClass, rMultiple } from "@/lib/format";
 import { byDay, computeMetrics, delta, sortAsc } from "@/lib/stats";
 import type { Trade } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -77,7 +77,7 @@ export function InsightTiles({ trades, prevTrades }: { trades: Trade[]; prevTrad
 
   const payoff = m.avgLoss ? m.avgWin / m.avgLoss : 0;
   const ddRatio = m.maxDrawdown ? risk.current / m.maxDrawdown : 0;
-  const ddTone = risk.current === 0 ? "good" : ddRatio < 0.5 ? "neutral" : "warn";
+  const ddTone = risk.current === 0 ? "good" : ddRatio < 0.5 ? "info" : "warn";
   const ddLabel = risk.current === 0 ? "Au plus haut" : ddRatio < 0.5 ? "Sous contrôle" : "En drawdown";
 
   return (
@@ -99,7 +99,7 @@ export function InsightTiles({ trades, prevTrades }: { trades: Trade[]; prevTrad
             {Math.round(m.winrate * 100)}%
           </Ring>
           <div>
-            <p className="num-hero text-[26px]">{num(m.profitFactor)}</p>
+            <p className={cn("num-hero text-[26px]", pfClass(m.profitFactor))}>{num(m.profitFactor)}</p>
             <p className="mt-1.5 text-[12px] text-muted-foreground">profit factor</p>
           </div>
         </div>
@@ -117,20 +117,20 @@ export function InsightTiles({ trades, prevTrades }: { trades: Trade[]; prevTrad
         }
       >
         <p className={cn("num-hero text-[26px]", pnlClass(m.avgR))}>{rMultiple(m.avgR)}</p>
-        <p className="mt-1.5 text-[12px] text-muted-foreground">par trade · espérance {money(m.expectancy, c, { sign: true })}</p>
+        <p className="mt-1.5 text-[12px] text-muted-foreground">par trade · espérance <span className={pnlClass(m.expectancy)}>{money(m.expectancy, c, { sign: true })}</span></p>
         <div className="mt-3 flex items-center gap-2.5">
-          <ProgressBar value={payoff / (payoff + 1)} color="bg-gain/80" className="flex-1" marker={0.5} />
+          <ProgressBar value={payoff / (payoff + 1)} color="bg-info/80" className="flex-1" marker={0.5} />
           <span className="tabular text-[12px] font-medium">{payoff ? `${num(payoff)}×` : "—"}</span>
         </div>
       </Tile>
 
       {/* Risque : drawdown actuel rapporté au drawdown max */}
-      <Tile icon={ShieldCheck} label="Risque" aside={<StatusBadge tone={ddTone}>{ddLabel}</StatusBadge>} footer={<span className="tabular">Pire trade {m.worst ? money(m.worst.pnl, c, { sign: true }) : "—"} · {m.maxLossStreak} pertes d&apos;affilée max</span>}>
+      <Tile icon={ShieldCheck} label="Risque" aside={<StatusBadge tone={ddTone}>{ddLabel}</StatusBadge>} footer={<span className="tabular">Pire trade {m.worst ? <span className={pnlClass(m.worst.pnl)}>{money(m.worst.pnl, c, { sign: true })}</span> : "—"} · {m.maxLossStreak} pertes d&apos;affilée max</span>}>
         <p className={cn("num-hero text-[26px]", risk.current ? "text-loss" : "")}>{money(-risk.current, c)}</p>
         <p className="mt-1.5 text-[12px] text-muted-foreground">
           drawdown actuel · max <span className="tabular">{money(-m.maxDrawdown, c)}</span>
         </p>
-        <ProgressBar value={ddRatio} color={ddTone === "warn" ? "bg-loss/80" : "bg-foreground/50"} className="mt-3" />
+        <ProgressBar value={ddRatio} color={ddTone === "warn" ? "bg-warn/80" : "bg-info/70"} className="mt-3" />
       </Tile>
 
       {/* Régularité : jours gagnants et derniers jours tradés */}
@@ -150,7 +150,7 @@ export function InsightTiles({ trades, prevTrades }: { trades: Trade[]; prevTrad
           </span>
         }
       >
-        <p className="num-hero text-[26px]">{pct(regularity, 0)}</p>
+        <p className="num-hero text-[26px] text-info">{pct(regularity, 0)}</p>
         <p className="mt-1.5 text-[12px] text-muted-foreground">de journées gagnantes</p>
         {/* 20 dernières journées : une barre par jour, hauteur ∝ résultat */}
         <div className="mt-3 flex h-7 items-end gap-[3px]" role="img" aria-label="Résultat des 20 dernières journées tradées">
