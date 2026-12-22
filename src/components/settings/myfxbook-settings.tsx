@@ -41,7 +41,7 @@ function ConnectForm() {
       </div>
       {error && <p role="alert" className="text-xs text-loss">{error}</p>}
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <p className="max-w-sm text-xs text-muted-foreground">Chiffrés sur cet appareil, jamais écrits dans ton fichier ni gardés sur un serveur.</p>
+        <p className="max-w-sm text-xs text-muted-foreground">Chiffrés sur cet appareil et envoyés seulement à Myfxbook, jamais écrits dans ton fichier.</p>
         <Button type="submit" size="sm" disabled={busy}>
           {busy ? "Connexion…" : "Connecter"}
         </Button>

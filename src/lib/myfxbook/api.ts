@@ -1,4 +1,4 @@
-/* Contrat entre l'app et la route /api/myfxbook, et formes renvoyées par Myfxbook (https://www.myfxbook.com/api). */
+/* Formes renvoyées par Myfxbook (https://www.myfxbook.com/api). */
 
 export interface MfxAccount {
   id: number;
@@ -34,15 +34,6 @@ export interface MfxAccountData {
   id: number;
   history: MfxHistoryTrade[];
   openTrades: MfxOpenTrade[];
-}
-
-export interface MfxRequest {
-  email: string;
-  password: string;
-  /** Session d'une requête précédente, essayée avant de se reconnecter */
-  session?: string;
-  /** Comptes dont on veut les trades */
-  ids: number[];
 }
 
 export interface MfxResponse {
