@@ -15,7 +15,6 @@ import type {
   Trader,
   TraderId, ExitType } from "@/lib/types";
 import { uid } from "@/lib/utils";
-import { ignoreExternal } from "@/lib/myfxbook/merge";
 import { makeStrategy } from "./schema";
 
 /* Fonctions pures : (état, payload) → nouvel état. Faciles à rejouer côté Supabase. */
@@ -47,7 +46,7 @@ export function updateTrade(d: TrackRecord, id: string, patch: Partial<TradeInpu
 }
 
 export function deleteTrade(d: TrackRecord, id: string): TrackRecord {
-  return touch(ignoreExternal({ ...d, trades: d.trades.filter((t) => t.id !== id) }, d.trades.find((t) => t.id === id)));
+  return touch({ ...d, trades: d.trades.filter((t) => t.id !== id) });
 }
 
 export function upsertReview(d: TrackRecord, input: ReviewInput): { data: TrackRecord; review: Review } {
@@ -153,13 +152,12 @@ export function closePosition(
 
 export function deletePosition(d: TrackRecord, id: string): TrackRecord {
   const now = new Date().toISOString();
-  const next: TrackRecord = {
+  return touch({
     ...d,
     openPositions: d.openPositions.filter((p) => p.id !== id),
     // L'analyse liée repasse en surveillance
     analyses: d.analyses.map((a) => (a.tradeId === id ? { ...a, status: "watching" as const, tradeId: undefined, updatedAt: now } : a)),
-  };
-  return touch(ignoreExternal(next, d.openPositions.find((p) => p.id === id)));
+  });
 }
 
 /* ------------------------------ Analyses ------------------------------ */

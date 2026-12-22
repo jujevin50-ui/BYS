@@ -21,23 +21,6 @@ export interface TraderAccount {
   riskPercent: number;
   /** Date d'ouverture du compte (yyyy-MM-dd) */
   startDate: string;
-  /** Liaison Myfxbook (jamais d'identifiants ici : ils restent sur l'appareil) */
-  myfxbook?: MyfxbookLink;
-}
-
-/** Fuseau des heures envoyées par Myfxbook = celui du serveur du broker */
-export type BrokerZone = "mt" | "utc" | "paris" | "newyork";
-
-export interface MyfxbookLink {
-  /** Identifiant du compte chez Myfxbook */
-  id: number;
-  name: string;
-  zone: BrokerZone;
-  lastSyncAt?: string;
-  /** Solde annoncé par Myfxbook à la dernière synchronisation */
-  balance?: number;
-  /** Trades importés puis supprimés dans l'app : ne pas les réimporter */
-  ignored?: string[];
 }
 
 export interface Trader {
@@ -168,8 +151,6 @@ export interface Trade {
   commission?: number;
   /** Date de sortie (clôture) */
   exitDate?: string;
-  /** Trade relié à Myfxbook : clé stable qui évite les doublons */
-  externalId?: string;
   /** Compte du trade (absent = compte principal) */
   accountId?: string;
   /** Swaps (signés), ajoutés au résultat */

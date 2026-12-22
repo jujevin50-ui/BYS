@@ -4,7 +4,7 @@ import { Command, Download, FilePlus2, Landmark, LogOut, Monitor, Moon, Sun } fr
 import { useUI } from "@/components/app/ui-state";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/app/page-header";
 import { TraderAvatar } from "@/components/app/trader-avatar";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,6 @@ import { Input } from "@/components/ui/input";
 import { ListEditor } from "@/components/ui/list-editor";
 import { Segmented } from "@/components/ui/segmented";
 import { ConfluenceEditor } from "@/components/settings/confluence-editor";
-import { MyfxbookSettings } from "@/components/settings/myfxbook-settings";
 import { SettingsGroup, SettingsRow } from "@/components/ui/settings-group";
 import { downloadJson } from "@/lib/data/file-repository";
 import { useTrackRecord } from "@/lib/data/store";
@@ -109,10 +108,7 @@ export default function SettingsPage() {
         </SettingsGroup>
 
         {traders.map((t) => (
-          <Fragment key={t.id}>
-            <TraderSettings trader={t} />
-            <MyfxbookSettings trader={t} />
-          </Fragment>
+          <TraderSettings key={t.id} trader={t} />
         ))}
 
         <SettingsGroup title="Paires suivies" description="Proposées dans le formulaire de trade et les stratégies (liste commune)">

@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { WindowShell } from "@/components/app/window-shell";
 import { Skeleton } from "@/components/ui/skeleton";
-import { MyfxbookProvider } from "@/lib/myfxbook/provider";
 import { useStore } from "@/lib/data/store";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -38,9 +37,5 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     );
   }
 
-  return (
-    <MyfxbookProvider>
-      <WindowShell>{children}</WindowShell>
-    </MyfxbookProvider>
-  );
+  return <WindowShell>{children}</WindowShell>;
 }
