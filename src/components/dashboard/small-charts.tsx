@@ -8,6 +8,7 @@ import { Panel } from "@/components/ui/panel";
 import { useTrackRecord } from "@/lib/data/store";
 import { fdate, money, pct } from "@/lib/format";
 import { GAIN, LOSS, usePrefersReducedMotion } from "@/lib/hooks";
+import { moneyScale } from "@/lib/scale";
 import { byDay, computeMetrics, pnlBy, pnlBySession, pnlByWeekday } from "@/lib/stats";
 import { SESSION_LABELS, type Trade, type TradingSession } from "@/lib/types";
 
@@ -35,19 +36,21 @@ export function PnlBars({
   const { data: tr } = useTrackRecord();
   const reduced = usePrefersReducedMotion();
   const vertical = layout === "vertical";
+  const { width: axisWidth, ...scale } = moneyScale([0, ...data.map((d) => d.pnl)], tr.currency);
   return (
-    <ResponsiveContainer width="100%" height={vertical ? Math.max(H, data.length * 28) : H}>
-      <BarChart data={data} layout={layout} margin={{ top: 4, right: 4, left: vertical ? 4 : 0, bottom: 0 }}>
+    <ResponsiveContainer width="100%" height={vertical ? Math.max(H, data.length * 28 + 28) : 200}>
+      <BarChart data={data} layout={layout} margin={{ top: 8, right: vertical ? 44 : 8, left: vertical ? 4 : 0, bottom: 0 }}>
         {vertical ? (
           <>
-            <XAxis type="number" hide domain={[(m: number) => Math.min(0, m * 1.25), (m: number) => Math.max(0, m * 1.25)]} />
-            <YAxis type="category" dataKey={xKey} {...axisProps} width={64} tickFormatter={xFormat} tick={{ fontSize: 11, fill: "hsl(var(--foreground))", fontWeight: 500 }} />
+            <CartesianGrid horizontal={false} />
+            <XAxis type="number" {...axisProps} {...scale} interval="preserveStartEnd" />
+            <YAxis type="category" dataKey={xKey} {...axisProps} interval={0} width={64} tickFormatter={xFormat} tick={{ fontSize: 12, fill: "hsl(var(--foreground))", fontWeight: 500 }} />
           </>
         ) : (
           <>
             <CartesianGrid vertical={false} />
             <XAxis dataKey={xKey} {...axisProps} tickFormatter={xFormat} minTickGap={16} />
-            <YAxis {...axisProps} width={56} tickCount={4} tickFormatter={(v: number) => money(v, tr.currency, { compact: true })} />
+            <YAxis {...axisProps} {...scale} width={axisWidth} />
           </>
         )}
         <ReferenceLine {...(vertical ? { x: 0 } : { y: 0 })} {...zeroLine} />
