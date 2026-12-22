@@ -1,10 +1,11 @@
 "use client";
 
-import { Pencil, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo } from "react";
 import { AccountMenu, PageHeader } from "@/components/app/page-header";
 import { useUI } from "@/components/app/ui-state";
+import { LiveHead, LiveTrades } from "@/components/desk/open-positions";
 import { FilterPill } from "@/components/trades/filter-pill";
 import { TradeGallery } from "@/components/trades/trade-gallery";
 import { TradeList, type SortKey } from "@/components/trades/trade-list";
@@ -13,12 +14,9 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { useTrackRecord } from "@/lib/data/store";
-import { fdate, money, num, pct, pnlClass } from "@/lib/format";
-import { DirectionTag } from "@/components/ui/direction";
-import { formatDistanceToNowStrict, parseISO } from "date-fns";
-import { fr } from "date-fns/locale";
+import { money, num, pct, pnlClass } from "@/lib/format";
 import { useFilteredTrades } from "@/lib/hooks";
-import { MAIN, accountsOf, filterAccount } from "@/lib/accounts";
+import { filterAccount } from "@/lib/accounts";
 import { isOneOf, isStringArray, usePersistentState } from "@/lib/use-persistent-state";
 import { computeMetrics } from "@/lib/stats";
 import { PERIOD_LABELS, SESSION_LABELS, type PeriodFilter } from "@/lib/types";
@@ -39,12 +37,8 @@ const SORTS: { value: `${SortKey}:${"asc" | "desc"}`; label: string }[] = [
 function TradesInner() {
   const { data, trader, period, setPeriod, accountFilter } = useTrackRecord();
   const params = useSearchParams();
-  const { openNewTrade, openEditPosition, setClosingPositionId, openTradeSheet, closeTradeSheet, sheetTradeId, setSheetOrder } = useUI();
+  const { openNewTrade, closeTradeSheet, setSheetOrder } = useUI();
   const { trades } = useFilteredTrades();
-  const accountName = (p: { traderId: string; accountId?: string }) => {
-    const tr = data.traders.find((t) => t.id === p.traderId);
-    return (tr && accountsOf(tr).find((a) => a.id === (p.accountId ?? MAIN))?.name) ?? "—";
-  };
   // Filtres et tri mémorisés entre deux visites (par membre)
   const [view, setView] = usePersistentState<"essential" | "detailed" | "gallery">("tr-trades-view", "essential", isOneOf("essential", "detailed", "gallery"));
   const [q, setQ] = usePersistentState(`tr-trades-q-${trader}`, "", (v): v is string => typeof v === "string");
@@ -132,57 +126,8 @@ function TradesInner() {
 
       {openPos.length > 0 && (
         <section className="pb-7">
-          <h2 className="border-b pb-2 text-[13px] font-medium">
-            Trades en cours <span className="tabular font-normal text-muted-foreground">{openPos.length}</span>
-          </h2>
-          <ul>
-            {openPos.map((p) => (
-              <li
-                key={p.id}
-                tabIndex={0}
-                data-selected={sheetTradeId === p.id || undefined}
-                onClick={() => openTradeSheet(p.id)}
-                onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && openTradeSheet(p.id)}
-                className="flex cursor-default items-center gap-3 border-b border-border/60 py-2 pl-3 transition-colors hover:bg-accent/40 focus-visible:bg-accent/60 focus-visible:outline-none data-[selected]:bg-info/[0.09]"
-              >
-                <span aria-hidden className="size-2 shrink-0 rounded-full bg-info" />
-                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-0.5 text-[12px] text-muted-foreground">
-                  <span className="flex items-center gap-2.5">
-                    <span className="text-[13px] font-medium text-foreground">{p.pair}</span>
-                    <DirectionTag value={p.direction} />
-                    {p.timeframe && <span className="text-cat">{p.timeframe}</span>}
-                  </span>
-                  <span>
-                    Ouvert {formatDistanceToNowStrict(parseISO(p.date), { locale: fr, addSuffix: true })} · {fdate(p.date, "d MMM · HH:mm")}
-                  </span>
-                  <span className="truncate">{accountName(p)}</span>
-                </div>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="size-8 shrink-0 text-muted-foreground"
-                  aria-label="Modifier"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openEditPosition(p);
-                  }}
-                >
-                  <Pencil className="size-3.5" />
-                </Button>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  className="mr-2 shrink-0"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setClosingPositionId(p.id);
-                  }}
-                >
-                  Clôturer
-                </Button>
-              </li>
-            ))}
-          </ul>
+          <LiveHead count={openPos.length} />
+          <LiveTrades positions={openPos} />
         </section>
       )}
 

@@ -11,6 +11,7 @@ import { TraderAvatar } from "@/components/app/trader-avatar";
 import { useUI } from "@/components/app/ui-state";
 import { AnalysisSheet } from "@/components/desk/analysis-sheet";
 import { DailyReviews } from "@/components/desk/daily-reviews";
+import { LiveHead, LiveTrades } from "@/components/desk/open-positions";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import { filterAccount } from "@/lib/accounts";
@@ -42,73 +43,20 @@ function SectionHead({ title, count, children }: { title: string; count?: number
 
 function Positions() {
   const { data, trader: me, accountFilter } = useTrackRecord();
-  const { setClosingPositionId, openEditPosition, openTradeSheet } = useUI();
-  const traders = Object.fromEntries(data.traders.map((t) => [t.id, t]));
   const list = [...filterAccount(data.openPositions, accountFilter)].sort(
     (a, b) => Number(b.traderId === me) - Number(a.traderId === me) || b.date.localeCompare(a.date),
   );
 
   return (
     <section>
-      <SectionHead title="Positions ouvertes" count={list.length}>
+      <LiveHead title="Positions ouvertes" count={list.length}>
         <AccountMenu size="sm" />
-      </SectionHead>
-      <div className="overflow-hidden rounded-xl border bg-card">
-        {list.length === 0 ? (
-          <p className="px-4 py-3 text-[13px] text-muted-foreground">{accountFilter === "all" ? "Aucune position ouverte. Déclenche une analyse pour en ouvrir une." : "Aucune position ouverte sur ce compte."}</p>
-        ) : (
-          <table className="w-full text-[13px]">
-            <thead className="bg-muted/40 text-[11px] text-muted-foreground">
-              <tr>
-                <th className="h-8 pl-4 text-left font-medium">Trader</th>
-                <th className="px-3 text-left font-medium">Paire</th>
-                <th className="px-3 text-left font-medium">Sens</th>
-                <th className="hidden px-3 text-left font-medium md:table-cell">Setup</th>
-                <th className="hidden px-3 text-left font-medium sm:table-cell">TF</th>
-                <th className="px-3 text-right font-medium">Ouverte depuis</th>
-                <th className="w-px pr-3" />
-              </tr>
-            </thead>
-            <tbody>
-              {list.map((p) => {
-                const t = traders[p.traderId];
-                const mine = p.traderId === me;
-                return (
-                  <tr key={p.id} className="group relative cursor-pointer border-t transition-colors hover:bg-muted/40" onClick={() => openTradeSheet(p.id)}>
-                    <td className="relative py-2 pl-4">
-                      <span className="flex items-center gap-2">
-                        <TraderAvatar trader={t} size={18} />
-                        <span className="font-medium">{t.name}</span>
-                      </span>
-                    </td>
-                    <td className="px-3 font-semibold">{p.pair}</td>
-                    <td className="px-3">
-                      <DirectionTag value={p.direction} />
-                    </td>
-                    <td className="hidden px-3 text-cat md:table-cell">{p.setup || "—"}</td>
-                    <td className="hidden px-3 text-cat sm:table-cell">{p.timeframe || "—"}</td>
-                    <td className="whitespace-nowrap px-3 text-right tabular"><span className="inline-flex items-center gap-1.5 text-info"><span className="size-1.5 animate-pulse rounded-full bg-info" />{ago(p.date)}</span></td>
-                    <td className="whitespace-nowrap py-1.5 pr-3 text-right">
-                      {mine ? (
-                        <span className="inline-flex gap-1" onClick={(e) => e.stopPropagation()}>
-                          <Button size="sm" variant="ghost" className="h-7 text-muted-foreground" onClick={() => openEditPosition(p)}>
-                            Modifier
-                          </Button>
-                          <Button size="sm" className="h-7" onClick={() => setClosingPositionId(p.id)}>
-                            Clôturer
-                          </Button>
-                        </span>
-                      ) : (
-                        <span className="pr-2 text-[11px] text-muted-foreground">lecture seule</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </div>
+      </LiveHead>
+      {list.length === 0 ? (
+        <p className="rounded-xl border bg-card px-4 py-3 text-[13px] text-muted-foreground">{accountFilter === "all" ? "Aucune position ouverte. Déclenche une analyse pour en ouvrir une." : "Aucune position ouverte sur ce compte."}</p>
+      ) : (
+        <LiveTrades positions={list} showTrader />
+      )}
     </section>
   );
 }

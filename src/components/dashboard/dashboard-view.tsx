@@ -8,7 +8,6 @@ import { Panel } from "@/components/ui/panel";
 import { useFilteredTrades } from "@/lib/hooks";
 import type { TraderFilter } from "@/lib/types";
 import { useTrackRecord } from "@/lib/data/store";
-import { filterAccount } from "@/lib/accounts";
 import { OpenPositions } from "@/components/desk/open-positions";
 import { Disclosure } from "@/components/ui/disclosure";
 import { InsightTiles } from "./insights";
@@ -25,8 +24,7 @@ import { SummaryCard } from "./summary-card";
 export function DashboardView({ scope }: { scope?: TraderFilter }) {
   const { trades, prevTrades, all, trader } = useFilteredTrades(scope);
   const router = useRouter();
-  const { data, accountFilter } = useTrackRecord();
-  const hasOpen = filterAccount(data.openPositions, accountFilter).some((p) => trader === "all" || p.traderId === trader);
+  const { accountFilter } = useTrackRecord();
 
   if (all.length === 0 && accountFilter === "all") {
     return (
@@ -42,11 +40,12 @@ export function DashboardView({ scope }: { scope?: TraderFilter }) {
 
   return (
     <div className="space-y-5">
+      {/* Ce qui est en jeu maintenant passe avant le bilan de la période */}
+      <OpenPositions scope={trader} />
+
       <SummaryCard trades={trades} prevTrades={prevTrades} scope={trader} />
 
       <InsightTiles trades={trades} prevTrades={prevTrades} />
-
-      {hasOpen && <OpenPositions compact scope={trader} />}
 
       <Panel
         title="Derniers trades"
