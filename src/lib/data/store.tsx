@@ -72,12 +72,12 @@ interface StoreValue {
   deleteAnalysis: (id: string) => void;
 
   /* Filtres globaux. `trader` = membre actif (choisi dans la sidebar) : toutes les pages sont à son nom. */
-  /** Période de la page affichée (chaque page a la sienne) */
+  /** Période de la page affichée (chaque membre a la sienne, page par page) */
   period: PeriodFilter;
   setPeriod: (p: PeriodFilter) => void;
   trader: TraderId;
   setTrader: (t: TraderId) => void;
-  /** Filtre de compte de la page affichée (chaque page a le sien) : « all » ou une valeur de `accountOptions` */
+  /** Filtre de compte de la page affichée (chaque membre a le sien, page par page) : « all » ou une valeur de `accountOptions` */
   accountFilter: string;
   /** Membres dont les comptes sont proposés dans le filtre de la page */
   accountScope: TraderFilter;
@@ -101,12 +101,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
   const [defaultPeriod, setPeriodState] = useState<PeriodFilter>("90d");
   const [trader, setTraderState] = useState<TraderId>("a");
-  const [dashboardScope, setDashboardScopeState] = useState<TraderFilter>("all");
+  const [dashboardScopes, setDashboardScopes] = useState<Partial<Record<TraderId, TraderFilter>>>({});
   const [hideAmounts, setHideAmountsState] = useState(false);
   // Pendant le rendu : les composants qui suivent formatent leurs montants avec la bonne valeur
   setAmountsHidden(hideAmounts);
   const setHideAmounts = useCallback((v: boolean) => setHideAmountsState(writeStored("tr-hide-amounts", v)), []);
-  /* Filtres propres à chaque page (période, compte), mémorisés entre deux visites */
+  /** Vue du Dashboard : chaque membre a la sienne */
+  const dashboardScope = dashboardScopes[trader] ?? "all";
+  /* Filtres propres à chaque membre et à chaque page (période, compte), mémorisés entre deux visites */
   const page = usePathname().split("/")[1] || "dashboard";
   const [periods, setPeriods] = useState<Record<string, PeriodFilter>>({});
   const [accounts, setAccounts] = useState<Record<string, string>>({});
@@ -117,16 +119,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setPeriods(readStored("tr-periods", {}, isRecordOf(isPeriod)));
     setAccounts(readStored("tr-accounts", {}, isRecordOf((v): v is string => typeof v === "string")));
   }, []);
-  const period = periods[page] ?? defaultPeriod;
+  // Les clés sans membre datent d'avant les filtres par membre : elles servent de valeur de départ
+  const periodKey = `${trader}:${page}`;
+  const period = periods[periodKey] ?? periods[page] ?? defaultPeriod;
   /** Membres visibles sur la page : les deux sur le Desk et le Dashboard en vue binôme */
   const accountScope: TraderFilter = page === "dashboard" ? dashboardScope : page === "desk" ? "all" : trader;
-  const accountKey = `${page}:${accountScope}`;
+  const accountKey = `${trader}:${page}:${accountScope}`;
   // Compte mémorisé qui n'existe pas dans le fichier ouvert : « Tous les comptes »
-  const storedAccount = accounts[accountKey] ?? "all";
+  const storedAccount = accounts[accountKey] ?? accounts[`${page}:${accountScope}`] ?? "all";
   const accountFilter = data && accountOptions(data.traders, accountScope).some((o) => o.value === storedAccount) ? storedAccount : "all";
   const setPeriod = useCallback((p: PeriodFilter) => {
-    setPeriods((prev) => writeStored("tr-periods", { ...prev, [page]: p }));
-  }, [page]);
+    setPeriods((prev) => writeStored("tr-periods", { ...prev, [periodKey]: p }));
+  }, [periodKey]);
   const setAccountFilter = useCallback((a: string) => {
     setAccounts((prev) => writeStored("tr-accounts", { ...prev, [accountKey]: a }));
   }, [accountKey]);
@@ -135,8 +139,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const saved = localStorage.getItem("tr-trader");
     if (saved === "a" || saved === "b") setTraderState(saved);
-    const dash = localStorage.getItem("tr-dashboard");
-    if (dash === "all" || dash === "a" || dash === "b") setDashboardScopeState(dash);
+    const isScope = (v: unknown): v is TraderFilter => v === "all" || v === "a" || v === "b";
+    setDashboardScopes(readStored("tr-dashboard-scopes", {}, isRecordOf(isScope)));
   }, []);
   useEffect(() => {
     document.documentElement.setAttribute("data-trader", trader);
@@ -146,9 +150,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("tr-trader", t);
   }, []);
   const setDashboardScope = useCallback((t: TraderFilter) => {
-    setDashboardScopeState(t);
-    localStorage.setItem("tr-dashboard", t);
-  }, []);
+    setDashboardScopes((prev) => writeStored("tr-dashboard-scopes", { ...prev, [trader]: t }));
+  }, [trader]);
 
   const dataRef = useRef(data);
   dataRef.current = data;

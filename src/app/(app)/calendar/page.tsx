@@ -14,7 +14,7 @@ import { filterAccount } from "@/lib/accounts";
 import { useTrackRecord } from "@/lib/data/store";
 import { money, pct, pnlClass } from "@/lib/format";
 import { byDay, computeMetrics, filterTrader } from "@/lib/stats";
-import { usePersistentState } from "@/lib/use-persistent-state";
+import { useConsumedParams, useTraderState } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 
 const isMonth = (v: unknown): v is string => typeof v === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
@@ -23,7 +23,7 @@ function CalendarInner() {
   const { data, trader, accountFilter } = useTrackRecord();
   const params = useSearchParams();
   // Mois affiché : retrouvé en revenant sur la page (tant que l'onglet est ouvert)
-  const [monthIso, setMonthIso] = usePersistentState<string>("tr-calendar-month", format(new Date(), "yyyy-MM"), isMonth, "session");
+  const [monthIso, setMonthIso] = useTraderState<string>("tr-calendar-month", format(new Date(), "yyyy-MM"), isMonth, "session");
   const month = useMemo(() => parseISO(`${monthIso}-01`), [monthIso]);
   const setMonth = (d: Date) => setMonthIso(format(d, "yyyy-MM"));
   const [day, setDay] = useState<string | null>(null);
@@ -35,6 +35,7 @@ function CalendarInner() {
       setDay(d);
     }
   }, [params, setMonthIso]);
+  useConsumedParams(params.has("day"));
 
   const trades = useMemo(() => filterAccount(filterTrader(data.trades, trader), accountFilter), [data.trades, trader, accountFilter]);
   const days = useMemo(() => byDay(trades), [trades]);

@@ -20,7 +20,8 @@ import { money, num, pct, pfClass, pnlClass, rMultiple } from "@/lib/format";
 import { dateFromPeriodKey, inRange, periodBounds, periodKey, periodLabel } from "@/lib/periods";
 import { computeMetrics, type Metrics } from "@/lib/stats";
 import type { Review, ReviewPeriod, Trade } from "@/lib/types";
-import { isOneOf, usePersistentState } from "@/lib/use-persistent-state";
+import { useConsumedParams, useTraderState } from "@/lib/hooks";
+import { isOneOf } from "@/lib/use-persistent-state";
 import { cn } from "@/lib/utils";
 
 export default function ReviewsPage() {
@@ -56,7 +57,7 @@ function Reviews() {
   const { data, trader, accountFilter } = useTrackRecord();
   const params = useSearchParams();
   const q = params.get("period");
-  const [storedPeriod, setPeriod] = usePersistentState<ReviewPeriod>("tr-reviews-period", "day", isOneOf("day", "week", "month"));
+  const [storedPeriod, setPeriod] = useTraderState<ReviewPeriod>("tr-reviews-period", "day", isOneOf("day", "week", "month"));
   // Un lien avec ?period=… (Desk, calendrier) a priorité sur la vue mémorisée
   const [urlPeriod, setUrlPeriod] = useState<ReviewPeriod | null>(q === "day" || q === "week" || q === "month" ? q : null);
   const period = urlPeriod ?? storedPeriod;
@@ -66,6 +67,7 @@ function Reviews() {
       ? { period: q, key: periodKey(q, new Date(`${d}T12:00:00`)) }
       : null;
   });
+  useConsumedParams(params.has("period"));
 
   const mine = useMemo(() => filterAccount(data.trades.filter((t) => t.traderId === trader), accountFilter), [data.trades, trader, accountFilter]);
   const reviews = useMemo(() => data.reviews.filter((r) => r.traderId === trader && r.period === period), [data.reviews, trader, period]);

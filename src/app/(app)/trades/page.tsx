@@ -15,9 +15,9 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { useTrackRecord } from "@/lib/data/store";
 import { money, num, pct, pnlClass } from "@/lib/format";
-import { useFilteredTrades } from "@/lib/hooks";
+import { useConsumedParams, useFilteredTrades, useTraderState } from "@/lib/hooks";
 import { filterAccount } from "@/lib/accounts";
-import { isOneOf, isStringArray, usePersistentState } from "@/lib/use-persistent-state";
+import { isOneOf, isStringArray } from "@/lib/use-persistent-state";
 import { computeMetrics } from "@/lib/stats";
 import { PERIOD_LABELS, SESSION_LABELS, type PeriodFilter } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -40,19 +40,19 @@ function TradesInner() {
   const { openNewTrade, closeTradeSheet, setSheetOrder } = useUI();
   const { trades } = useFilteredTrades();
   // Filtres et tri mémorisés entre deux visites (par membre)
-  const [view, setView] = usePersistentState<"essential" | "detailed" | "gallery">("tr-trades-view", "essential", isOneOf("essential", "detailed", "gallery"));
-  const [q, setQ] = usePersistentState(`tr-trades-q-${trader}`, "", (v): v is string => typeof v === "string");
-  const [pairs, setPairs] = usePersistentState<string[]>(`tr-trades-pairs-${trader}`, [], isStringArray);
-  const [setups, setSetups] = usePersistentState<string[]>(`tr-trades-setups-${trader}`, [], isStringArray);
-  const [results, setResults] = usePersistentState<Result[]>(`tr-trades-results-${trader}`, [], isStringArray as (v: unknown) => v is Result[]);
-  const [sort, setSort] = usePersistentState<{ key: SortKey; dir: "asc" | "desc" }>(
+  const [view, setView] = useTraderState<"essential" | "detailed" | "gallery">("tr-trades-view", "essential", isOneOf("essential", "detailed", "gallery"));
+  const [q, setQ] = useTraderState("tr-trades-q", "", (v): v is string => typeof v === "string");
+  const [pairs, setPairs] = useTraderState<string[]>("tr-trades-pairs", [], isStringArray);
+  const [setups, setSetups] = useTraderState<string[]>("tr-trades-setups", [], isStringArray);
+  const [results, setResults] = useTraderState<Result[]>("tr-trades-results", [], isStringArray as (v: unknown) => v is Result[]);
+  const [sort, setSort] = useTraderState<{ key: SortKey; dir: "asc" | "desc" }>(
     "tr-trades-sort",
     { key: "date", dir: "desc" },
     (v): v is { key: SortKey; dir: "asc" | "desc" } =>
       !!v && typeof v === "object" && ["date", "pnl", "r"].includes((v as { key: string }).key) && ["asc", "desc"].includes((v as { dir: string }).dir),
   );
   // Nombre de trades dépliés : sans lui, on ne pourrait pas revenir au même endroit de la liste
-  const [limit, setLimit] = usePersistentState<number>(`tr-trades-limit-${trader}`, PAGE, (v): v is number => typeof v === "number" && v >= PAGE, "session");
+  const [limit, setLimit] = useTraderState<number>("tr-trades-limit", PAGE, (v): v is number => typeof v === "number" && v >= PAGE, "session");
 
   // Lien « Voir les trades » depuis une stratégie : /trades?setup=Nom
   useEffect(() => {
@@ -61,7 +61,8 @@ function TradesInner() {
       setSetups([s]);
       setPeriod("all");
     }
-  }, [params, setPeriod]);
+  }, [params, setPeriod, setSetups]);
+  useConsumedParams(params.has("setup"));
 
   // Paires suivies (Paramètres), puis celles d'anciens trades hors liste
   const usedPairs = useMemo(() => [...new Set([...data.pairs, ...trades.map((t) => t.pair)])], [data.pairs, trades]);

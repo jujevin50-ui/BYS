@@ -9,7 +9,7 @@ import { DocPreview, kindOf } from "@/components/strategy/doc-viewer";
 import { Button } from "@/components/ui/button";
 import { useTrackRecord } from "@/lib/data/store";
 import type { StrategyDoc } from "@/lib/types";
-import { usePersistentState } from "@/lib/use-persistent-state";
+import { useTraderState } from "@/lib/hooks";
 import { cn, uid } from "@/lib/utils";
 
 const MAX = 10 * 1024 * 1024;
@@ -33,7 +33,7 @@ export default function StrategiesPage() {
   const { data, trader: id, updateTrader, canAutoSave, repoLabel } = useTrackRecord();
   const trader = data.traders.find((t) => t.id === id)!;
   const docs = trader.strategyDocs ?? [];
-  const [selectedId, setSelectedId] = usePersistentState<string>(`tr-strategy-doc-${id}`, "", (v): v is string => typeof v === "string");
+  const [selectedId, setSelectedId] = useTraderState<string>("tr-strategy-doc", "", (v): v is string => typeof v === "string");
   const selected = docs.find((d) => d.id === selectedId) ?? docs[0] ?? null;
   const [drag, setDrag] = useState(false);
   const input = useRef<HTMLInputElement>(null);

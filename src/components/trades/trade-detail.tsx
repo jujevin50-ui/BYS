@@ -15,7 +15,7 @@ import { fdate, money, pnlClass, rMultiple } from "@/lib/format";
 import { setupScore } from "@/lib/score";
 import { shotsOf, type Shot, type StepKey } from "@/lib/shots";
 import { EXIT_LABELS, exitLabel, type Trade } from "@/lib/types";
-import { usePersistentState } from "@/lib/use-persistent-state";
+import { useTraderState } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 import { ScoreBar } from "./score-bar";
 
@@ -54,7 +54,7 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 
 /** Section repliable (état mémorisé). */
 function Fold({ id, title, hint, children }: { id: string; title: string; hint?: React.ReactNode; children: React.ReactNode }) {
-  const [open, setOpen] = usePersistentState<boolean>(`tr-trade-fold:${id}`, false, (v): v is boolean => typeof v === "boolean");
+  const [open, setOpen] = useTraderState<boolean>(`tr-trade-fold:${id}`, false, (v): v is boolean => typeof v === "boolean");
   const panel = useId();
   return (
     <section className="border-b border-border/60">

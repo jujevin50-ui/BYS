@@ -17,7 +17,8 @@ import { Segmented } from "@/components/ui/segmented";
 import { filterAccount } from "@/lib/accounts";
 import { useTrackRecord } from "@/lib/data/store";
 import { ANALYSIS_STATUS_LABELS, type Analysis, type TraderId } from "@/lib/types";
-import { isOneOf, usePersistentState } from "@/lib/use-persistent-state";
+import { useTraderState } from "@/lib/hooks";
+import { isOneOf } from "@/lib/use-persistent-state";
 import { cn } from "@/lib/utils";
 
 type Filter = "active" | "cancelled" | "history";
@@ -198,7 +199,7 @@ function TraderColumn({ id, filter, onOpen }: { id: TraderId; filter: Filter; on
 
 function Analyses({ onOpen }: { onOpen: (id: string) => void }) {
   const { data, trader: me } = useTrackRecord();
-  const [filter, setFilter] = usePersistentState<Filter>("tr-desk-filter", "active", isOneOf("active", "cancelled", "history"));
+  const [filter, setFilter] = useTraderState<Filter>("tr-desk-filter", "active", isOneOf("active", "cancelled", "history"));
   const members = [...data.traders].sort((a, b) => Number(b.id === me) - Number(a.id === me));
 
   return (

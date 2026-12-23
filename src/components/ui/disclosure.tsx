@@ -2,12 +2,12 @@
 
 import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
-import { usePersistentState } from "@/lib/use-persistent-state";
+import { useTraderState } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 
 /**
  * Section repliable : l'information avancée reste à un clic, sans encombrer la page.
- * L'état ouvert / fermé est mémorisé (par `storageKey`).
+ * L'état ouvert / fermé est mémorisé (par `storageKey`, pour chaque membre).
  */
 export function Disclosure({
   title,
@@ -24,7 +24,7 @@ export function Disclosure({
   children: React.ReactNode;
   className?: string;
 }) {
-  const [open, setOpen] = usePersistentState<boolean>(`tr-disclosure:${storageKey}`, defaultOpen, (v): v is boolean => typeof v === "boolean");
+  const [open, setOpen] = useTraderState<boolean>(`tr-disclosure:${storageKey}`, defaultOpen, (v): v is boolean => typeof v === "boolean");
   const id = useId();
   // Monté au premier dépliage puis conservé : le repli reste animé, et rien n'est calculé tant que c'est fermé
   const [mounted, setMounted] = useState(open);
