@@ -120,7 +120,7 @@ export function TopNav() {
   );
 }
 
-const TAB_HREFS = ["/dashboard", "/desk", "/trades", "/reviews"];
+const TAB_HREFS = ["/desk", "/dashboard", "/trades", "/reviews"];
 const TABS = MAIN_NAV.filter((i) => TAB_HREFS.includes(i.href));
 const MORE = [...MAIN_NAV.filter((i) => !TAB_HREFS.includes(i.href)), ...MANAGE_NAV];
 

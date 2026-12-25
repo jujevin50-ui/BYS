@@ -17,10 +17,13 @@ export interface NavItem {
   icon: LucideIcon;
 }
 
+/** Page d'ouverture de l'app : la première de la barre. */
+export const HOME_HREF = "/desk";
+
 /** Barre principale : les pages du quotidien. */
 export const MAIN_NAV: NavItem[] = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/desk", label: "Desk", icon: Radar },
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/trades", label: "Trade log", icon: List },
   { href: "/calendar", label: "Calendrier", icon: CalendarDays },
   { href: "/reviews", label: "Bilans", icon: NotebookPen },

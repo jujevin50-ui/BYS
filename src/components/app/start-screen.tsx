@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { getLastHandle, supportsFileSystemAccess } from "@/lib/data/file-repository";
 import { useStore } from "@/lib/data/store";
 import { cn } from "@/lib/utils";
+import { HOME_HREF } from "./nav";
 
 function Choice({
   icon: Icon,
@@ -51,7 +52,7 @@ export function StartScreen() {
   const [fsa, setFsa] = useState(true);
 
   useEffect(() => {
-    if (data) router.replace("/dashboard");
+    if (data) router.replace(HOME_HREF);
   }, [data, router]);
 
   useEffect(() => {
@@ -63,7 +64,7 @@ export function StartScreen() {
     setBusy(true);
     const ok = await fn();
     setBusy(false);
-    if (ok !== false) router.push("/dashboard");
+    if (ok !== false) router.push(HOME_HREF);
   };
 
   // Ouverture automatique du dernier fichier en cours : pas d'écran d'accueil qui clignote
