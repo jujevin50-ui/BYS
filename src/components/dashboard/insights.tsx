@@ -40,7 +40,7 @@ function Tile({
 }
 
 /**
- * Les cinq questions du dashboard en quatre tuiles : performance, rendement (évolution),
+ * Synthèse de l'analyse détaillée en quatre tuiles : performance, rendement (évolution),
  * risque et régularité. Une valeur forte par tuile, le reste en second plan.
  */
 export function InsightTiles({ trades, prevTrades }: { trades: Trade[]; prevTrades: Trade[] | null }) {

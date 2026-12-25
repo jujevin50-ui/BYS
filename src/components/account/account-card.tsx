@@ -123,7 +123,7 @@ export function AccountCard({ trader: base, accountId = MAIN }: { trader: Trader
           <Stat label="Capital de départ" value={money(acc.initialBalance, c)} sub={`depuis le ${fdate(acc.startDate, "d MMM yyyy")}`} />
           <Stat label="Risque par trade" value={`${acc.riskPercent.toLocaleString("fr-FR")} %`} className="text-info" sub={`1R ≈ ${money(oneR, c)}`} />
           <Stat label="Drawdown max" value={`−${pct(dd)}`} className={dd ? "text-loss" : ""} sub="du plus haut solde" />
-          <Stat label="Rendement" value={`${ret >= 0 ? "+" : "−"}${pct(Math.abs(ret))}`} className={pnlClass(ret)} sub="depuis l'ouverture" />
+          <Stat label="Rendement" value={`${ret >= 0 ? "+" : "−"}${pct(Math.abs(ret))}`} className={pnlClass(ret)} sub={acc.targetPercent ? `objectif ${acc.targetPercent.toLocaleString("fr-FR")} %` : "depuis l'ouverture"} />
         </div>
 
         {months.length > 0 && (

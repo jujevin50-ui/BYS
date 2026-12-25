@@ -15,7 +15,7 @@ import { ACCOUNT_TYPE_LABELS, type AccountType, type Trader } from "@/lib/types"
 /** accountId : "main", un id de compte supplémentaire, ou "new" pour en créer un */
 export function AccountDialog({ trader, accountId = MAIN, open, onOpenChange }: { trader: Trader; accountId?: string; open: boolean; onOpenChange: (o: boolean) => void }) {
   const { data, updateTrader } = useTrackRecord();
-  const [f, setF] = useState({ name: "", broker: "", type: "live" as AccountType, initialBalance: "", riskPercent: "", startDate: "" });
+  const [f, setF] = useState({ name: "", broker: "", type: "live" as AccountType, initialBalance: "", riskPercent: "", targetPercent: "", startDate: "" });
 
   useEffect(() => {
     if (!open) return;
@@ -26,6 +26,7 @@ export function AccountDialog({ trader, accountId = MAIN, open, onOpenChange }: 
       type: acc?.type ?? "prop",
       initialBalance: acc ? String(acc.initialBalance) : "",
       riskPercent: acc ? String(acc.riskPercent) : "1",
+      targetPercent: acc?.targetPercent ? String(acc.targetPercent) : "",
       startDate: acc?.startDate ?? new Date().toISOString().slice(0, 10),
     });
   }, [open, trader, accountId]);
@@ -38,6 +39,7 @@ export function AccountDialog({ trader, accountId = MAIN, open, onOpenChange }: 
       type: f.type,
       initialBalance: parseFloat(f.initialBalance.replace(",", ".")) || 0,
       riskPercent: parseFloat(f.riskPercent.replace(",", ".")) || 0,
+      targetPercent: parseFloat(f.targetPercent.replace(",", ".")) || undefined,
       startDate: f.startDate,
     };
     const others = trader.otherAccounts ?? [];
@@ -81,7 +83,11 @@ export function AccountDialog({ trader, accountId = MAIN, open, onOpenChange }: 
               <Label htmlFor="ac-risk">Risque par trade (%)</Label>
               <Combobox id="ac-risk" required value={f.riskPercent} onChange={(v) => setF({ ...f, riskPercent: v.replace(",", ".") })} placeholder="Choisir" options={["0.25", "0.5", "0.75", "1", "1.5", "2"].map((v) => ({ value: v, label: `${v.replace(".", ",")} %` }))} />
             </div>
-            <div className="col-span-2 space-y-1.5">
+            <div className="space-y-1.5">
+              <Label htmlFor="ac-target">Objectif de gain (%)</Label>
+              <Combobox id="ac-target" value={f.targetPercent} onChange={(v) => setF({ ...f, targetPercent: v.replace(",", ".") })} placeholder="Aucun" options={[{ value: "0", label: "Aucun" }, ...["5", "8", "10", "20", "50", "100"].map((v) => ({ value: v, label: `${v} %` }))]} />
+            </div>
+            <div className="space-y-1.5">
               <Label htmlFor="ac-date">Date d&apos;ouverture</Label>
               <Input id="ac-date" type="date" value={f.startDate} onChange={(e) => setF({ ...f, startDate: e.target.value })} />
             </div>

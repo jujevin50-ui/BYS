@@ -11,6 +11,7 @@ import { useTrackRecord } from "@/lib/data/store";
 import { OpenPositions } from "@/components/desk/open-positions";
 import { Disclosure } from "@/components/ui/disclosure";
 import { InsightTiles } from "./insights";
+import { KeyFigures } from "./key-figures";
 import { KpiRow } from "./kpi-row";
 import { DailyPnlCard, PairPnlCard, WeekdayPnlCard, WinLossDonut } from "./small-charts";
 import { SummaryCard } from "./summary-card";
@@ -18,8 +19,8 @@ import { SummaryCard } from "./summary-card";
 /**
  * Dashboard en trois niveaux de lecture :
  * 1. le résultat et la courbe (performance + drawdown),
- * 2. quatre tuiles de synthèse (performance, rendement, risque, régularité),
- * 3. l'analyse détaillée, repliée par défaut (indicateurs avec tendance, répartitions, P&L par paire / jour).
+ * 2. quatre chiffres clés (expectancy, gain et perte moyens en R, avancement vers l'objectif),
+ * 3. l'analyse détaillée, repliée par défaut (synthèse, indicateurs avec tendance, répartitions, P&L par paire / jour).
  */
 export function DashboardView({ scope }: { scope?: TraderFilter }) {
   const { trades, prevTrades, all, trader } = useFilteredTrades(scope);
@@ -45,7 +46,7 @@ export function DashboardView({ scope }: { scope?: TraderFilter }) {
 
       <SummaryCard trades={trades} prevTrades={prevTrades} scope={trader} />
 
-      <InsightTiles trades={trades} prevTrades={prevTrades} />
+      <KeyFigures trades={trades} prevTrades={prevTrades} all={all} scope={trader} />
 
       <Panel
         title="Derniers trades"
@@ -63,8 +64,9 @@ export function DashboardView({ scope }: { scope?: TraderFilter }) {
         )}
       </Panel>
 
-      <Disclosure storageKey="dashboard-details" title="Analyse détaillée" hint="Indicateurs et tendances, gagnants / perdants, P&L par jour et par paire">
+      <Disclosure storageKey="dashboard-details" title="Analyse détaillée" hint="Performance, risque, régularité, tendances, gagnants / perdants, P&L par jour et par paire">
         <div className="space-y-4">
+          <InsightTiles trades={trades} prevTrades={prevTrades} />
           <KpiRow trades={trades} prevTrades={prevTrades} />
           <div className="grid gap-4 lg:grid-cols-2">
             <WinLossDonut trades={trades} />
