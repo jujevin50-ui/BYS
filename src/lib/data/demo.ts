@@ -88,8 +88,8 @@ export function createDemoTrackRecord(): TrackRecord {
     },
   };
 
-  data.traders[0].account = { broker: "IC Markets", type: "live", initialBalance: 15_000, riskPercent: 1, startDate: format(subDays(new Date(), 170), "yyyy-MM-dd") };
-  data.traders[1].account = { broker: "FTMO", type: "prop", initialBalance: 25_000, riskPercent: 0.75, startDate: format(subDays(new Date(), 170), "yyyy-MM-dd") };
+  data.traders[0].account = { broker: "IC Markets", type: "live", initialBalance: 15_000, riskPercent: 1, targetPercent: 100, startDate: format(subDays(new Date(), 170), "yyyy-MM-dd") };
+  data.traders[1].account = { broker: "FTMO", type: "prop", initialBalance: 25_000, riskPercent: 0.75, targetPercent: 100, startDate: format(subDays(new Date(), 170), "yyyy-MM-dd") };
   data.traders[1].confluences = [
     { id: "c_b1", label: "Order block HTF", points: 2 },
     { id: "c_b2", label: "Fair value gap", points: 1 },

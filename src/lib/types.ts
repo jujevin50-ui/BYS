@@ -21,6 +21,8 @@ export interface TraderAccount {
   riskPercent: number;
   /** Date d'ouverture du compte (yyyy-MM-dd) */
   startDate: string;
+  /** Objectif de gain, en % du capital de départ (absent = pas d'objectif) */
+  targetPercent?: number;
 }
 
 export interface Trader {

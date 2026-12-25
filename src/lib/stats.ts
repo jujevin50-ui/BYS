@@ -15,6 +15,10 @@ export interface Metrics {
   totalR: number;
   avgWin: number;
   avgLoss: number;
+  /** R moyen des trades gagnants */
+  avgWinR: number;
+  /** R moyen des trades perdants (négatif) */
+  avgLossR: number;
   expectancy: number;
   maxDrawdown: number;
   best: Trade | null;
@@ -35,6 +39,8 @@ export function computeMetrics(trades: Trade[]): Metrics {
     gp = 0,
     gl = 0,
     totalR = 0,
+    winR = 0,
+    lossR = 0,
     equity = 0,
     peak = 0,
     maxDd = 0,
@@ -50,11 +56,13 @@ export function computeMetrics(trades: Trade[]): Metrics {
     if (t.pnl > 0) {
       wins++;
       gp += t.pnl;
+      winR += t.r;
       ws++;
       ls = 0;
     } else if (t.pnl < 0) {
       losses++;
       gl += -t.pnl;
+      lossR += t.r;
       ls++;
       ws = 0;
     } else {
@@ -85,6 +93,8 @@ export function computeMetrics(trades: Trade[]): Metrics {
     totalR,
     avgWin: wins ? gp / wins : 0,
     avgLoss: losses ? gl / losses : 0,
+    avgWinR: wins ? winR / wins : 0,
+    avgLossR: losses ? lossR / losses : 0,
     expectancy: count ? (gp - gl) / count : 0,
     maxDrawdown: maxDd,
     best,

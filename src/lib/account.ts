@@ -1,5 +1,6 @@
 import { format, parseISO } from "date-fns";
-import type { Trade, Trader } from "@/lib/types";
+import { accountsOf, filterAccount, tradesOfAccount } from "@/lib/accounts";
+import type { Trade, Trader, TraderFilter } from "@/lib/types";
 
 /** Solde actuel = capital de départ + somme des P&L du trader. */
 export function currentBalance(trader: Trader, trades: Trade[]) {
@@ -9,6 +10,23 @@ export function currentBalance(trader: Trader, trades: Trade[]) {
 /** Montant risqué par trade (1R) selon le solde actuel et le % de risque. */
 export function riskAmount(trader: Trader, trades: Trade[]) {
   return Math.round(currentBalance(trader, trades) * (trader.account.riskPercent / 100) * 100) / 100;
+}
+
+/**
+ * Avancement vers l'objectif de gain, depuis l'ouverture des comptes (la période n'y change rien).
+ * Seuls comptent les comptes affichés qui ont un objectif ; null si aucun n'en a.
+ */
+export function targetProgress(traders: Trader[], trades: Trade[], scope: TraderFilter, accountFilter: string) {
+  const goals = filterAccount(
+    traders
+      .filter((t) => scope === "all" || t.id === scope)
+      .flatMap((t) => accountsOf(t).map((a) => ({ traderId: t.id, accountId: a.id, target: a.initialBalance * ((a.targetPercent ?? 0) / 100) }))),
+    accountFilter,
+  ).filter((g) => g.target > 0);
+  if (!goals.length) return null;
+  const target = goals.reduce((s, g) => s + g.target, 0);
+  const gain = goals.reduce((s, g) => s + tradesOfAccount(trades, g.traderId, g.accountId).reduce((sum, t) => sum + t.pnl, 0), 0);
+  return { gain, target, ratio: gain / target };
 }
 
 export interface BalancePoint {
