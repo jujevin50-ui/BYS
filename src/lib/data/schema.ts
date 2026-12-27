@@ -18,14 +18,6 @@ export const DEFAULT_PAIRS = [
 
 export const DEFAULT_SETUPS = ["Breakout", "Pullback", "Range", "Reversal"];
 
-export const DEFAULT_RULES = [
-  "Risque ≤ 1 % par trade",
-  "Plan de trading suivi",
-  "Pas de revenge trading",
-  "Stop loss posé à l'entrée",
-  "Max 3 trades / jour",
-];
-
 export const DEFAULT_CONFLUENCES: Omit<Confluence, "id">[] = [
   { label: "Tendance HTF alignée", points: 2 },
   { label: "Zone clé (S/R, OB)", points: 2 },
@@ -63,8 +55,8 @@ export function makeStrategy(traderId: TraderId, name: string, extra?: Partial<S
 export function createEmptyTrackRecord(nameA: string, nameB: string, name = "Track Record"): TrackRecord {
   const now = new Date().toISOString();
   const traders: [Trader, Trader] = [
-    { id: "a", name: nameA.trim() || "Trader 1", color: "amber", account: defaultAccount(), rules: [...DEFAULT_RULES], confluences: defaultConfluences() },
-    { id: "b", name: nameB.trim() || "Trader 2", color: "blue", account: defaultAccount(), rules: [...DEFAULT_RULES], confluences: defaultConfluences() },
+    { id: "a", name: nameA.trim() || "Trader 1", color: "amber", account: defaultAccount(), confluences: defaultConfluences() },
+    { id: "b", name: nameB.trim() || "Trader 2", color: "blue", account: defaultAccount(), confluences: defaultConfluences() },
   ];
   return {
     schemaVersion: 4,
@@ -116,8 +108,6 @@ export function parseTrackRecord(raw: unknown): TrackRecord {
   }));
   const reviews: Review[] = Array.isArray(r.reviews) ? r.reviews : [];
 
-  // v1 → v2 : règles globales copiées sur chaque trader
-  const legacyRules = r.rules?.length ? r.rules : DEFAULT_RULES;
   const traders = (["a", "b"] as TraderId[]).map((id, i) => {
     const t = r.traders![i] ?? {};
     return {
@@ -126,7 +116,8 @@ export function parseTrackRecord(raw: unknown): TrackRecord {
       name: t.name || `Trader ${i + 1}`,
       color: id === "a" ? "amber" : "blue",
       account: { ...defaultAccount(), ...(t.account ?? {}) },
-      rules: Array.isArray(t.rules) ? t.rules : [...legacyRules],
+      // Anciennes règles (v1 : communes aux deux traders), conservées telles quelles
+      rules: t.rules ?? r.rules,
       // v3 → v4 : confluences notées par trader
       confluences: Array.isArray(t.confluences) ? t.confluences : defaultConfluences(),
       strategyText: typeof t.strategyText === "string" ? t.strategyText : "",

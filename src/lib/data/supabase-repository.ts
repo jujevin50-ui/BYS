@@ -9,7 +9,7 @@
  *     id uuid primary key default gen_random_uuid(),
  *     name text not null,
  *     currency text not null default 'USD',
- *     traders jsonb not null,          -- prénom, compte, règles de chaque trader
+ *     traders jsonb not null,          -- prénom et comptes de chaque trader
  *     pairs text[] not null,
  *     created_at timestamptz default now(), updated_at timestamptz default now()
  *   );

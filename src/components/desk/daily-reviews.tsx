@@ -2,7 +2,7 @@
 
 import { format, isToday, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
-import { Check, Flame, PenLine, X } from "lucide-react";
+import { Flame, PenLine } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { TraderAvatar } from "@/components/app/trader-avatar";
@@ -12,17 +12,17 @@ import { Panel } from "@/components/ui/panel";
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useTrackRecord } from "@/lib/data/store";
 import { dailyDiscipline, summarize, type DayRow, type TraderDay } from "@/lib/discipline";
-import { money, pct, planClass } from "@/lib/format";
+import { disciplineClass, num } from "@/lib/format";
 import { useTraders } from "@/lib/hooks";
 import type { Trader, TraderId } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { MOOD_LABEL, VerdictBadge } from "./verdict-badge";
+import { MOOD_LABEL, StatusBadge } from "./status-badge";
 
 function reviewHref(day: string) {
   return `/reviews?period=day&date=${day}`;
 }
 
-/** Bilans journaliers du binôme : le plan a-t-il été respecté, jour après jour ? */
+/** Bilans journaliers du binôme : remplis ou non, et la discipline notée, jour après jour. */
 export function DailyReviews({ days = 10, compact = false }: { days?: number; compact?: boolean }) {
   const { data, trader } = useTrackRecord();
   const { list } = useTraders();
@@ -98,7 +98,6 @@ export function DailyReviews({ days = 10, compact = false }: { days?: number; co
 
 function SummaryCell({ trader, rows, compact }: { trader: Trader; rows: DayRow[]; compact?: boolean }) {
   const s = summarize(rows, trader.id);
-  const tone = s.adherence === null ? "" : planClass(s.adherence);
   return (
     <div className={cn("flex items-center gap-3 bg-card px-4", compact ? "py-2" : "py-3")}>
       <TraderAvatar trader={trader} size={compact ? 22 : 30} />
@@ -109,12 +108,12 @@ function SummaryCell({ trader, rows, compact }: { trader: Trader; rows: DayRow[]
         </div>
       </div>
       <div className="text-right">
-        <div className={cn("font-semibold tabular", compact ? "text-[14px]" : "text-lg", tone)}>{s.adherence === null ? "—" : pct(s.adherence, 0)}</div>
-        <div className="text-[11px] text-muted-foreground">plan respecté</div>
+        <div className={cn("font-semibold tabular", compact ? "text-[14px]" : "text-lg", s.average !== null && disciplineClass(s.average))}>{s.average === null ? "—" : `${num(s.average, 1)}/5`}</div>
+        <div className="text-[11px] text-muted-foreground">discipline moyenne</div>
       </div>
       <div
         className={cn("flex items-center gap-1 rounded-full px-2 py-1 text-[12px] font-medium tabular", s.streak > 0 ? "bg-gain/10 text-gain" : "bg-muted text-muted-foreground")}
-        title="Jours d'affilée avec le plan respecté"
+        title="Bilans remplis d'affilée"
       >
         <Flame className="size-3.5" strokeWidth={2} /> {s.streak}
       </div>
@@ -125,12 +124,8 @@ function SummaryCell({ trader, rows, compact }: { trader: Trader; rows: DayRow[]
 function DayCell({ d, currency }: { d: TraderDay; currency: string }) {
   return (
     <div className="flex items-center gap-2.5">
-      <VerdictBadge verdict={d.verdict} short />
-      {d.review && d.total > 0 && (
-        <span className={cn("text-[12px] tabular", planClass(d.respected / d.total))}>
-          {d.respected}/{d.total}
-        </span>
-      )}
+      <StatusBadge status={d.status} />
+      {!!d.review?.discipline && <span className={cn("text-[12px] tabular", disciplineClass(d.review.discipline))}>{d.review.discipline}/5</span>}
     </div>
   );
 }
@@ -147,7 +142,7 @@ function DaySheet({ row, traders, onClose }: { row: DayRow | null; traders: Trad
                 {format(parseISO(row.day), "EEEE d MMMM", { locale: fr })}
               </SheetTitle>
               <SheetDescription className="text-[13px] text-muted-foreground">
-                Plan prévu, règles et ressenti {traders.length > 1 ? "côte à côte" : ""}
+                Plan prévu, déroulé et ressenti {traders.length > 1 ? "côte à côte" : ""}
               </SheetDescription>
             </SheetHeader>
             <SheetBody>
@@ -195,12 +190,13 @@ function TraderDayDetail({
         <TraderAvatar trader={trader} size={26} />
         <span className="font-medium">{trader.name}</span>
         <span className="ml-auto">
-          <VerdictBadge verdict={d.verdict} />
+          <StatusBadge status={d.status} />
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 text-center">
+      <div className="grid grid-cols-3 gap-2 text-center">
         <Stat label="Trades" value={String(d.count)} />
+        <Stat label="Discipline" value={r?.discipline ? `${r.discipline}/5` : "—"} className={r?.discipline ? disciplineClass(r.discipline) : undefined} />
         <Stat label="Mental" value={r && r.mentalState ? MOOD_LABEL[r.mentalState] : "—"} />
       </div>
 
@@ -210,23 +206,6 @@ function TraderDayDetail({
 
       {r ? (
         <>
-          <Section label={`Règles · ${d.respected}/${d.total}`}>
-            <ul className="space-y-1">
-              {trader.rules.map((rule) => {
-                const ok = !!r.rules[rule];
-                return (
-                  <li key={rule} className="flex items-start gap-2 text-[13px]">
-                    {ok ? (
-                      <Check className="mt-0.5 size-3.5 shrink-0 text-gain" strokeWidth={2.25} />
-                    ) : (
-                      <X className="mt-0.5 size-3.5 shrink-0 text-loss" strokeWidth={2.25} />
-                    )}
-                    <span className={cn(!ok && "text-muted-foreground")}>{rule}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          </Section>
           {!!r.timeline?.length && (
             <Section label="Déroulé de la journée">
               <TimelineList entries={r.timeline} />
