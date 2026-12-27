@@ -240,6 +240,13 @@ export const ANALYSIS_STATUS_LABELS: Record<AnalysisStatus, string> = {
 
 export type ReviewPeriod = "day" | "week" | "month";
 
+/** Une ligne du déroulé de la journée : une heure et ce qui a été fait */
+export interface TimelineEntry {
+  /** HH:mm, ou vide si l'heure n'est pas renseignée */
+  time: string;
+  text: string;
+}
+
 export interface Review {
   id: string;
   traderId: TraderId;
@@ -255,6 +262,8 @@ export interface Review {
   nextPlan: string;
   /** Bilan du jour : score de discipline 1 → 5 */
   discipline?: number;
+  /** Bilan du jour : déroulé de la journée, heure par heure */
+  timeline?: TimelineEntry[];
   /** Bilan du jour : émotions ressenties */
   emotions?: string[];
   /** Revue hebdo : note de revue par trade (id du trade → note) */

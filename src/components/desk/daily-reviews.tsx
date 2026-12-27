@@ -6,6 +6,7 @@ import { Check, Flame, PenLine, X } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { TraderAvatar } from "@/components/app/trader-avatar";
+import { TimelineList } from "@/components/reviews/timeline-field";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -226,6 +227,11 @@ function TraderDayDetail({
               })}
             </ul>
           </Section>
+          {!!r.timeline?.length && (
+            <Section label="Déroulé de la journée">
+              <TimelineList entries={r.timeline} />
+            </Section>
+          )}
           {r.whatWorked && (
             <Section label="Ce qui a marché">
               <p className="whitespace-pre-line text-[13px]">{r.whatWorked}</p>

@@ -19,6 +19,7 @@ import { useTrackRecord } from "@/lib/data/store";
 import { money, num, pct, pfClass, pnlClass, rMultiple } from "@/lib/format";
 import { dateFromPeriodKey, inRange, periodBounds, periodKey, periodLabel } from "@/lib/periods";
 import { computeMetrics, type Metrics } from "@/lib/stats";
+import { timelineText } from "@/lib/timeline";
 import type { Review, ReviewPeriod, Trade } from "@/lib/types";
 import { useConsumedParams, useTraderState } from "@/lib/hooks";
 import { isOneOf } from "@/lib/use-persistent-state";
@@ -254,7 +255,7 @@ function ReviewCell({ review, period }: { review?: Review; period: ReviewPeriod 
             {review.discipline}/5
           </span>
         ) : null}
-        <span className="truncate text-[12px] text-muted-foreground">{[review.emotions?.join(", "), review.whatWorked].filter(Boolean).join(" · ") || "Rempli"}</span>
+        <span className="truncate text-[12px] text-muted-foreground">{[review.emotions?.join(", "), timelineText(review.timeline), review.whatWorked].filter(Boolean).join(" · ") || "Rempli"}</span>
       </span>
     );
   return (
