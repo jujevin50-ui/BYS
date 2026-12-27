@@ -33,8 +33,8 @@ export interface Trader {
   account: TraderAccount;
   /** Autres comptes du trader */
   otherAccounts?: TraderAccount[];
-  /** Règles personnelles, cochées dans les bilans */
-  rules: string[];
+  /** Anciennes règles personnelles : plus affichées, conservées dans le fichier */
+  rules?: string[];
   /** Confluences du trader : cochées sur chaque trade, leurs points font le score du setup */
   confluences: Confluence[];
   /** Page Stratégie : texte libre */
@@ -255,8 +255,8 @@ export interface Review {
   periodKey: string;
   whatWorked: string;
   mistakes: string;
-  /** règle → respectée ? */
-  rules: Record<string, boolean>;
+  /** Anciennes règles cochées : plus affichées, conservées dans le fichier */
+  rules?: Record<string, boolean>;
   /** État mental 1 → 5 */
   mentalState: number;
   nextPlan: string;

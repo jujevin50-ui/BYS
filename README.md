@@ -37,7 +37,7 @@ La File System Access API exige HTTPS, ce que Vercel fournit par défaut.
 
 En haut de la sidebar, **Espace** : *Binôme*, ou l'un des deux traders. Choisir un trader met **toute l'app à son nom** : dashboard, trade log, calendrier, bilans, stats, stratégies, compte, paramètres et formulaire de trade (le trader y est verrouillé). La couleur d'accent prend la sienne (ambre ou bleu). Le choix est mémorisé sur l'appareil.
 
-Chaque trader a ses propres **stratégies**, son **compte** (broker, capital, % de risque) et ses **règles** de bilan. Si le P&L d'un trade est laissé vide, il est calculé à partir de R × le montant risqué du compte.
+Chaque trader a ses propres **stratégies** et son **compte** (broker, capital, % de risque). Si le P&L d'un trade est laissé vide, il est calculé à partir de R × le montant risqué du compte.
 
 Les fichiers créés avant cette version sont migrés automatiquement à l'ouverture.
 
@@ -47,7 +47,7 @@ La page **Desk** réunit ce qui se passe *avant*, *pendant* et *après* le trade
 
 - **Analyses de setups** : une fiche à remplir (paire, biais, timeframe, stratégie, contexte, entrée / SL / TP avec R:R, confluences, invalidation, date de validité, capture). Le partenaire donne son avis (👍 / 👎 + commentaire). « Déclencher la position » ouvre un trade en cours pré-rempli depuis la fiche.
 - **Trades en cours** : positions ouvertes, avec le risque engagé. « Clôturer » demande le prix de sortie ; R et P&L sont calculés automatiquement, puis le trade rejoint le journal. Les positions ouvertes ne comptent jamais dans les stats. Un panneau compact apparaît aussi sur le dashboard.
-- **Bilans journaliers** : les 10 derniers jours ouvrés, les deux traders côte à côte. Pour chaque jour : plan respecté (≥ 80 % des règles cochées), partiel (≥ 50 %), non respecté, ou bilan manquant, avec le P&L et l'état mental. En tête : % moyen de respect du plan, bilans remplis et série de jours « plan respecté ». Un clic sur un jour compare le plan prévu la veille, les règles cochées, ce qui a marché et les erreurs.
+- **Bilans journaliers** : les 10 derniers jours ouvrés, les deux traders côte à côte. Pour chaque jour : bilan rempli, manquant ou à remplir, avec la discipline notée sur 5. En tête : discipline moyenne, bilans remplis et série de bilans remplis d'affilée. Un clic sur un jour compare le plan prévu la veille, le déroulé, ce qui a marché et les erreurs.
 
 ## Raccourcis
 

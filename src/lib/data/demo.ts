@@ -97,7 +97,6 @@ export function createDemoTrackRecord(): TrackRecord {
     { id: "c_b4", label: "Killzone", points: 1 },
     { id: "c_b5", label: "Contre-tendance", points: -1 },
   ];
-  data.traders[1].rules = ["Risque ≤ 0,75 % par trade", "Daily loss < 4 %", "Pas de trade pendant les news rouges", "Journal rempli le soir même"];
   data.strategies = (["a", "b"] as TraderId[]).flatMap((id) =>
     profiles[id].setups.map((name) => makeStrategy(id, name, { ...STRATEGY_INFO[name], pairs: profiles[id].pairs.slice(0, 3) })),
   );
@@ -181,7 +180,6 @@ export function createDemoTrackRecord(): TrackRecord {
         periodKey: `${getISOWeekYear(day)}-W${String(getISOWeek(day)).padStart(2, "0")}`,
         whatWorked: pick(["Respect du plan sur Londres.", "Bonne sélectivité des setups A+.", "Gestion du risque irréprochable."]),
         mistakes: pick(["Deux trades FOMO en fin de session.", "SL déplacé une fois.", "Trop de trades le vendredi."]),
-        rules: Object.fromEntries(data.traders.find((t) => t.id === traderId)!.rules.map((rule) => [rule, rnd() > 0.25])),
         mentalState: 2 + Math.floor(rnd() * 4),
         nextPlan: "Se concentrer sur EURUSD/GBPUSD, max 2 trades par jour.",
         createdAt: now,
@@ -196,7 +194,6 @@ export function createDemoTrackRecord(): TrackRecord {
     periodKey: format(subDays(today, 31), "yyyy-MM"),
     whatWorked: "Mois solide sur l'or, les breakouts de Londres fonctionnent.",
     mistakes: "Overtrading en milieu de mois.",
-    rules: Object.fromEntries(data.traders[0].rules.map((rule) => [rule, true])),
     mentalState: 4,
     nextPlan: "Réduire le nombre de paires surveillées.",
     createdAt: today.toISOString(),
@@ -214,8 +211,6 @@ export function createDemoTrackRecord(): TrackRecord {
     worked++;
     for (const traderId of ["a", "b"] as TraderId[]) {
       if (rnd() < 0.15) continue; // bilan oublié
-      const tr = data.traders.find((t) => t.id === traderId)!;
-      const discipline = traderId === "a" ? 0.82 : 0.72;
       reviews.push({
         id: `demo_day_${traderId}_${i}`,
         traderId,
@@ -223,7 +218,7 @@ export function createDemoTrackRecord(): TrackRecord {
         periodKey: format(day, "yyyy-MM-dd"),
         whatWorked: pick(DAY_WORKED),
         mistakes: pick(DAY_MISTAKES),
-        rules: Object.fromEntries(tr.rules.map((rule) => [rule, rnd() < discipline])),
+        discipline: Math.min(5, (traderId === "a" ? 3 : 2) + Math.floor(rnd() * 3)),
         mentalState: 2 + Math.floor(rnd() * 4),
         nextPlan: pick(DAY_PLANS),
         createdAt: day.toISOString(),

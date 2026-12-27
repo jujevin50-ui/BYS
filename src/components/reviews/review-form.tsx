@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Panel } from "@/components/ui/panel";
-import { Switch } from "@/components/ui/switch";
 import { useTrackRecord } from "@/lib/data/store";
 import { fdate, money, pct, planClass, pnlClass, rMultiple } from "@/lib/format";
 import { accountsOf } from "@/lib/accounts";
@@ -74,11 +73,9 @@ export function ReviewForm({
     onSaved?.();
   };
   const trader = data.traders.find((t) => t.id === traderId)!;
-  const rules = trader.rules;
   const empty = () => ({
     whatWorked: "",
     mistakes: "",
-    rules: Object.fromEntries(rules.map((r) => [r, false])) as Record<string, boolean>,
     mentalState: 3,
     nextPlan: "",
     discipline: 0,
@@ -96,7 +93,6 @@ export function ReviewForm({
         ? {
             whatWorked: existing.whatWorked,
             mistakes: existing.mistakes,
-            rules: { ...Object.fromEntries(rules.map((r) => [r, false])), ...existing.rules },
             mentalState: existing.mentalState,
             nextPlan: existing.nextPlan,
             discipline: existing.discipline ?? 0,
@@ -111,7 +107,6 @@ export function ReviewForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existing, traderId, period, periodKey]);
 
-  const respected = rules.filter((r) => f.rules[r]).length;
   const [custom, setCustom] = useState("");
   const toggleEmotion = (e: string) =>
     setF({ ...f, emotions: f.emotions.includes(e) ? f.emotions.filter((x) => x !== e) : [...f.emotions, e] });
@@ -127,29 +122,6 @@ export function ReviewForm({
         <span />
       )}
       <Button type="submit">Enregistrer le bilan</Button>
-    </div>
-  );
-
-  // Règles personnelles (Paramètres) : c'est ce que le Desk lit pour dire si le plan est respecté
-  const rulesField = (
-    <div className="space-y-1.5">
-      <div className="flex items-baseline justify-between">
-        <Label>Règles respectées</Label>
-        <span className="tabular text-[11px] text-muted-foreground">
-          {respected}/{rules.length}
-        </span>
-      </div>
-      <div className="divide-y rounded-lg border bg-card">
-        {rules.length === 0 && (
-          <p className="px-3 py-2.5 text-[13px] text-muted-foreground">Aucune règle. Ajoute-les dans Paramètres.</p>
-        )}
-        {rules.map((rule) => (
-          <label key={rule} className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 text-[13px]">
-            {rule}
-            <Switch className="data-[state=checked]:bg-gain" disabled={readOnly} checked={!!f.rules[rule]} onCheckedChange={(v) => setF({ ...f, rules: { ...f.rules, [rule]: v } })} />
-          </label>
-        ))}
-      </div>
     </div>
   );
 
@@ -223,8 +195,6 @@ export function ReviewForm({
             </div>
           </div>
 
-          {rulesField}
-
           <div className="space-y-1.5">
             <Label>Émotions</Label>
             <div className="flex flex-wrap gap-1.5">
@@ -296,8 +266,6 @@ export function ReviewForm({
           <Textarea readOnly={readOnly} id="rv-ko" rows={3} value={f.mistakes} onChange={(e) => setF({ ...f, mistakes: e.target.value })} placeholder="Ce que je ne referai pas…" />
         </div>
 
-        {rulesField}
-
         <div className="space-y-1.5">
           <Label>État mental</Label>
           <div role="radiogroup" aria-label="État mental" className="grid grid-cols-5 gap-1.5">
@@ -335,7 +303,6 @@ function emptyShape() {
   return {
     whatWorked: "",
     mistakes: "",
-    rules: {} as Record<string, boolean>,
     mentalState: 3,
     nextPlan: "",
     discipline: 0,

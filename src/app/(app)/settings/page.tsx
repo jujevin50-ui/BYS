@@ -56,9 +56,6 @@ function TraderSettings({ trader }: { trader: Trader }) {
           </Link>
         </Button>
       </SettingsRow>
-      <SettingsRow label="Règles personnelles" hint="Cochées une à une dans chaque bilan" stacked>
-        <ListEditor variant="rows" value={trader.rules} onChange={(rules) => updateTrader(trader.id, { rules })} placeholder="Ajouter une règle…" />
-      </SettingsRow>
       <SettingsRow label="Confluences" hint="Cochées sur chaque trade ; leurs points font le score du setup" stacked>
         <ConfluenceEditor value={trader.confluences} onChange={(confluences) => updateTrader(trader.id, { confluences })} />
       </SettingsRow>
