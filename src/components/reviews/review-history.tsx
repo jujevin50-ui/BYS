@@ -9,6 +9,7 @@ import { Panel } from "@/components/ui/panel";
 import { useTrackRecord } from "@/lib/data/store";
 import { money } from "@/lib/format";
 import { dateFromPeriodKey, inRange, periodBounds, periodLabel } from "@/lib/periods";
+import { timelineText } from "@/lib/timeline";
 import type { Review, ReviewPeriod, TraderFilter } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -61,7 +62,7 @@ export function ReviewHistory({
                   <span className="block truncate text-[11px] text-muted-foreground">
                     {PERIOD_NAME[r.period]} ·{" "}
                     {r.period === "day"
-                      ? [r.discipline ? `Discipline ${r.discipline}/5` : null, r.emotions?.length ? r.emotions.join(", ") : null, r.whatWorked || null].filter(Boolean).join(" · ") || "—"
+                      ? [r.discipline ? `Discipline ${r.discipline}/5` : null, r.emotions?.length ? r.emotions.join(", ") : null, timelineText(r.timeline) || null, r.whatWorked || null].filter(Boolean).join(" · ") || "—"
                       : r.whatWorked || r.nextPlan || "—"}
                   </span>
                 </span>

@@ -11,9 +11,11 @@ import { Switch } from "@/components/ui/switch";
 import { useTrackRecord } from "@/lib/data/store";
 import { fdate, money, pct, planClass, pnlClass, rMultiple } from "@/lib/format";
 import { accountsOf } from "@/lib/accounts";
-import { dateFromPeriodKey, inRange, periodBounds } from "@/lib/periods";
+import { dateFromPeriodKey, inRange, periodBounds, periodKey as currentPeriodKey } from "@/lib/periods";
+import { TimelineField } from "@/components/reviews/timeline-field";
 import { ScreenshotDrop } from "@/components/trades/screenshot-drop";
-import type { Review, ReviewPeriod, TraderId } from "@/lib/types";
+import { cleanTimeline } from "@/lib/timeline";
+import type { Review, ReviewPeriod, TimelineEntry, TraderId } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const DISCIPLINE = [
@@ -81,6 +83,7 @@ export function ReviewForm({
     nextPlan: "",
     discipline: 0,
     emotions: [] as string[],
+    timeline: [] as TimelineEntry[],
     tradeNotes: {} as Record<string, string>,
     tradeShots: {} as Record<string, string>,
     secondaryGoals: "",
@@ -98,6 +101,7 @@ export function ReviewForm({
             nextPlan: existing.nextPlan,
             discipline: existing.discipline ?? 0,
             emotions: existing.emotions ?? [],
+            timeline: existing.timeline ?? [],
             tradeNotes: existing.tradeNotes ?? {},
             tradeShots: existing.tradeShots ?? {},
             secondaryGoals: existing.secondaryGoals ?? "",
@@ -176,12 +180,19 @@ export function ReviewForm({
           className="space-y-5"
           onSubmit={(e) => {
             e.preventDefault();
-            upsertReview({ traderId, period, periodKey, ...f });
+            upsertReview({ traderId, period, periodKey, ...f, timeline: cleanTimeline(f.timeline) });
           }}
         >
+          <TimelineField
+            value={f.timeline}
+            onChange={(timeline) => setF({ ...f, timeline })}
+            isToday={periodKey === currentPeriodKey("day", new Date())}
+            readOnly={readOnly}
+          />
+
           <div className="space-y-1.5">
-            <Label htmlFor="rv-day">Ce que j&apos;ai fait aujourd&apos;hui</Label>
-            <Textarea readOnly={readOnly} id="rv-day" rows={6} value={f.whatWorked} onChange={(e) => setF({ ...f, whatWorked: e.target.value })} />
+            <Label htmlFor="rv-day">Notes</Label>
+            <Textarea readOnly={readOnly} id="rv-day" rows={3} value={f.whatWorked} onChange={(e) => setF({ ...f, whatWorked: e.target.value })} />
           </div>
 
           <div className="space-y-1.5">
@@ -329,6 +340,7 @@ function emptyShape() {
     nextPlan: "",
     discipline: 0,
     emotions: [] as string[],
+    timeline: [] as TimelineEntry[],
     tradeNotes: {} as Record<string, string>,
     tradeShots: {} as Record<string, string>,
     secondaryGoals: "",
