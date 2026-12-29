@@ -64,6 +64,8 @@ export interface Confluence {
 export interface AnalysisBlock {
   points: string[];
   screenshot?: string;
+  /** Captures suivantes, après `screenshot` */
+  moreShots?: string[];
 }
 
 /** Analyse détaillée d'un trade */
@@ -77,8 +79,12 @@ export interface TradeAnalysis {
   management: string[];
   /** Capture de chaque management (même index que `management`) */
   managementShots?: (string | undefined)[];
+  /** Captures suivantes de chaque management (même index que `management`) */
+  managementMoreShots?: string[][];
   /** Capture principale, en tête de la fiche */
   cover?: string;
+  /** Captures suivantes, après `cover` */
+  moreCovers?: string[];
   /** Capture de clôture */
   close?: AnalysisBlock;
 }
