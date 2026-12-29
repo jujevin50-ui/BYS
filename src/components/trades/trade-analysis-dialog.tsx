@@ -137,15 +137,19 @@ const MGMT_ACTIONS = ["SL au BE", "Partiel", "Trail stop", "SL remonté", "Ajout
  * Les étapes vides se suppriment, les actions rapides pré-remplissent le texte.
  */
 function ManagementEditor({ value: a, onChange: setA, noShots }: { value: TradeAnalysis; onChange: (a: TradeAnalysis) => void; noShots?: boolean }) {
-  // Une seule étape proposée par défaut : on masque les étapes vides en trop (anciens modèles à 3 lignes)
+  // Une seule étape proposée par défaut : on masque les étapes vides en trop (anciens modèles à 3 lignes),
+  // sauf celles ajoutées ou vidées pendant la saisie (`min`)
+  const [min, setMin] = useState(1);
   const all = a.management.length ? a.management : [""];
   let n = all.length;
-  while (n > 1 && !all[n - 1].trim() && !a.managementShots?.[n - 1]) n--;
+  while (n > min && !all[n - 1].trim() && !a.managementShots?.[n - 1]) n--;
   const steps = all.slice(0, n);
   const shots = steps.map((_, i) => joinShots(a.managementShots?.[i], a.managementMoreShots?.[i]));
   /** Étapes et captures s'enregistrent ensemble, pour garder les mêmes index */
-  const save = (management: string[], list: string[][]) =>
+  const save = (management: string[], list: string[][]) => {
+    setMin(Math.max(1, management.length));
     setA({ ...a, management, managementShots: list.map((s) => splitShots(s).first), managementMoreShots: list.some((s) => s.length > 1) ? list.map((s) => s.slice(1)) : undefined });
+  };
   const setStep = (i: number, text: string) => save(steps.map((x, j) => (j === i ? text : x)), shots);
   const setShots = (i: number, list: string[]) => save(steps, shots.map((x, j) => (j === i ? list : x)));
   const add = () => save([...steps, ""], [...shots, []]);
