@@ -150,7 +150,7 @@ function Inner({ a, onClose }: { a: Analysis; onClose: () => void }) {
             </dl>
           )}
           {a.detail ? (
-            <fieldset disabled className="min-w-0 [&_button]:pointer-events-none">
+            <fieldset disabled className="min-w-0 [&_[data-add-shot]]:hidden [&_button]:pointer-events-none">
               <AnalysisTemplate preTrade={a.status !== "triggered"} value={a.detail} onChange={() => {}} />
             </fieldset>
           ) : (

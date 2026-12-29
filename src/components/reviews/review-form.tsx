@@ -12,6 +12,7 @@ import { fdate, money, pct, planClass, pnlClass, rMultiple } from "@/lib/format"
 import { accountsOf } from "@/lib/accounts";
 import { dateFromPeriodKey, inRange, periodBounds, periodKey as currentPeriodKey } from "@/lib/periods";
 import { TimelineField } from "@/components/reviews/timeline-field";
+import { coversOf } from "@/lib/shots";
 import { ScreenshotDrop } from "@/components/trades/screenshot-drop";
 import { cleanTimeline } from "@/lib/timeline";
 import type { Review, ReviewPeriod, TimelineEntry, TraderId } from "@/lib/types";
@@ -408,7 +409,7 @@ function WeeklyReport({
         <H n={2}>Analyse des trades</H>
         {trades.length === 0 && <p className="text-[13px] text-muted-foreground">Aucun trade {period === "week" ? "cette semaine" : "ce mois-ci"}.</p>}
         {trades.map((t, i) => {
-          const shot = t.analysis?.cover ?? t.screenshot;
+          const before = coversOf(t);
           const acc = accounts.find((a) => a.id === (t.accountId ?? "main"));
           const note = f.tradeNotes[t.id] ?? t.notes ?? "";
           return (
@@ -448,9 +449,11 @@ function WeeklyReport({
               <div className="grid gap-3 md:grid-cols-2">
                 <div className="space-y-1.5">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Avant · entrée</p>
-                  {shot ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={shot} alt={`Capture ${t.pair}`} className="w-full rounded-lg border object-contain" />
+                  {before.length ? (
+                    before.map((src, k) => (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img key={k} src={src} alt={`Capture ${t.pair}`} className="w-full rounded-lg border object-contain" />
+                    ))
                   ) : (
                     <div className="flex h-32 items-center justify-center rounded-lg border border-dashed text-[12px] text-muted-foreground">Pas de capture sur le trade</div>
                   )}
@@ -526,7 +529,7 @@ function WeeklyReport({
                 followed: t.followedStrategy !== false,
                 rr: rMultiple(t.r),
                 note: f.tradeNotes[t.id] ?? t.notes ?? "",
-                before: t.analysis?.cover ?? t.screenshot,
+                before: coversOf(t),
                 after: f.tradeShots[t.id],
               })),
               summary: f.whatWorked,
@@ -557,7 +560,7 @@ function exportWeeklyPdf(r: {
   wins: number;
   losses: number;
   be: number;
-  trades: { n: number; pair: string; pnl: string; positive: boolean; date: string; account: string; followed: boolean; rr: string; note: string; before?: string; after?: string }[];
+  trades: { n: number; pair: string; pnl: string; positive: boolean; date: string; account: string; followed: boolean; rr: string; note: string; before: string[]; after?: string }[];
   summary: string;
   mainGoal: string;
   secondaryGoals: string;
@@ -569,7 +572,7 @@ function exportWeeklyPdf(r: {
   .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}.kpi{border:1px solid #e3e3e3;background:#f7f7f8;border-radius:10px;padding:12px 14px}
   .kpi small{display:block;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:#777}.kpi b{font-size:17px}
   h2{font-size:14px;margin:20px 0 8px}h3{font-size:12.5px;margin:14px 0 4px}.ind{padding-left:12px}.ind p{margin:2px 0}
-  .g{color:#0a7d4f}.l{color:#c62840}.shots{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.shots img{width:100%;border-radius:6px;border:1px solid #ddd}
+  .g{color:#0a7d4f}.l{color:#c62840}.shots{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.shots img+img{margin-top:8px}.shots img{width:100%;border-radius:6px;border:1px solid #ddd}
   .shots small{display:block;font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:#888;margin-bottom:3px}
   .trade{break-inside:avoid;margin-bottom:14px}
   </style></head><body>
@@ -583,7 +586,7 @@ function exportWeeklyPdf(r: {
       <p>Paire : <b>${esc(t.pair)}</b> &nbsp; <b class="${t.positive ? "g" : "l"}">${esc(t.pnl)}</b> &nbsp; <span style="color:#777">${esc(t.date)}</span></p>
       <p>Compte : ${esc(t.account)}</p><p>Stratégie respectée : ${t.followed ? "oui" : "non"} &nbsp;·&nbsp; RR : ${esc(t.rr)}</p>
       <p>Note : ${txt(t.note)}</p>
-      ${t.before || t.after ? `<div class="shots">${t.before ? `<div><small>Avant · entrée</small><img src="${t.before}"></div>` : "<div></div>"}${t.after ? `<div><small>Après · revue</small><img src="${t.after}"></div>` : ""}</div>` : ""}
+      ${t.before.length || t.after ? `<div class="shots">${t.before.length ? `<div><small>Avant · entrée</small>${t.before.map((src) => `<img src="${src}">`).join("")}</div>` : "<div></div>"}${t.after ? `<div><small>Après · revue</small><img src="${t.after}"></div>` : ""}</div>` : ""}
       </div></div>`,
     )
     .join("")}

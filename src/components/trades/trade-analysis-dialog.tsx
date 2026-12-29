@@ -5,9 +5,10 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useTrackRecord } from "@/lib/data/store";
+import { joinShots, splitShots } from "@/lib/shots";
 import type { AnalysisBlock, Trade, TradeAnalysis } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { ScreenshotDrop } from "./screenshot-drop";
+import { ScreenshotsDrop } from "./screenshot-drop";
 
 /** Devises d'une paire : EURGBP → [EUR, GBP], XAUUSD → [XAU, USD] */
 export function pairCurrencies(pair: string) {
@@ -102,17 +103,28 @@ function Points({ value, onChange, placeholder }: { value: string[]; onChange: (
   );
 }
 
+/** Captures d'un bloc : autant qu'on veut, la première reste dans `screenshot`. */
+function BlockShots({ value, onChange }: { value: AnalysisBlock; onChange: (b: AnalysisBlock) => void }) {
+  return (
+    <div className="rounded-lg bg-muted/60 p-3">
+      <p className="mb-2 text-[12px] font-medium text-muted-foreground">Captures</p>
+      <ScreenshotsDrop
+        value={joinShots(value.screenshot, value.moreShots)}
+        onChange={(list) => {
+          const { first, more } = splitShots(list);
+          onChange({ ...value, screenshot: first, moreShots: more });
+        }}
+      />
+    </div>
+  );
+}
+
 function Block({ label, value, onChange, noShots }: { label?: string; value: AnalysisBlock; onChange: (b: AnalysisBlock) => void; noShots?: boolean }) {
   return (
     <div className="space-y-2">
       {label && <Label>{label}</Label>}
       <Points value={value.points} onChange={(points) => onChange({ ...value, points })} />
-      {!noShots && (
-        <div className="rounded-lg bg-muted/60 p-3">
-          <p className="mb-2 text-[12px] font-medium text-muted-foreground">Capture</p>
-          <ScreenshotDrop value={value.screenshot} onChange={(screenshot) => onChange({ ...value, screenshot })} />
-        </div>
-      )}
+      {!noShots && <BlockShots value={value} onChange={onChange} />}
     </div>
   );
 }
@@ -121,7 +133,7 @@ function Block({ label, value, onChange, noShots }: { label?: string; value: Ana
 const MGMT_ACTIONS = ["SL au BE", "Partiel", "Trail stop", "SL remonté", "Ajout de position", "TP déplacé", "Sortie manuelle"];
 
 /**
- * Management en timeline : chaque étape (M1, M2…) a son action, sa note et sa capture.
+ * Management en timeline : chaque étape (M1, M2…) a son action, sa note et ses captures.
  * Les étapes vides se suppriment, les actions rapides pré-remplissent le texte.
  */
 function ManagementEditor({ value: a, onChange: setA, noShots }: { value: TradeAnalysis; onChange: (a: TradeAnalysis) => void; noShots?: boolean }) {
@@ -130,16 +142,14 @@ function ManagementEditor({ value: a, onChange: setA, noShots }: { value: TradeA
   let n = all.length;
   while (n > 1 && !all[n - 1].trim() && !a.managementShots?.[n - 1]) n--;
   const steps = all.slice(0, n);
-  const shots = (a.managementShots ?? []).slice(0, n);
-  const setStep = (i: number, text: string) => setA({ ...a, management: steps.map((x, j) => (j === i ? text : x)), managementShots: shots });
-  const setShot = (i: number, shot?: string) => {
-    const next = [...shots];
-    next[i] = shot;
-    setA({ ...a, management: steps, managementShots: next });
-  };
-  const add = () => setA({ ...a, management: [...steps, ""], managementShots: shots });
-  const remove = (i: number) =>
-    setA({ ...a, management: steps.filter((_, j) => j !== i), managementShots: shots.filter((_, j) => j !== i) });
+  const shots = steps.map((_, i) => joinShots(a.managementShots?.[i], a.managementMoreShots?.[i]));
+  /** Étapes et captures s'enregistrent ensemble, pour garder les mêmes index */
+  const save = (management: string[], list: string[][]) =>
+    setA({ ...a, management, managementShots: list.map((s) => splitShots(s).first), managementMoreShots: list.some((s) => s.length > 1) ? list.map((s) => s.slice(1)) : undefined });
+  const setStep = (i: number, text: string) => save(steps.map((x, j) => (j === i ? text : x)), shots);
+  const setShots = (i: number, list: string[]) => save(steps, shots.map((x, j) => (j === i ? list : x)));
+  const add = () => save([...steps, ""], [...shots, []]);
+  const remove = (i: number) => save(steps.filter((_, j) => j !== i), shots.filter((_, j) => j !== i));
   const pick = (i: number, action: string) => {
     const cur = steps[i].trim();
     if (!cur) return setStep(i, action);
@@ -192,7 +202,7 @@ function ManagementEditor({ value: a, onChange: setA, noShots }: { value: TradeA
                   );
                 })}
               </div>
-              {!noShots && <ScreenshotDrop value={shots[i]} onChange={(shot) => setShot(i, shot)} />}
+              {!noShots && <ScreenshotsDrop value={shots[i]} onChange={(list) => setShots(i, list)} />}
             </div>
           </li>
         ))}
@@ -214,8 +224,16 @@ export function AnalysisTemplate({ value: a, onChange: setA, noShots, preTrade }
   const close = a.close ?? { points: [] };
   return (
     <div className="space-y-8">
-      {/* Capture principale */}
-      {!noShots && <ScreenshotDrop value={a.cover} onChange={(cover) => setA({ ...a, cover })} />}
+      {/* Captures principales : la première sert de vignette au trade */}
+      {!noShots && (
+        <ScreenshotsDrop
+          value={joinShots(a.cover, a.moreCovers)}
+          onChange={(list) => {
+            const { first, more } = splitShots(list);
+            setA({ ...a, cover: first, moreCovers: more });
+          }}
+        />
+      )}
 
       <Section title="Technical analysis">
         <Block noShots label="HTF" value={a.htf} onChange={(htf) => setA({ ...a, htf })} />
@@ -237,10 +255,7 @@ export function AnalysisTemplate({ value: a, onChange: setA, noShots, preTrade }
       )}
 
       {!noShots && !preTrade && <Section title="Close">
-        <div className="rounded-lg bg-muted/60 p-3">
-          <p className="mb-2 text-[12px] font-medium text-muted-foreground">Capture</p>
-          <ScreenshotDrop value={close.screenshot} onChange={(screenshot) => setA({ ...a, close: { ...close, screenshot } })} />
-        </div>
+        <BlockShots value={close} onChange={(b) => setA({ ...a, close: b })} />
       </Section>}
     </div>
   );
@@ -269,7 +284,7 @@ export function TradeAnalysisDialog({ trade, open, onOpenChange }: { trade: Trad
       <DialogContent className="max-w-5xl">
         <DialogHeader>
           <DialogTitle>Analyse · {trade.pair}</DialogTitle>
-          <DialogDescription>Capture, analyse technique, entrée, management et clôture.</DialogDescription>
+          <DialogDescription>Captures, analyse technique, entrée, management et clôture.</DialogDescription>
         </DialogHeader>
 
         <AnalysisTemplate value={a} onChange={setA} />

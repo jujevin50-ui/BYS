@@ -185,7 +185,7 @@ function Story({ analysis, shots, index, onIndex }: { analysis: SheetTrade["anal
     { key: "after", title: "Après, dans le bilan", points: [] },
   ];
   const filled = steps
-    .map((s) => ({ ...s, points: s.points.filter((p) => p.trim()), shot: shots.findIndex((x) => x.step === s.key) }))
+    .map((s) => ({ ...s, points: s.points.filter((p) => p.trim()), shot: shots.findIndex((x) => x.step === s.key), count: shots.filter((x) => x.step === s.key).length }))
     .filter((s) => s.points.length || s.shot >= 0);
   if (!filled.length) return <p className="text-[13px] text-muted-foreground">Non remplie</p>;
 
@@ -198,7 +198,7 @@ function Story({ analysis, shots, index, onIndex }: { analysis: SheetTrade["anal
             <span className={cn("text-[13px] font-medium", active && "text-info")}>{s.title}</span>
             {s.shot >= 0 && (
               <span className={cn("ml-auto inline-flex items-center gap-1 text-[12px]", active ? "text-info" : "text-muted-foreground group-hover:text-foreground")}>
-                <Images className="size-3.5" /> {active ? "Affichée" : "Voir"}
+                <Images className="size-3.5" /> {active ? "Affichée" : "Voir"}{s.count > 1 && ` (${s.count})`}
               </span>
             )}
           </>
