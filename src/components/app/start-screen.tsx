@@ -122,7 +122,7 @@ export function StartScreen() {
             <Choice
               icon={FolderOpen}
               title="Ouvrir un fichier .json"
-              description="Charge un track record existant"
+              description="À deux : celui du dossier Google Drive de l'ordinateur, pas une copie téléchargée"
               tone="bg-traderB/15 text-traderB"
               onClick={() => void go(openFile)}
             />

@@ -10,12 +10,16 @@ import { toast } from "sonner";
 import { PERIOD_LABELS } from "@/lib/types";
 import type { AnalysisInput, ExitType, AnalysisStatus, OpenPositionInput, PeriodFilter, ReviewInput, StrategyInput, TradeInput, Trader, TraderFilter, TraderId, TrackRecord } from "@/lib/types";
 import type { TrackRecordRepository } from "./repository";
-import { FileRepository, MemoryRepository, downloadJson, supportsFileSystemAccess } from "./file-repository";
+import { FileRepository, MemoryRepository, downloadJson, pickCopy, supportsFileSystemAccess } from "./file-repository";
 import { createEmptyTrackRecord } from "./schema";
 import { createDemoTrackRecord } from "./demo";
 import * as M from "./mutations";
+import { applyDiff, importCopy as mergeCopy, mergeRecords, stampChanges } from "./merge";
 
 const CLOSED_KEY = "tr-closed";
+
+/** Une action : l'état juste avant et juste après (on n'annule que cette différence) */
+type Change = { before: TrackRecord; after: TrackRecord };
 
 const isPeriod = (v: unknown): v is PeriodFilter => typeof v === "string" && v in PERIOD_LABELS;
 const isRecordOf =
@@ -43,11 +47,13 @@ interface StoreValue {
 
   /* Persistance */
   save: () => Promise<void>;
-  /** Actualise : enregistre ce qui est en attente, relit le fichier et réaffiche la page. */
+  /** Actualise : synchronise avec le fichier et réaffiche la page. */
   refresh: () => Promise<void>;
   /** Incrémenté à chaque actualisation (sert de clé pour réafficher la page). */
   refreshKey: number;
   saveAs: () => Promise<void>;
+  /** Fusionne une autre copie du journal dans le fichier ouvert */
+  importCopy: () => Promise<void>;
 
   /* Mutations */
   addTrade: (t: TradeInput) => void;
@@ -93,6 +99,8 @@ interface StoreValue {
 const StoreContext = createContext<StoreValue | null>(null);
 
 const AUTOSAVE_DELAY = 800;
+/** Relecture du fichier partagé (ne lit que sa date tant qu'il n'a pas changé) */
+const PULL_EVERY = 5000;
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<TrackRecord | null>(null);
@@ -159,13 +167,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   repoRef.current = repo;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /* Historique pour Ctrl+Z / Ctrl+Maj+Z */
-  const past = useRef<TrackRecord[]>([]);
-  const future = useRef<TrackRecord[]>([]);
+  const past = useRef<Change[]>([]);
+  const future = useRef<Change[]>([]);
+  /* Synchronisation : modifications pas encore écrites, file d'attente, dernière erreur affichée */
+  const pending = useRef(false);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const lastError = useRef("");
 
   const attach = useCallback((r: TrackRecordRepository, d: TrackRecord) => {
     try {
       sessionStorage.removeItem(CLOSED_KEY);
     } catch {}
+    if (timer.current) clearTimeout(timer.current);
+    pending.current = false;
+    repoRef.current = r;
+    dataRef.current = d;
     setRepo(r);
     past.current = [];
     future.current = [];
@@ -174,25 +190,97 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setLastSavedAt(r.canAutoSave ? new Date() : null);
   }, []);
 
+  /** Ouvre un fichier, complété par ce que cet appareil y avait écrit et qui aurait disparu entre-temps. */
+  const attachFile = useCallback(async (r: FileRepository) => {
+    const fromFile = await r.load();
+    const copy = await r.localCopy();
+    const m = copy ? mergeRecords(fromFile, copy) : null;
+    attach(r, m ? m.data : fromFile);
+    if (m?.changedLocal) pending.current = true; // réécrit au prochain passage
+    else r.keepLocalCopy(fromFile);
+  }, [attach]);
+
   /* ------------------------------ Persistance ----------------------------- */
 
-  const writeNow = useCallback(async (silent: boolean) => {
-    const r = repoRef.current;
-    const d = dataRef.current;
-    if (!r || !d) return;
-    setSaveState("saving");
-    const res = await r.save(d);
-    if (res.status === "saved" || res.status === "downloaded") {
-      setSaveState("saved");
-      setLastSavedAt(new Date());
-      if (!silent) toast.success(res.status === "saved" ? "Enregistré" : "Copie téléchargée", { description: r.label });
-    } else if (res.status === "error") {
-      setSaveState("error");
-      toast.error("Échec de l'enregistrement", { description: res.message });
-    } else {
-      setSaveState("dirty");
-    }
+  /**
+   * Synchronise avec le fichier : relit ce que le binôme y a écrit, fusionne, puis écrit si on a du nouveau.
+   * Une seule à la fois ; `write` force l'écriture (⌘S).
+   */
+  const sync = useCallback((opts: { write?: boolean; silent?: boolean } = {}): Promise<void> => {
+    const { write = false, silent = true } = opts;
+    const run = async () => {
+      const r = repoRef.current;
+      if (!r || !dataRef.current || r.kind === "memory") return;
+      if (!r.canAutoSave && !write) return;
+
+      const fail = (message: string) => {
+        if (!pending.current && silent) return; // simple relecture : on réessaiera au prochain passage
+        setSaveState("error");
+        if (!silent || lastError.current !== message) toast.error("Échec de l'enregistrement", { description: message });
+        lastError.current = message;
+      };
+
+      let remote: TrackRecord | "empty" | null = null;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          remote = (await r.pull?.()) ?? null;
+          break;
+        } catch (e) {
+          // Fichier en cours de remplacement par le service de partage : on n'écrit jamais par-dessus sans l'avoir lu
+          if (attempt >= 2) return fail(`Fichier illisible pour l'instant : ${e instanceof Error ? e.message : String(e)}`);
+          await new Promise((ok) => setTimeout(ok, 400));
+        }
+      }
+      if (repoRef.current !== r || !dataRef.current) return;
+      if (remote === "empty") pending.current = true;
+      else if (remote) {
+        const m = mergeRecords(dataRef.current, remote);
+        if (m.changedLocal) {
+          dataRef.current = m.data;
+          setData(m.data);
+        }
+        if (m.changedRemote) pending.current = true;
+        if (m.changedLocal && !m.changedRemote && r instanceof FileRepository) r.keepLocalCopy(m.data);
+      }
+      if (!pending.current && !write) return;
+
+      const d = dataRef.current;
+      setSaveState("saving");
+      const res = await r.save(d);
+      if (repoRef.current !== r) return;
+      if (res.status === "saved" || res.status === "downloaded") {
+        lastError.current = "";
+        // Modifié pendant l'écriture : l'enregistrement automatique suivant s'en charge
+        pending.current = dataRef.current !== d;
+        setSaveState(pending.current ? "dirty" : "saved");
+        setLastSavedAt(new Date());
+        if (r instanceof FileRepository) r.keepLocalCopy(d);
+        if (!silent) toast.success(res.status === "saved" ? "Enregistré" : "Copie téléchargée", { description: r.label });
+      } else if (res.status === "error") {
+        pending.current = true;
+        fail(res.message);
+      } else {
+        setSaveState("dirty");
+      }
+    };
+    const done = queue.current.then(run);
+    queue.current = done.catch(() => {});
+    return done;
   }, []);
+
+  // Le binôme écrit dans le même fichier : on le relit régulièrement, et dès qu'on revient sur l'app
+  useEffect(() => {
+    if (!repo?.canAutoSave) return;
+    const pull = () => void sync();
+    const id = setInterval(pull, PULL_EVERY);
+    window.addEventListener("focus", pull);
+    document.addEventListener("visibilitychange", pull);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener("focus", pull);
+      document.removeEventListener("visibilitychange", pull);
+    };
+  }, [repo, sync]);
 
   const saveAs = useCallback(async () => {
     const d = dataRef.current;
@@ -209,7 +297,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     try {
       const r = await FileRepository.create(d);
       if (!r) return;
+      repoRef.current = r;
       setRepo(r);
+      pending.current = dataRef.current !== d;
+      r.keepLocalCopy(d);
       setSaveState("saved");
       setLastSavedAt(new Date());
       toast.success("Enregistré", { description: r.label });
@@ -220,46 +311,36 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const [refreshKey, setRefreshKey] = useState(0);
   const refresh = useCallback(async () => {
-    const r = repoRef.current;
     try {
-      if (r && r.kind !== "memory") {
-        // Rien ne se perd : on écrit d'abord les modifications en attente, puis on relit la source.
-        if (timer.current) {
-          clearTimeout(timer.current);
-          timer.current = null;
-          if (r.canAutoSave) await writeNow(true);
-        }
-        const fresh = await r.load();
-        past.current = [];
-        future.current = [];
-        setData(fresh);
-      }
+      if (timer.current) clearTimeout(timer.current);
+      await sync();
       setRefreshKey((k) => k + 1);
     } catch (e) {
       toast.error("Impossible d'actualiser", { description: e instanceof Error ? e.message : String(e) });
     }
-  }, [writeNow]);
+  }, [sync]);
 
   const save = useCallback(async () => {
     const r = repoRef.current;
     if (!r) return;
     if (timer.current) clearTimeout(timer.current);
     if (r.kind === "memory") return saveAs();
-    await writeNow(false);
-  }, [saveAs, writeNow]);
+    await sync({ write: true, silent: false });
+  }, [saveAs, sync]);
 
   /* Remplace les données puis planifie l'autosave. */
   const commit = useCallback(
     (next: TrackRecord) => {
+      pending.current = true;
       dataRef.current = next;
       setData(next);
       setSaveState("dirty");
       if (repoRef.current?.canAutoSave) {
         if (timer.current) clearTimeout(timer.current);
-        timer.current = setTimeout(() => void writeNow(true), AUTOSAVE_DELAY);
+        timer.current = setTimeout(() => void sync(), AUTOSAVE_DELAY);
       }
     },
-    [writeNow],
+    [sync],
   );
 
   /* Applique une mutation (annulable avec Ctrl+Z). */
@@ -267,9 +348,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     (fn: (d: TrackRecord) => TrackRecord) => {
       const d = dataRef.current;
       if (!d) return;
-      const next = fn(d);
-      if (next === d) return;
-      past.current.push(d);
+      const raw = fn(d);
+      if (raw === d) return;
+      const next = stampChanges(d, raw);
+      past.current.push({ before: d, after: next });
       if (past.current.length > 100) past.current.shift();
       future.current = [];
       commit(next);
@@ -278,19 +360,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
 
   const undo = useCallback(() => {
-    const prev = past.current.pop();
+    const change = past.current.pop();
     const d = dataRef.current;
-    if (!prev || !d) return toast("Rien à annuler");
-    future.current.push(d);
-    commit(prev);
+    if (!change || !d) return toast("Rien à annuler");
+    future.current.push(change);
+    commit(stampChanges(d, applyDiff(d, change.after, change.before)));
     toast("Action annulée", { action: { label: "Rétablir", onClick: () => redoRef.current() } });
   }, [commit]);
   const redo = useCallback(() => {
-    const next = future.current.pop();
+    const change = future.current.pop();
     const d = dataRef.current;
-    if (!next || !d) return toast("Rien à rétablir");
-    past.current.push(d);
-    commit(next);
+    if (!change || !d) return toast("Rien à rétablir");
+    past.current.push(change);
+    commit(stampChanges(d, applyDiff(d, change.before, change.after)));
     toast("Action rétablie");
   }, [commit]);
   const redoRef = useRef(redo);
@@ -345,7 +427,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       try {
         if (sessionStorage.getItem(CLOSED_KEY)) return; // fichier fermé volontairement dans cet onglet
         const r = await FileRepository.reopenLast({ silent: true });
-        if (r && !cancelled) attach(r, await r.load());
+        if (r && !cancelled) await attachFile(r);
       } catch {
         /* fichier déplacé ou supprimé : on reste sur l'écran d'accueil */
       } finally {
@@ -355,7 +437,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [attach]);
+  }, [attachFile]);
 
   const createNew = useCallback(
     async (nameA: string, nameB: string) => {
@@ -381,27 +463,47 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     try {
       const r = await FileRepository.open();
       if (!r) return false;
-      attach(r, await r.load());
+      await attachFile(r);
       toast.success("Fichier ouvert", { description: r.label });
       return true;
     } catch (e) {
       toast.error("Fichier invalide", { description: e instanceof Error ? e.message : String(e) });
       return false;
     }
-  }, [attach]);
+  }, [attachFile]);
 
   const reopenLast = useCallback(async () => {
     try {
       const r = await FileRepository.reopenLast();
       if (!r) return false;
-      attach(r, await r.load());
+      await attachFile(r);
       toast.success("Fichier rouvert", { description: r.label });
       return true;
     } catch (e) {
       toast.error("Impossible de rouvrir le fichier", { description: e instanceof Error ? e.message : String(e) });
       return false;
     }
-  }, [attach]);
+  }, [attachFile]);
+
+  /** Ajoute au journal ouvert ce que contient une autre copie (l'autre fichier n'est pas modifié). */
+  const importCopy = useCallback(async () => {
+    try {
+      const other = await pickCopy();
+      const d = dataRef.current;
+      if (!other || !d) return;
+      const next = mergeCopy(d, other);
+      const had = new Set(d.trades.map((t) => t.id));
+      const count = (id: TraderId) => next.trades.filter((t) => t.traderId === id && !had.has(t.id)).length;
+      mutate(() => next);
+      toast.success("Copie fusionnée", {
+        description: next.traders.map((t) => `${t.name} : +${count(t.id)} trade${count(t.id) > 1 ? "s" : ""}`).join(" · "),
+        duration: 10_000,
+        action: { label: "Annuler", onClick: () => undoRef.current() },
+      });
+    } catch (e) {
+      toast.error("Fichier invalide", { description: e instanceof Error ? e.message : String(e) });
+    }
+  }, [mutate]);
 
   const loadDemo = useCallback(() => {
     const d = createDemoTrackRecord();
@@ -412,6 +514,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     try {
       sessionStorage.setItem(CLOSED_KEY, "1");
     } catch {}
+    if (timer.current) clearTimeout(timer.current);
+    pending.current = false;
+    repoRef.current = null;
+    dataRef.current = null;
     setData(null);
     setRepo(null);
     setSaveState("idle");
@@ -434,6 +540,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       close,
       save,
       saveAs,
+      importCopy,
       addTrade: (t) => {
         mutate((d) => M.addTrade(d, t).data);
         toast.success("Trade ajouté", { description: `${t.pair} · ${t.direction === "long" ? "Long" : "Short"}` });
@@ -500,7 +607,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       hideAmounts,
       setHideAmounts,
     }),
-    [data, booting, repo, saveState, lastSavedAt, refresh, refreshKey, createNew, openFile, reopenLast, loadDemo, close, save, saveAs, mutate, period, setPeriod, trader, setTrader, dashboardScope, setDashboardScope, accountFilter, accountScope, setAccountFilter, hideAmounts, setHideAmounts],
+    [data, booting, repo, saveState, lastSavedAt, refresh, refreshKey, createNew, openFile, reopenLast, loadDemo, close, save, saveAs, importCopy, mutate, period, setPeriod, trader, setTrader, dashboardScope, setDashboardScope, accountFilter, accountScope, setAccountFilter, hideAmounts, setHideAmounts],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

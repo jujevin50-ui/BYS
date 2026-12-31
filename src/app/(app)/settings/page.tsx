@@ -1,6 +1,6 @@
 "use client";
 
-import { Command, Download, FilePlus2, Landmark, LogOut, Monitor, Moon, Sun } from "lucide-react";
+import { Command, Download, FilePlus2, Landmark, LogOut, Merge, Monitor, Moon, Sun } from "lucide-react";
 import { useUI } from "@/components/app/ui-state";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -64,7 +64,7 @@ function TraderSettings({ trader }: { trader: Trader }) {
 }
 
 export default function SettingsPage() {
-  const { data, trader, updateSettings, repoLabel, canAutoSave, saveAs, save, close, saveState, hideAmounts, setHideAmounts } = useTrackRecord();
+  const { data, trader, updateSettings, repoLabel, canAutoSave, saveAs, importCopy, save, close, saveState, hideAmounts, setHideAmounts } = useTrackRecord();
   const { preference, setPreference } = useTheme();
   const router = useRouter();
   const { setPaletteOpen } = useUI();
@@ -126,7 +126,7 @@ export default function SettingsPage() {
         <SettingsGroup title="Fichier">
           <SettingsRow
             label={repoLabel}
-            hint={canAutoSave ? "Sauvegarde automatique dans ce fichier" : "Pas d'écriture directe : enregistre pour garder tes changements"}
+            hint={canAutoSave ? "Enregistré et relu en continu : si ton binôme ouvre ce même fichier, vos trades se rejoignent tout seuls" : "Pas d'écriture directe : enregistre pour garder tes changements"}
           >
             <Button variant="secondary" size="sm" onClick={() => void save()}>
               Enregistrer
@@ -135,6 +135,11 @@ export default function SettingsPage() {
           <SettingsRow label="Enregistrer sous…" hint="Crée un nouveau fichier et continue dedans">
             <Button variant="secondary" size="sm" onClick={() => void saveAs()}>
               <FilePlus2 /> Choisir
+            </Button>
+          </SettingsRow>
+          <SettingsRow label="Fusionner une autre copie" hint="Ajoute ici les trades d'un autre fichier du journal, sans rien effacer">
+            <Button variant="secondary" size="sm" onClick={() => void importCopy()}>
+              <Merge /> Choisir
             </Button>
           </SettingsRow>
           <SettingsRow label="Télécharger une copie" hint="Sauvegarde ponctuelle, le fichier actuel reste ouvert">

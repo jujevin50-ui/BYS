@@ -27,8 +27,9 @@ export const DEFAULT_CONFLUENCES: Omit<Confluence, "id">[] = [
   { label: "R:R ≥ 2", points: 1 },
 ];
 
-export function defaultConfluences(): Confluence[] {
-  return DEFAULT_CONFLUENCES.map((c) => ({ ...c, id: uid("c") }));
+/** Identifiants fixes : deux appareils qui ouvrent le même ancien fichier obtiennent les mêmes */
+export function defaultConfluences(traderId: TraderId): Confluence[] {
+  return DEFAULT_CONFLUENCES.map((c, i) => ({ ...c, id: `c_${traderId}_${i}` }));
 }
 
 export function defaultAccount(): TraderAccount {
@@ -55,8 +56,8 @@ export function makeStrategy(traderId: TraderId, name: string, extra?: Partial<S
 export function createEmptyTrackRecord(nameA: string, nameB: string, name = "Track Record"): TrackRecord {
   const now = new Date().toISOString();
   const traders: [Trader, Trader] = [
-    { id: "a", name: nameA.trim() || "Trader 1", color: "amber", account: defaultAccount(), confluences: defaultConfluences() },
-    { id: "b", name: nameB.trim() || "Trader 2", color: "blue", account: defaultAccount(), confluences: defaultConfluences() },
+    { id: "a", name: nameA.trim() || "Trader 1", color: "amber", account: defaultAccount(), confluences: defaultConfluences("a") },
+    { id: "b", name: nameB.trim() || "Trader 2", color: "blue", account: defaultAccount(), confluences: defaultConfluences("b") },
   ];
   return {
     schemaVersion: 4,
@@ -119,7 +120,7 @@ export function parseTrackRecord(raw: unknown): TrackRecord {
       // Anciennes règles (v1 : communes aux deux traders), conservées telles quelles
       rules: t.rules ?? r.rules,
       // v3 → v4 : confluences notées par trader
-      confluences: Array.isArray(t.confluences) ? t.confluences : defaultConfluences(),
+      confluences: Array.isArray(t.confluences) ? t.confluences : defaultConfluences(id),
       strategyText: typeof t.strategyText === "string" ? t.strategyText : "",
       strategyDocs: Array.isArray(t.strategyDocs) ? t.strategyDocs : [],
     } satisfies Trader;
@@ -130,7 +131,7 @@ export function parseTrackRecord(raw: unknown): TrackRecord {
   if (!Array.isArray(r.strategies)) {
     for (const id of ["a", "b"] as TraderId[]) {
       const used = new Set(trades.filter((t) => t.traderId === id && t.setup).map((t) => t.setup));
-      for (const name of used) strategies.push(makeStrategy(id, name));
+      for (const name of used) strategies.push(makeStrategy(id, name, { id: `s_${id}_${name}` }));
     }
   }
   strategies = strategies.map((s) => ({
@@ -163,6 +164,8 @@ export function parseTrackRecord(raw: unknown): TrackRecord {
     openPositions,
     analyses,
     pairs: r.pairs?.length ? r.pairs : [...DEFAULT_PAIRS],
+    deleted: r.deleted ?? {},
+    stamps: r.stamps ?? {},
   };
 }
 
