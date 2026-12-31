@@ -14,6 +14,7 @@ Les deux traders ouvrent **le même fichier**, depuis le dossier Google Drive de
 
 - L'app relit le fichier toutes les 5 s et au retour sur l'onglet, et toujours avant d'écrire. Les deux versions sont fusionnées élément par élément (`lib/data/merge.ts`), la modification la plus récente l'emporte.
 - Un élément absent n'est jamais traité comme supprimé : les suppressions sont datées dans `deleted`.
+- **Paramètres → Fichier → Envoyer mes données dans le fichier synchro** ajoute les données ouvertes au fichier partagé, puis continue dedans.
 - **Paramètres → Fichier → Fusionner une autre copie** réunit deux fichiers remplis chacun de leur côté.
 
 ## Démarrer en local
