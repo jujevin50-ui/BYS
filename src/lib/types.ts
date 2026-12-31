@@ -300,6 +300,10 @@ export interface TrackRecord {
   analyses: Analysis[];
   /** Paires suivies (liste partagée) */
   pairs: string[];
+  /** Synchronisation : date de suppression par élément (« trades:id » → ISO) */
+  deleted?: Record<string, string>;
+  /** Synchronisation : date de modification des réglages et profils (« trader.a.account » → ISO) */
+  stamps?: Record<string, string>;
 }
 
 export type Currency = "USD" | "EUR" | "GBP";

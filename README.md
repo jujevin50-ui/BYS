@@ -8,6 +8,14 @@ Les données restent **chez vous**, dans un fichier `.json` :
 - **Ouverture automatique** : au lancement, le dernier fichier s'ouvre directement, sans écran d'accueil, dès que le navigateur a gardé l'autorisation. Pour cela, au premier « Reprendre », choisir **« Autoriser à chaque visite »** dans la fenêtre de Chrome, ou **installer l'app** (icône ⊕ dans la barre d'adresse, ou menu → *Installer Track Record*) : une app installée garde l'accès au fichier. Après « Fermer le fichier », l'onglet reste sur l'écran d'accueil.
 - **Safari, Firefox** : ⌘S télécharge une copie à jour du fichier ; rouvrez ce fichier la fois suivante.
 
+## À deux sur le même fichier
+
+Les deux traders ouvrent **le même fichier**, depuis le dossier Google Drive de l'ordinateur (application *Google Drive pour ordinateur*). Un fichier téléchargé depuis drive.google.com est une copie séparée : rien ne se rejoint.
+
+- L'app relit le fichier toutes les 5 s et au retour sur l'onglet, et toujours avant d'écrire. Les deux versions sont fusionnées élément par élément (`lib/data/merge.ts`), la modification la plus récente l'emporte.
+- Un élément absent n'est jamais traité comme supprimé : les suppressions sont datées dans `deleted`.
+- **Paramètres → Fichier → Fusionner une autre copie** réunit deux fichiers remplis chacun de leur côté.
+
 ## Démarrer en local
 
 ```bash
@@ -102,6 +110,7 @@ src/
         ├── repository.ts       # interface de persistance
         ├── file-repository.ts  # fichier .json (FSA + téléchargement en secours)
         ├── supabase-repository.ts  # squelette pour la migration
+        ├── merge.ts            # synchronisation à deux : fusion, suppressions datées, import d'une copie
         ├── mutations.ts        # fonctions pures de modification
         ├── schema.ts           # création / validation / migration du fichier
         ├── demo.ts             # données de démo

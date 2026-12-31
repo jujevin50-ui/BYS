@@ -62,6 +62,9 @@ export class FileRepository implements TrackRecordRepository {
     private initial?: TrackRecord,
   ) {}
 
+  /** Version du fichier déjà connue (date et taille) */
+  private seen = "";
+
   get label() {
     return this.fileName;
   }
@@ -71,10 +74,41 @@ export class FileRepository implements TrackRecordRepository {
   }
 
   async load(): Promise<TrackRecord> {
-    if (this.initial) return this.initial;
-    if (!this.handle) throw new Error("Aucun fichier associé.");
+    if (!this.handle) {
+      if (this.initial) return this.initial;
+      throw new Error("Aucun fichier associé.");
+    }
     const file = await this.handle.getFile();
-    return parseTrackRecord(JSON.parse(await file.text()));
+    const data = parseTrackRecord(JSON.parse(await file.text()));
+    this.seen = version(file);
+    return data;
+  }
+
+  /** Relit le fichier si quelqu'un d'autre l'a modifié (binôme, autre onglet, service de partage). */
+  async pull(): Promise<TrackRecord | "empty" | null> {
+    if (!this.handle) return null;
+    const file = await this.handle.getFile();
+    if (version(file) === this.seen) return null;
+    if (file.size === 0) return "empty";
+    return this.load();
+  }
+
+  /**
+   * Dernières données connues de CE fichier sur cet appareil. Si le service de partage a remplacé
+   * le fichier pendant que l'app était fermée, on y retrouve ce qui manque.
+   */
+  async localCopy(): Promise<TrackRecord | null> {
+    const last = (await idbGet("copy")) as { handle: FileSystemFileHandle; data: TrackRecord } | null;
+    if (!this.handle || !last) return null;
+    try {
+      return (await this.handle.isSameEntry(last.handle)) ? parseTrackRecord(last.data) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  keepLocalCopy(data: TrackRecord) {
+    if (this.handle) void idbPut("copy", { handle: this.handle, data });
   }
 
   async save(data: TrackRecord): Promise<SaveResult> {
@@ -89,8 +123,12 @@ export class FileRepository implements TrackRecordRepository {
         if (p !== "granted") return { status: "error", message: "Permission d'écriture refusée." };
       }
       const writable = await this.handle.createWritable();
-      await writable.write(serialize(data));
+      const blob = new Blob([serialize(data)], { type: "application/json" });
+      await writable.write(blob);
       await writable.close();
+      // Taille différente = quelqu'un a déjà réécrit le fichier : il sera relu au prochain passage
+      const file = await this.handle.getFile();
+      this.seen = file.size === blob.size ? version(file) : "";
       return { status: "saved" };
     } catch (e) {
       if (isAbort(e)) return { status: "cancelled" };
@@ -114,9 +152,7 @@ export class FileRepository implements TrackRecordRepository {
       ? await h.queryPermission?.({ mode: "readwrite" })
       : await h.requestPermission?.({ mode: "readwrite" });
     if (perm && perm !== "granted") return null;
-    const repo = new FileRepository(handle, handle.name);
-    repo.initial = await repo.load();
-    return repo;
+    return new FileRepository(handle, handle.name);
   }
 
   /** Ouvre un .json existant. Retourne null si l'utilisateur annule. */
@@ -126,7 +162,7 @@ export class FileRepository implements TrackRecordRepository {
       try {
         const [handle] = await w.showOpenFilePicker({ types: JSON_TYPES, multiple: false });
         const repo = new FileRepository(handle, handle.name);
-        repo.initial = await repo.load();
+        await repo.load(); // fichier invalide : on ne le mémorise pas
         void rememberHandle(handle);
         return repo;
       } catch (e) {
@@ -148,7 +184,7 @@ export class FileRepository implements TrackRecordRepository {
     if (w.showSaveFilePicker) {
       try {
         const handle = await w.showSaveFilePicker({ suggestedName, types: JSON_TYPES });
-        const repo = new FileRepository(handle, handle.name, data);
+        const repo = new FileRepository(handle, handle.name);
         await repo.save(data);
         void rememberHandle(handle);
         return repo;
@@ -159,6 +195,14 @@ export class FileRepository implements TrackRecordRepository {
     }
     return new FileRepository(null, suggestedName, data);
   }
+}
+
+const version = (f: File) => `${f.lastModified}:${f.size}`;
+
+/** Lit une autre copie du journal, sans la modifier ni l'ouvrir. Retourne null si l'utilisateur annule. */
+export async function pickCopy(): Promise<TrackRecord | null> {
+  const file = await pickFileFallback();
+  return file ? parseTrackRecord(JSON.parse(await file.text())) : null;
 }
 
 function pickFileFallback(): Promise<File | null> {
@@ -203,25 +247,31 @@ function idb(): Promise<IDBDatabase> {
   });
 }
 
-async function rememberHandle(handle: FileSystemFileHandle) {
+async function idbPut(key: string, value: unknown) {
   try {
     const db = await idb();
-    db.transaction(STORE, "readwrite").objectStore(STORE).put(handle, "last");
+    db.transaction(STORE, "readwrite").objectStore(STORE).put(value, key);
   } catch {
     /* non bloquant */
   }
 }
 
-export async function getLastHandle(): Promise<FileSystemFileHandle | null> {
-  if (typeof indexedDB === "undefined" || !supportsFileSystemAccess()) return null;
+async function idbGet(key: string): Promise<unknown> {
   try {
     const db = await idb();
     return await new Promise((resolve) => {
-      const req = db.transaction(STORE).objectStore(STORE).get("last");
-      req.onsuccess = () => resolve((req.result as FileSystemFileHandle) ?? null);
+      const req = db.transaction(STORE).objectStore(STORE).get(key);
+      req.onsuccess = () => resolve(req.result ?? null);
       req.onerror = () => resolve(null);
     });
   } catch {
     return null;
   }
+}
+
+const rememberHandle = (handle: FileSystemFileHandle) => idbPut("last", handle);
+
+export async function getLastHandle(): Promise<FileSystemFileHandle | null> {
+  if (typeof indexedDB === "undefined" || !supportsFileSystemAccess()) return null;
+  return (await idbGet("last")) as FileSystemFileHandle | null;
 }

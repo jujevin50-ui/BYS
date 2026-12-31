@@ -16,6 +16,11 @@ export interface TrackRecordRepository {
   readonly canAutoSave: boolean;
   load(): Promise<TrackRecord>;
   save(data: TrackRecord): Promise<SaveResult>;
+  /**
+   * Source partagée : relit les données si elles ont changé depuis la dernière lecture ou écriture.
+   * `null` = rien de nouveau, « empty » = la source est vide.
+   */
+  pull?(): Promise<TrackRecord | "empty" | null>;
 }
 
 export type SaveResult =
