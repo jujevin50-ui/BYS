@@ -14,7 +14,7 @@ import { FileRepository, MemoryRepository, downloadJson, pickCopy, supportsFileS
 import { createEmptyTrackRecord } from "./schema";
 import { createDemoTrackRecord } from "./demo";
 import * as M from "./mutations";
-import { applyDiff, importCopy as mergeCopy, mergeRecords, stampChanges } from "./merge";
+import { applyDiff, hasActivity, importCopy as mergeCopy, mergeRecords, stampChanges } from "./merge";
 
 const CLOSED_KEY = "tr-closed";
 
@@ -54,6 +54,8 @@ interface StoreValue {
   saveAs: () => Promise<void>;
   /** Fusionne une autre copie du journal dans le fichier ouvert */
   importCopy: () => Promise<void>;
+  /** Envoie les données ouvertes dans le fichier partagé avec le binôme, puis continue dedans */
+  sendToShared: () => Promise<void>;
 
   /* Mutations */
   addTrade: (t: TradeInput) => void;
@@ -505,6 +507,42 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [mutate]);
 
+  const sendToShared = useCallback(async () => {
+    const current = repoRef.current;
+    if (!current || current.kind === "memory") {
+      toast.error("Rien à envoyer", { description: "Ce sont des données de démo ou un journal pas encore enregistré." });
+      return;
+    }
+    try {
+      const target = await FileRepository.pickShared();
+      if (!target) return;
+      if (current instanceof FileRepository && (await target.isSameFile(current))) {
+        await sync({ write: true });
+        toast.success("Déjà connecté", { description: `Tu travailles déjà dans ${target.label}, tout y est enregistré.` });
+        return;
+      }
+      const shared = await target.load();
+      // L'ancien fichier reste complet : on y écrit ce qui était en attente avant de le quitter
+      if (timer.current) clearTimeout(timer.current);
+      await sync();
+      const d = dataRef.current;
+      if (!d || repoRef.current !== current) return;
+      // Fichier partagé encore vide : nos réglages (devise, nom) servent de base
+      const next = hasActivity(shared) ? mergeCopy(shared, d) : mergeCopy(d, shared);
+      attach(target, stampChanges(shared, next));
+      pending.current = true;
+      await sync();
+      if (pending.current) return; // l'erreur est déjà affichée, l'écriture sera retentée
+      target.remember();
+      toast.success("Données envoyées", {
+        description: `${next.traders.map((t) => `${t.name} : ${next.trades.filter((x) => x.traderId === t.id).length}`).join(" · ")} trades dans ${target.label}. Tu travailles maintenant dedans.`,
+        duration: 10_000,
+      });
+    } catch (e) {
+      toast.error("Données non envoyées", { description: e instanceof Error ? e.message : String(e) });
+    }
+  }, [attach, sync]);
+
   const loadDemo = useCallback(() => {
     const d = createDemoTrackRecord();
     attach(new MemoryRepository(d), d);
@@ -541,6 +579,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       save,
       saveAs,
       importCopy,
+      sendToShared,
       addTrade: (t) => {
         mutate((d) => M.addTrade(d, t).data);
         toast.success("Trade ajouté", { description: `${t.pair} · ${t.direction === "long" ? "Long" : "Short"}` });
@@ -607,7 +646,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       hideAmounts,
       setHideAmounts,
     }),
-    [data, booting, repo, saveState, lastSavedAt, refresh, refreshKey, createNew, openFile, reopenLast, loadDemo, close, save, saveAs, importCopy, mutate, period, setPeriod, trader, setTrader, dashboardScope, setDashboardScope, accountFilter, accountScope, setAccountFilter, hideAmounts, setHideAmounts],
+    [data, booting, repo, saveState, lastSavedAt, refresh, refreshKey, createNew, openFile, reopenLast, loadDemo, close, save, saveAs, importCopy, sendToShared, mutate, period, setPeriod, trader, setTrader, dashboardScope, setDashboardScope, accountFilter, accountScope, setAccountFilter, hideAmounts, setHideAmounts],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

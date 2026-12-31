@@ -258,6 +258,9 @@ function combineReviews(a: Review, b: Review): Review {
   return { ...(out as unknown as Review), id: a.id };
 }
 
+/** Le journal contient-il du travail (trades, bilans, positions, analyses) ? */
+export const hasActivity = (d: TrackRecord) => !!(d.trades.length || d.reviews.length || d.openPositions.length || d.analyses.length);
+
 /**
  * Ajoute à `cur` tout ce que contient une autre copie du journal (deux fichiers remplis chacun de leur côté).
  * Rien n'est supprimé ; ce qui est déjà là (même trade saisi des deux côtés) n'est pas doublé.

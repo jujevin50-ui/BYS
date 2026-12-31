@@ -177,6 +177,34 @@ export class FileRepository implements TrackRecordRepository {
     return new FileRepository(null, file.name, data);
   }
 
+  /**
+   * Choisit le fichier partagé vers lequel basculer, avec l'autorisation d'y écrire.
+   * Retourne null si l'utilisateur annule ; ne le mémorise pas (voir `remember`).
+   */
+  static async pickShared(): Promise<FileRepository | null> {
+    const w = window as unknown as FSAWindow;
+    if (!w.showOpenFilePicker) throw new Error("Ouvre l'app dans Chrome ou Edge pour utiliser un fichier partagé.");
+    try {
+      const [handle] = await w.showOpenFilePicker({ types: JSON_TYPES, multiple: false });
+      const h = handle as FileSystemFileHandle & PermissionHandle;
+      const perm = await h.requestPermission?.({ mode: "readwrite" });
+      if (perm && perm !== "granted") throw new Error("Autorise la modification du fichier pour y envoyer tes données.");
+      return new FileRepository(handle, handle.name);
+    } catch (e) {
+      if (isAbort(e)) return null;
+      throw e;
+    }
+  }
+
+  /** Ce fichier sera rouvert au prochain lancement */
+  remember() {
+    if (this.handle) void rememberHandle(this.handle);
+  }
+
+  async isSameFile(other: FileRepository) {
+    return !!this.handle && !!other.handle && this.handle.isSameEntry(other.handle);
+  }
+
   /** Crée un nouveau fichier sur le disque (ou prépare un téléchargement). */
   static async create(data: TrackRecord): Promise<FileRepository | null> {
     const w = window as unknown as FSAWindow;

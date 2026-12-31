@@ -1,6 +1,6 @@
 "use client";
 
-import { Command, Download, FilePlus2, Landmark, LogOut, Merge, Monitor, Moon, Sun } from "lucide-react";
+import { Command, Download, FilePlus2, Landmark, LogOut, Merge, Send, Monitor, Moon, Sun } from "lucide-react";
 import { useUI } from "@/components/app/ui-state";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -64,7 +64,7 @@ function TraderSettings({ trader }: { trader: Trader }) {
 }
 
 export default function SettingsPage() {
-  const { data, trader, updateSettings, repoLabel, canAutoSave, saveAs, importCopy, save, close, saveState, hideAmounts, setHideAmounts } = useTrackRecord();
+  const { data, trader, updateSettings, repoLabel, canAutoSave, saveAs, importCopy, sendToShared, save, close, saveState, hideAmounts, setHideAmounts } = useTrackRecord();
   const { preference, setPreference } = useTheme();
   const router = useRouter();
   const { setPaletteOpen } = useUI();
@@ -130,6 +130,11 @@ export default function SettingsPage() {
           >
             <Button variant="secondary" size="sm" onClick={() => void save()}>
               Enregistrer
+            </Button>
+          </SettingsRow>
+          <SettingsRow label="Envoyer mes données dans le fichier synchro" hint="Choisis le fichier partagé avec ton binôme : tout y est ajouté, rien n'est effacé, et tu continues dedans">
+            <Button size="sm" onClick={() => void sendToShared()}>
+              <Send /> Envoyer
             </Button>
           </SettingsRow>
           <SettingsRow label="Enregistrer sous…" hint="Crée un nouveau fichier et continue dedans">
