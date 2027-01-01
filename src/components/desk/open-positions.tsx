@@ -45,12 +45,12 @@ export function LiveHead({ title = "Trades en cours", count, hint, children }: {
  * Largeur plafonnée : une position seule ne s'étire pas sur toute la page.
  * Un clic ouvre la fiche ; seul le membre actif peut modifier ou clôturer ses propres positions.
  */
-export function LiveTrades({ positions, showTrader, deletable }: { positions: OpenPosition[]; showTrader?: boolean; /** Ajoute le menu avec la suppression */ deletable?: boolean }) {
+export function LiveTrades({ positions, showTrader, deletable, fill }: { positions: OpenPosition[]; showTrader?: boolean; /** Ajoute le menu avec la suppression */ deletable?: boolean; /** Les cartes prennent toute la largeur de leur colonne */ fill?: boolean }) {
   const { data, trader: me, deletePosition } = useTrackRecord();
   const { setClosingPositionId, openEditPosition, openTradeSheet, sheetTradeId } = useUI();
 
   return (
-    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),420px))] gap-3">
+    <ul className={cn("grid gap-3", fill ? "grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))]" : "grid-cols-[repeat(auto-fill,minmax(min(100%,320px),420px))]")}>
       {positions.map((p) => {
         const owner = data.traders.find((t) => t.id === p.traderId)!;
         const account = accountsOf(owner).find((a) => a.id === (p.accountId ?? MAIN))?.name;
