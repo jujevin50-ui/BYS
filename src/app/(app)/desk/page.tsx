@@ -44,24 +44,59 @@ function SectionHead({ title, count, children }: { title: string; count?: number
   );
 }
 
+/** Colonne d'un trader : bandeau à sa couleur + son contenu */
+function TraderPanel({ id, subtitle, action, children }: { id: TraderId; subtitle: string; action?: React.ReactNode; children: React.ReactNode }) {
+  const { data, trader: me } = useTrackRecord();
+  const member = data.traders.find((t) => t.id === id)!;
+
+  return (
+    <div className={cn("min-w-0 rounded-2xl border p-3", id === "a" ? "border-traderA/25 bg-traderA/[0.04]" : "border-traderB/25 bg-traderB/[0.04]")}>
+      <div className="mb-3 flex items-center gap-2.5 px-1">
+        <span className={cn("h-7 w-1 rounded-full", id === "a" ? "bg-traderA" : "bg-traderB")} />
+        <TraderAvatar trader={member} size={26} />
+        <div className="min-w-0">
+          <p className="text-[14px] font-semibold leading-tight">
+            {member.name}
+            {id === me && <span className="ml-1.5 text-[11px] font-normal text-muted-foreground">(moi)</span>}
+          </p>
+          <p className="text-[11px] text-muted-foreground">{subtitle}</p>
+        </div>
+        {action && <div className="ml-auto">{action}</div>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
 /* ----------------------------- Positions ----------------------------- */
 
+/** Une colonne par membre, comme les analyses : ses positions à gauche, celles du partenaire à droite. */
 function Positions() {
   const { data, trader: me, accountFilter } = useTrackRecord();
-  const list = [...filterAccount(data.openPositions, accountFilter)].sort(
-    (a, b) => Number(b.traderId === me) - Number(a.traderId === me) || b.date.localeCompare(a.date),
-  );
+  const list = [...filterAccount(data.openPositions, accountFilter)].sort((a, b) => b.date.localeCompare(a.date));
+  const members = [...data.traders].sort((a, b) => Number(b.id === me) - Number(a.id === me));
 
   return (
     <section>
       <LiveHead title="Positions ouvertes" count={list.length}>
         <AccountMenu size="sm" />
       </LiveHead>
-      {list.length === 0 ? (
-        <p className="rounded-xl border bg-card px-4 py-3 text-[13px] text-muted-foreground">{accountFilter === "all" ? "Aucune position ouverte. Déclenche une analyse pour en ouvrir une." : "Aucune position ouverte sur ce compte."}</p>
-      ) : (
-        <LiveTrades positions={list} showTrader />
-      )}
+      <div className="grid gap-4 xl:grid-cols-2">
+        {members.map((m) => {
+          const own = list.filter((p) => p.traderId === m.id);
+          return (
+            <TraderPanel key={m.id} id={m.id} subtitle={`${own.length} position${own.length > 1 ? "s" : ""} ouverte${own.length > 1 ? "s" : ""}`}>
+              {own.length ? (
+                <LiveTrades positions={own} fill />
+              ) : (
+                <p className="rounded-xl border border-dashed bg-card/60 py-5 text-center text-[13px] text-muted-foreground">
+                  {accountFilter === "all" ? "Aucune position ouverte." : "Aucune position ouverte sur ce compte."}
+                </p>
+              )}
+            </TraderPanel>
+          );
+        })}
+      </div>
     </section>
   );
 }
@@ -152,7 +187,7 @@ function Tile({ a, dim, onOpen }: { a: Analysis; dim?: boolean; onOpen: () => vo
   );
 }
 
-/** Colonne d'un trader : bandeau à sa couleur + ses analyses */
+/** Analyses d'un trader */
 function TraderColumn({ id, filter, onOpen }: { id: TraderId; filter: Filter; onOpen: (id: string) => void }) {
   const { data, trader: me } = useTrackRecord();
   const { openAnalysisForm } = useUI();
@@ -163,25 +198,17 @@ function TraderColumn({ id, filter, onOpen }: { id: TraderId; filter: Filter; on
   const mine = id === me;
 
   return (
-    <div className={cn("min-w-0 rounded-2xl border p-3", id === "a" ? "border-traderA/25 bg-traderA/[0.04]" : "border-traderB/25 bg-traderB/[0.04]")}>
-      <div className="mb-3 flex items-center gap-2.5 px-1">
-        <span className={cn("h-7 w-1 rounded-full", id === "a" ? "bg-traderA" : "bg-traderB")} />
-        <TraderAvatar trader={member} size={26} />
-        <div className="min-w-0">
-          <p className="text-[14px] font-semibold leading-tight">
-            {member.name}
-            {mine && <span className="ml-1.5 text-[11px] font-normal text-muted-foreground">(moi)</span>}
-          </p>
-          <p className="text-[11px] text-muted-foreground">
-            {list.length} analyse{list.length > 1 ? "s" : ""} {SCOPE[filter]}{filter === "cancelled" && list.length > 1 ? "s" : ""}
-          </p>
-        </div>
-        {mine && filter === "active" && (
-          <Button size="sm" variant="secondary" className="ml-auto" onClick={() => openAnalysisForm()}>
+    <TraderPanel
+      id={id}
+      subtitle={`${list.length} analyse${list.length > 1 ? "s" : ""} ${SCOPE[filter]}${filter === "cancelled" && list.length > 1 ? "s" : ""}`}
+      action={
+        mine && filter === "active" ? (
+          <Button size="sm" variant="secondary" onClick={() => openAnalysisForm()}>
             <Plus /> Analyse
           </Button>
-        )}
-      </div>
+        ) : undefined
+      }
+    >
       {list.length ? (
         <div className="space-y-3">
           {list.map((a) => (
@@ -193,7 +220,7 @@ function TraderColumn({ id, filter, onOpen }: { id: TraderId; filter: Filter; on
           {filter === "active" ? (mine ? "Aucune analyse en surveillance." : `${member.name} n'a pas d'analyse en surveillance.`) : filter === "cancelled" ? "Aucune analyse annulée." : "Rien dans l'historique."}
         </p>
       )}
-    </div>
+    </TraderPanel>
   );
 }
 
