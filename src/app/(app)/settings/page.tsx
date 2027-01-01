@@ -137,9 +137,9 @@ export default function SettingsPage() {
               <Send /> Envoyer
             </Button>
           </SettingsRow>
-          <SettingsRow label="Enregistrer sous…" hint="Crée un nouveau fichier et continue dedans">
-            <Button variant="secondary" size="sm" onClick={() => void saveAs()}>
-              <FilePlus2 /> Choisir
+          <SettingsRow label="Créer un nouveau fichier partagé" hint="Copie toutes vos données dans un nouveau fichier, à placer dans ton dossier Google Drive. L'ancien reste intact">
+            <Button variant="secondary" size="sm" onClick={() => void saveAs(true)}>
+              <FilePlus2 /> Créer
             </Button>
           </SettingsRow>
           <SettingsRow label="Fusionner une autre copie" hint="Ajoute ici les trades d'un autre fichier du journal, sans rien effacer">

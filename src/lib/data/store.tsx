@@ -6,6 +6,7 @@ import { readStored, writeStored } from "@/lib/use-persistent-state";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { format } from "date-fns";
 import { toast } from "sonner";
 import { PERIOD_LABELS } from "@/lib/types";
 import type { AnalysisInput, ExitType, AnalysisStatus, OpenPositionInput, PeriodFilter, ReviewInput, StrategyInput, TradeInput, Trader, TraderFilter, TraderId, TrackRecord } from "@/lib/types";
@@ -51,7 +52,8 @@ interface StoreValue {
   refresh: () => Promise<void>;
   /** Incrémenté à chaque actualisation (sert de clé pour réafficher la page). */
   refreshKey: number;
-  saveAs: () => Promise<void>;
+  /** Copie tout dans un nouveau fichier et continue dedans (`shared` : fichier à partager avec le binôme) */
+  saveAs: (shared?: boolean) => Promise<void>;
   /** Fusionne une autre copie du journal dans le fichier ouvert */
   importCopy: () => Promise<void>;
   /** Envoie les données ouvertes dans le fichier partagé avec le binôme, puis continue dedans */
@@ -284,7 +286,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
   }, [repo, sync]);
 
-  const saveAs = useCallback(async () => {
+  const saveAs = useCallback(async (shared = false) => {
     const d = dataRef.current;
     if (!d) return;
     if (!supportsFileSystemAccess()) {
@@ -297,19 +299,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return;
     }
     try {
-      const r = await FileRepository.create(d);
+      // Nom daté pour le fichier partagé : il ne remplace pas l'ancien dans le même dossier
+      const r = await FileRepository.create(d, shared ? `-partage-${format(new Date(), "yyyy-MM-dd")}` : "");
       if (!r) return;
+      if (timer.current) clearTimeout(timer.current);
       repoRef.current = r;
       setRepo(r);
       pending.current = dataRef.current !== d;
       r.keepLocalCopy(d);
       setSaveState("saved");
       setLastSavedAt(new Date());
-      toast.success("Enregistré", { description: r.label });
+      if (shared)
+        toast.success("Fichier partagé créé", {
+          description: `${d.traders.map((t) => `${t.name} : ${d.trades.filter((x) => x.traderId === t.id).length}`).join(" · ")} trades copiés dans ${r.label}. Partage-le maintenant avec ton binôme, en « Éditeur ».`,
+          duration: 12_000,
+        });
+      else toast.success("Enregistré", { description: r.label });
+      if (pending.current) void sync(); // modifié pendant le choix du fichier
     } catch (e) {
       toast.error("Échec de l'enregistrement", { description: String(e) });
     }
-  }, []);
+  }, [sync]);
 
   const [refreshKey, setRefreshKey] = useState(0);
   const refresh = useCallback(async () => {
