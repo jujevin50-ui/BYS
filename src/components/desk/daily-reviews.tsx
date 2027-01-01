@@ -103,7 +103,7 @@ function DayLine({ day, d, onOpen }: { day: string; d: TraderDay; onOpen: () => 
   const date = parseISO(day);
   const today = isToday(date);
   const r = d.review;
-  const preview = r && (timelineText(r.timeline) || r.whatWorked || r.mistakes || r.nextPlan);
+  const preview = r && (timelineText(r.timeline) || r.whatWorked || r.mistakes || r.nextPlan || r.emotions?.join(", "));
   return (
     <button
       type="button"
@@ -116,7 +116,7 @@ function DayLine({ day, d, onOpen }: { day: string; d: TraderDay; onOpen: () => 
       </span>
       <span className="flex min-w-0 flex-1 items-center gap-2.5">
         <StatusBadge status={d.status} className="shrink-0" />
-        {preview && <span className="hidden truncate text-[12px] text-muted-foreground sm:block">{preview}</span>}
+        {preview && <span className="hidden truncate text-[12px] text-muted-foreground sm:block md:hidden lg:block">{preview}</span>}
       </span>
       {!!r?.discipline && <DisciplineMeter value={r.discipline} />}
       <ChevronRight className="size-4 shrink-0 text-muted-foreground/60 transition-colors group-hover:text-foreground" strokeWidth={1.75} aria-hidden />
@@ -150,7 +150,7 @@ function DaySheet({ row, traders, onClose }: { row: DayRow | null; traders: Trad
                 {format(parseISO(row.day), "EEEE d MMMM", { locale: fr })}
               </SheetTitle>
               <SheetDescription className="text-[13px] text-muted-foreground">
-                Plan prévu, déroulé et ressenti {traders.length > 1 ? "côte à côte" : ""}
+                Déroulé, notes et émotions {traders.length > 1 ? "côte à côte" : ""}
               </SheetDescription>
             </SheetHeader>
             <SheetBody>
@@ -192,6 +192,8 @@ function TraderDayDetail({
   const r = d.review;
   const { trader: me } = useTrackRecord();
   const isMe = trader.id === me;
+  // Le bilan du jour n'a plus de champ « état mental » : 3 est la valeur par défaut, pas une réponse
+  const mood = r?.mentalState && r.mentalState !== 3 ? MOOD_LABEL[r.mentalState] : null;
   return (
     <div className="space-y-4 rounded-xl border bg-card p-4">
       <div className="flex items-center gap-2.5">
@@ -202,15 +204,17 @@ function TraderDayDetail({
         </span>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 text-center">
+      <div className={cn("grid gap-2 text-center", mood ? "grid-cols-3" : "grid-cols-2")}>
         <Stat label="Trades" value={String(d.count)} />
         <Stat label="Discipline" value={r?.discipline ? `${r.discipline}/5` : "—"} className={r?.discipline ? disciplineClass(r.discipline) : undefined} />
-        <Stat label="Mental" value={r && r.mentalState ? MOOD_LABEL[r.mentalState] : "—"} />
+        {mood && <Stat label="Mental" value={mood} />}
       </div>
 
-      <Section label="Plan prévu (bilan précédent)">
-        <p className="whitespace-pre-line text-[13px]">{d.previousPlan || <span className="text-muted-foreground">Aucun plan écrit.</span>}</p>
-      </Section>
+      {d.previousPlan && (
+        <Section label="Plan prévu (bilan précédent)">
+          <p className="whitespace-pre-line text-[13px]">{d.previousPlan}</p>
+        </Section>
+      )}
 
       {r ? (
         <>
@@ -220,8 +224,19 @@ function TraderDayDetail({
             </Section>
           )}
           {r.whatWorked && (
-            <Section label="Ce qui a marché">
+            <Section label="Notes">
               <p className="whitespace-pre-line text-[13px]">{r.whatWorked}</p>
+            </Section>
+          )}
+          {!!r.emotions?.length && (
+            <Section label="Émotions">
+              <div className="flex flex-wrap gap-1.5">
+                {r.emotions.map((e) => (
+                  <span key={e} className="rounded-full border px-2.5 py-0.5 text-[12px]">
+                    {e}
+                  </span>
+                ))}
+              </div>
             </Section>
           )}
           {r.mistakes && (
