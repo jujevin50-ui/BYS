@@ -206,14 +206,16 @@ export class FileRepository implements TrackRecordRepository {
   }
 
   /** Crée un nouveau fichier sur le disque (ou prépare un téléchargement). */
-  static async create(data: TrackRecord): Promise<FileRepository | null> {
+  static async create(data: TrackRecord, suffix = ""): Promise<FileRepository | null> {
     const w = window as unknown as FSAWindow;
-    const suggestedName = `${slug(data.name)}.json`;
+    const suggestedName = `${slug(data.name)}${suffix}.json`;
     if (w.showSaveFilePicker) {
       try {
         const handle = await w.showSaveFilePicker({ suggestedName, types: JSON_TYPES });
         const repo = new FileRepository(handle, handle.name);
-        await repo.save(data);
+        const res = await repo.save(data);
+        if (res.status === "cancelled") return null;
+        if (res.status === "error") throw new Error(res.message);
         void rememberHandle(handle);
         return repo;
       } catch (e) {
