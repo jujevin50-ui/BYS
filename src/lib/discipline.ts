@@ -54,7 +54,7 @@ export function dailyDiscipline(data: TrackRecord, traderIds: TraderId[], n = 10
       const review = dayReviews.find((r) => r.traderId === id && r.periodKey === day);
       const p = pnl.get(`${id}|${day}`) ?? { pnl: 0, count: 0 };
       const prev = dayReviews
-        .filter((r) => r.traderId === id && r.periodKey < day && r.nextPlan)
+        .filter((r) => r.traderId === id && r.periodKey < day)
         .sort((a, b) => b.periodKey.localeCompare(a.periodKey))[0];
       traders[id] = {
         traderId: id,
@@ -62,7 +62,7 @@ export function dailyDiscipline(data: TrackRecord, traderIds: TraderId[], n = 10
         count: p.count,
         review,
         status: review ? "done" : isToday(parseISO(day)) ? "pending" : p.count > 0 ? "missing" : "off",
-        previousPlan: prev?.nextPlan,
+        previousPlan: prev?.nextPlan || undefined,
       };
     }
     return { day, traders };
