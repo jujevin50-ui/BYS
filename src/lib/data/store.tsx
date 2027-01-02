@@ -48,7 +48,7 @@ interface StoreValue {
 
   /* Persistance */
   save: () => Promise<void>;
-  /** Actualise : synchronise avec le fichier et réaffiche la page. */
+  /** Actualise (logo) : synchronise les deux traders avec le fichier, annonce le résultat et réaffiche la page. */
   refresh: () => Promise<void>;
   /** Incrémenté à chaque actualisation (sert de clé pour réafficher la page). */
   refreshKey: number;
@@ -208,26 +208,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   /**
    * Synchronise avec le fichier : relit ce que le binôme y a écrit, fusionne, puis écrit si on a du nouveau.
-   * Une seule à la fois ; `write` force l'écriture (⌘S).
+   * Une seule à la fois ; `write` force l'écriture (⌘S), `full` relit tout et laisse l'appelant annoncer le résultat (logo).
+   * Retourne le message d'erreur, ou null si tout va bien.
    */
-  const sync = useCallback((opts: { write?: boolean; silent?: boolean } = {}): Promise<void> => {
-    const { write = false, silent = true } = opts;
-    const run = async () => {
+  const sync = useCallback((opts: { write?: boolean; silent?: boolean; full?: boolean } = {}): Promise<string | null> => {
+    const { write = false, silent = true, full = false } = opts;
+    const run = async (): Promise<string | null> => {
       const r = repoRef.current;
-      if (!r || !dataRef.current || r.kind === "memory") return;
-      if (!r.canAutoSave && !write) return;
+      if (!r || !dataRef.current || r.kind === "memory") return null;
+      if (!r.canAutoSave && !write) return null;
 
       const fail = (message: string) => {
-        if (!pending.current && silent) return; // simple relecture : on réessaiera au prochain passage
+        if (!pending.current && silent) return message; // simple relecture : on réessaiera au prochain passage
         setSaveState("error");
-        if (!silent || lastError.current !== message) toast.error("Échec de l'enregistrement", { description: message });
+        if (!full && (!silent || lastError.current !== message)) toast.error("Échec de l'enregistrement", { description: message });
         lastError.current = message;
+        return message;
       };
 
       let remote: TrackRecord | "empty" | null = null;
       for (let attempt = 0; ; attempt++) {
         try {
-          remote = (await r.pull?.()) ?? null;
+          remote = (await r.pull?.(full)) ?? null;
           break;
         } catch (e) {
           // Fichier en cours de remplacement par le service de partage : on n'écrit jamais par-dessus sans l'avoir lu
@@ -235,7 +237,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           await new Promise((ok) => setTimeout(ok, 400));
         }
       }
-      if (repoRef.current !== r || !dataRef.current) return;
+      if (repoRef.current !== r || !dataRef.current) return null;
       if (remote === "empty") pending.current = true;
       else if (remote) {
         const m = mergeRecords(dataRef.current, remote);
@@ -246,12 +248,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (m.changedRemote) pending.current = true;
         if (m.changedLocal && !m.changedRemote && r instanceof FileRepository) r.keepLocalCopy(m.data);
       }
-      if (!pending.current && !write) return;
+      if (!pending.current && !write) return null;
 
       const d = dataRef.current;
       setSaveState("saving");
       const res = await r.save(d);
-      if (repoRef.current !== r) return;
+      if (repoRef.current !== r) return null;
       if (res.status === "saved" || res.status === "downloaded") {
         lastError.current = "";
         // Modifié pendant l'écriture : l'enregistrement automatique suivant s'en charge
@@ -262,10 +264,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (!silent) toast.success(res.status === "saved" ? "Enregistré" : "Copie téléchargée", { description: r.label });
       } else if (res.status === "error") {
         pending.current = true;
-        fail(res.message);
+        return fail(res.message);
       } else {
         setSaveState("dirty");
       }
+      return null;
     };
     const done = queue.current.then(run);
     queue.current = done.catch(() => {});
@@ -323,13 +326,36 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const [refreshKey, setRefreshKey] = useState(0);
   const refresh = useCallback(async () => {
+    const r = repoRef.current;
+    const options = { id: "sync" }; // plusieurs clics : un seul message à l'écran
     try {
-      if (timer.current) clearTimeout(timer.current);
-      await sync();
-      setRefreshKey((k) => k + 1);
+      if (r instanceof FileRepository && r.canAutoSave) {
+        if (!(await r.ensureAccess())) throw new Error("Autorise l'accès au fichier pour synchroniser.");
+        if (timer.current) clearTimeout(timer.current);
+        const error = await sync({ full: true });
+        if (error) throw new Error(error);
+        const d = dataRef.current;
+        if (d) {
+          const count = (id: TraderId) => d.trades.filter((t) => t.traderId === id).length;
+          const missing = d.traders.filter((t) => !count(t.id));
+          toast.success("Synchronisé avec le fichier", {
+            ...options,
+            description: [
+              `${d.traders.map((t) => `${t.name} : ${count(t.id)} trade${count(t.id) > 1 ? "s" : ""}`).join(" · ")} dans ${r.label}.`,
+              ...(missing.length === 1 ? [`Aucun trade de ${missing[0].name} : vérifie que vous ouvrez tous les deux ce même fichier.`] : []),
+            ].join(" "),
+          });
+        }
+      } else {
+        toast("Pas de fichier synchronisé", {
+          ...options,
+          description: r?.kind === "memory" ? "Ces données ne sont pas encore dans un fichier." : "Ouvre le fichier partagé dans Chrome ou Edge pour synchroniser.",
+        });
+      }
     } catch (e) {
-      toast.error("Impossible d'actualiser", { description: e instanceof Error ? e.message : String(e) });
+      toast.error("Synchronisation impossible", { ...options, description: e instanceof Error ? e.message : String(e) });
     }
+    setRefreshKey((k) => k + 1);
   }, [sync]);
 
   const save = useCallback(async () => {

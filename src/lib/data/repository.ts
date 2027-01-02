@@ -18,9 +18,9 @@ export interface TrackRecordRepository {
   save(data: TrackRecord): Promise<SaveResult>;
   /**
    * Source partagée : relit les données si elles ont changé depuis la dernière lecture ou écriture.
-   * `null` = rien de nouveau, « empty » = la source est vide.
+   * `null` = rien de nouveau, « empty » = la source est vide. `force` : relit dans tous les cas.
    */
-  pull?(): Promise<TrackRecord | "empty" | null>;
+  pull?(force?: boolean): Promise<TrackRecord | "empty" | null>;
 }
 
 export type SaveResult =
