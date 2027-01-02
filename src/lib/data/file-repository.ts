@@ -85,12 +85,19 @@ export class FileRepository implements TrackRecordRepository {
   }
 
   /** Relit le fichier si quelqu'un d'autre l'a modifié (binôme, autre onglet, service de partage). */
-  async pull(): Promise<TrackRecord | "empty" | null> {
+  async pull(force = false): Promise<TrackRecord | "empty" | null> {
     if (!this.handle) return null;
     const file = await this.handle.getFile();
-    if (version(file) === this.seen) return null;
+    if (!force && version(file) === this.seen) return null;
     if (file.size === 0) return "empty";
     return this.load();
+  }
+
+  /** À appeler depuis un clic : redemande l'accès au fichier si le navigateur l'a retiré. */
+  async ensureAccess(): Promise<boolean> {
+    const h = this.handle as (FileSystemFileHandle & PermissionHandle) | null;
+    if (!h?.queryPermission || (await h.queryPermission({ mode: "readwrite" })) === "granted") return true;
+    return (await h.requestPermission?.({ mode: "readwrite" })) === "granted";
   }
 
   /**
